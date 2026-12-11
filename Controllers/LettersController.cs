@@ -19,7 +19,7 @@ public class LettersController(
     IWebHostEnvironment environment,
     IConfiguration configuration) : Controller
 {
-    public async Task<IActionResult> Index(string? q, string? department, string? creator, string? status, DateTime? from, DateTime? to)
+    public async Task<IActionResult> Index(string? q, string? department, string? creator, string? status, DateTime? from, DateTime? to, int page = 1)
     {
         var query = db.Letters.Include(x => x.CreatedBy).AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
@@ -28,12 +28,30 @@ public class LettersController(
         if (!string.IsNullOrWhiteSpace(department)) query = query.Where(x => x.Department == department);
         if (!string.IsNullOrWhiteSpace(creator)) query = query.Where(x => x.CreatedBy != null && x.CreatedBy.Username.Contains(creator));
         if (status == "Archived") query = query.Where(x => x.Status == "Archived");
-        else if (status == "Active") query = query.Where(x => x.Status != "Archived");
+        else if (status != "All") query = query.Where(x => x.Status != "Archived");
         if (from.HasValue) query = query.Where(x => x.LetterDate >= from.Value.Date);
         if (to.HasValue) query = query.Where(x => x.LetterDate < to.Value.Date.AddDays(1));
-        ViewBag.Query = q; ViewBag.Department = department; ViewBag.Creator = creator; ViewBag.Status = status ?? "Active";
-        ViewBag.From = from?.ToString("yyyy-MM-dd"); ViewBag.To = to?.ToString("yyyy-MM-dd");
-        return View(await query.OrderByDescending(x => x.CreatedDate).Take(500).ToListAsync());
+
+        const int pageSize = 25;
+        var totalRecords = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalRecords / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        ViewBag.Query = q;
+        ViewBag.Department = department;
+        ViewBag.Creator = creator;
+        ViewBag.Status = status ?? "Active";
+        ViewBag.From = from?.ToString("yyyy-MM-dd");
+        ViewBag.To = to?.ToString("yyyy-MM-dd");
+        ViewBag.Page = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalRecords = totalRecords;
+
+        return View(await query.OrderByDescending(x => x.CreatedDate)
+            .ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync());
     }
 
     [HttpGet, Authorize(Roles = "Administrator,User")]
