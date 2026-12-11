@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-11
 
-LetterVault remains an active development build, not a production release. GitHub Actions run 47 passed for the current code: .NET 8 restore, Release build, installer syntax validation and Docker image build all succeeded. The application has not yet been deployed and acceptance-tested on jsplserver.
+LetterVault remains an active development build, not a production release. GitHub Actions run 51 passed for the current code: .NET 8 restore, Release build (0 warnings / 0 errors), installer syntax validation, Docker Compose configuration, container startup against SQL Server, and HTTP login-endpoint smoke test all succeeded. The application has not yet been deployed and acceptance-tested on jsplserver.
 
 | Area | Current status | Notes |
 |---|---|---|
@@ -29,7 +29,7 @@ LetterVault remains an active development build, not a production release. GitHu
 | Licensing | Needs review | Confirm SQL Server production licensing and CKEditor 5 / QuestPDF licence eligibility. |
 
 ## Immediate next engineering steps
-1. Deploy to an isolated test environment and perform role-based acceptance tests.
+1. Deploy to an isolated test environment on jsplserver and perform role-based acceptance tests.
 2. Create a safe EF Core migrations and existing-database adoption plan.
 3. Improve PDF rich-text rendering and validate against the approved company letterhead.
 4. Complete audit coverage, security hardening and monitoring.
