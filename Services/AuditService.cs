@@ -1,0 +1,1 @@
+using LetterVault.Data;using LetterVault.Models;namespace LetterVault.Services;public class AuditService(AppDbContext db){public async Task WriteAsync(int? userId,string action,string? recordId=null,string? details=null){db.AuditLogs.Add(new AuditLog{Module="Correspondence",Action=action,RecordId=recordId,PerformedById=userId,Details=details});await db.SaveChangesAsync();}}
