@@ -130,8 +130,7 @@
         document.getElementById('previewSubject').textContent = subjectInput.value.trim() || 'Subject';
         document.getElementById('previewDate').textContent = formatDate(dateInput.value);
         requestAnimationFrame(() => {
-            const content = document.querySelector('.a4-document-content');
-            overflowWarning.hidden = content.scrollHeight <= content.clientHeight + 2;
+            overflowWarning.hidden = bodyPreview.scrollHeight <= bodyPreview.clientHeight + 2;
         });
     };
 
