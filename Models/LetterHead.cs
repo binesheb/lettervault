@@ -1,0 +1,1 @@
+namespace LetterVault.Models; public class LetterHead { public int Id{get;set;} public required string Name{get;set;} public string HeaderHtml{get;set;}=""; public string FooterHtml{get;set;}=""; public bool IsActive{get;set;}=true; public DateTime CreatedDate{get;set;}=DateTime.UtcNow; }
