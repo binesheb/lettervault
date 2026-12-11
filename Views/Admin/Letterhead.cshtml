@@ -1,7 +1,27 @@
 @model LetterVault.Models.LetterHead
 @{ViewData["Title"]="Letterhead settings";}
-<h1 class="h3 mb-1">Letterhead settings</h1><p class="text-secondary">HTML header and footer used in generated PDFs. Changes affect future PDF generation.</p>
+<h1 class="h3 mb-1">Company branding &amp; letterhead</h1>
+<p class="text-secondary">Upload the company logo shown in the application navigation, and configure the header and footer used for correspondence PDFs.</p>
 @if(TempData["Success"] is string success){<div class="alert alert-success">@success</div>}
+@if(TempData["Error"] is string error){<div class="alert alert-danger">@error</div>}
+<div class="card card-body mb-4">
+    <h2 class="h5">Company logo</h2>
+    @if((bool)(ViewBag.HasCompanyLogo ?? false)){
+        <div class="bg-light border rounded p-3 mb-3 d-inline-flex align-items-center" style="min-height:100px">
+            <img src="@Url.Action("CompanyLogo","Admin")?v=@DateTimeOffset.UtcNow.ToUnixTimeSeconds()" alt="Current company logo" style="max-width:280px;max-height:90px;object-fit:contain"/>
+        </div>
+    } else {
+        <p class="text-secondary">No company logo uploaded yet. LetterVault branding will be shown until a logo is added.</p>
+    }
+    <form asp-action="UploadCompanyLogo" method="post" enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
+        @Html.AntiForgeryToken()
+        <div><label for="logo" class="form-label">Choose logo (PNG, JPEG or WebP · max 2 MB)</label><input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" class="form-control" required/></div>
+        <button class="btn btn-primary">Upload logo</button>
+    </form>
+    @if((bool)(ViewBag.HasCompanyLogo ?? false)){
+        <form asp-action="RemoveCompanyLogo" method="post" class="mt-3">@Html.AntiForgeryToken()<button class="btn btn-outline-danger btn-sm" onclick="return confirm('Remove the company logo?')">Remove logo</button></form>
+    }
+</div>
 <form asp-action="Letterhead" method="post" class="card card-body">@Html.AntiForgeryToken()<input type="hidden" asp-for="Id"/><input type="hidden" asp-for="Name"/>
 <div class="mb-3"><label asp-for="HeaderHtml" class="form-label">Header HTML</label><textarea asp-for="HeaderHtml" class="form-control font-monospace" rows="8"></textarea></div>
 <div class="mb-3"><label asp-for="FooterHtml" class="form-label">Footer HTML</label><textarea asp-for="FooterHtml" class="form-control font-monospace" rows="5"></textarea></div>
