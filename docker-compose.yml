@@ -1,0 +1,31 @@
+services:
+  lettervault:
+    build: .
+    container_name: lettervault
+    restart: unless-stopped
+    depends_on:
+      sqlserver:
+        condition: service_started
+    ports:
+      - "${LETTERVAULT_PORT:-3000}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=LetterVault;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=False"
+      LETTERVAULT_ADMIN_USERNAME: "${LETTERVAULT_ADMIN_USERNAME}"
+      LETTERVAULT_ADMIN_PASSWORD: "${LETTERVAULT_ADMIN_PASSWORD}"
+      LETTERVAULT_COMPANY_NAME: "${LETTERVAULT_COMPANY_NAME:-Jayalakshmi Silks Pvt Ltd}"
+    volumes:
+      - lettervault_files:/app/wwwroot/generated
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: lettervault-sql
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD}"
+    volumes:
+      - lettervault_sql:/var/opt/mssql
+volumes:
+  lettervault_sql:
+  lettervault_files:
