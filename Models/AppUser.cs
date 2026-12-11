@@ -1,1 +1,15 @@
-namespace LetterVault.Models; public class AppUser { public int Id{get;set;} public required string Username{get;set;} public required string PasswordHash{get;set;} public required string Role{get;set;}="User"; public bool IsActive{get;set;}=true; public DateTime CreatedDate{get;set;}=DateTime.UtcNow; }
+namespace LetterVault.Models;
+public class AppUser
+{
+    public int Id { get; set; }
+    public required string Username { get; set; }
+    public required string PasswordHash { get; set; }
+    // Stores the selected role name. The permission profile is resolved at sign-in.
+    public required string Role { get; set; } = "User";
+    public int? DepartmentId { get; set; }
+    public Department? Department { get; set; }
+    public int? ShowroomId { get; set; }
+    public Showroom? Showroom { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+}
