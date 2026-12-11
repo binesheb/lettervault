@@ -148,8 +148,27 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             current = new LetterHead { Name = "Jayalakshmi Silks — Default" };
             db.LetterHeads.Add(current);
         }
+        var format = (input.ReferenceFormat ?? "").Trim();
+        var prefix = (input.ReferencePrefix ?? "").Trim();
+        var padding = input.ReferenceSequencePadding;
+        var allowedTokens = new[] { "{PREFIX}", "{YEAR}", "{SEQ}" };
+        var validFormat = !string.IsNullOrWhiteSpace(format) && format.Length <= 100
+            && allowedTokens.All(token => format.Split(token, StringSplitOptions.None).Length == 2)
+            && !format.Replace("{PREFIX}", "").Replace("{YEAR}", "").Replace("{SEQ}", "")
+                .Contains('{') && !format.Replace("{PREFIX}", "").Replace("{YEAR}", "").Replace("{SEQ}", "").Contains('}');
+        if (!validFormat || string.IsNullOrWhiteSpace(prefix) || prefix.Length > 20
+            || !System.Text.RegularExpressions.Regex.IsMatch(prefix, "^[A-Za-z0-9-]+$")
+            || padding is < 1 or > 12)
+        {
+            TempData["Error"] = "Invalid numbering settings. Use each token {PREFIX}, {YEAR} and {SEQ} exactly once; prefix may contain letters, numbers and hyphens; sequence padding must be 1–12.";
+            return RedirectToAction(nameof(Letterhead));
+        }
+
         current.HeaderHtml = sanitizer.Sanitize(input.HeaderHtml ?? "");
         current.FooterHtml = sanitizer.Sanitize(input.FooterHtml ?? "");
+        current.ReferenceFormat = format;
+        current.ReferencePrefix = prefix;
+        current.ReferenceSequencePadding = padding;
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead updated", current.Id.ToString());
         TempData["Success"] = "Letterhead settings saved.";
