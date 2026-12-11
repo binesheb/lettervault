@@ -18,7 +18,7 @@ jobs:
       - name: Build
         run: dotnet build LetterVault.csproj --configuration Release --no-restore
       - name: Validate deployment scripts
-        run: bash -n install.sh deploy.sh
+        run: bash -n install.sh && bash -n deploy.sh
       - name: Compose and container smoke test
         env:
           SA_PASSWORD: "CiStrongPassword123!Aa"
