@@ -24,7 +24,11 @@ Open `http://SERVER-IP:PORT` on the internal network. Save the initial admin pas
 
 ## Company logo and letterhead
 
-After installation, sign in using the initial Administrator account. Go to **Administration → Company branding & letterhead** and upload a PNG, JPEG or WebP company logo (maximum 2 MB). The uploaded logo is shown in the web application's navigation. The same screen provides HTML header/footer settings. The uploaded logo is stored in a separate persistent Docker volume named `lettervault_branding`; it survives normal container rebuilds and restarts. Final placement of the logo in generated correspondence PDFs remains part of the PDF layout validation work.
+After installation, sign in using the initial Administrator account. Go to **Administration → Company branding & letterhead** and upload a PNG, JPEG or WebP company logo (maximum 2 MB). The uploaded logo is shown in the web application's navigation and in the header of generated correspondence PDFs. The same screen provides HTML header/footer settings. The uploaded logo is stored in a separate persistent Docker volume named `lettervault_branding`; it survives normal container rebuilds and restarts. Final PDF stationery geometry, typography, spacing and rich-text fidelity must still be reviewed against the approved company letterhead.
+
+## Correspondence archive
+
+Administrators can archive and restore letters from the letter details page. The correspondence list provides Active, Archived and All filters. Archive actions are recorded in the audit log; archived records remain in the database and their PDF files remain in the PDF volume.
 
 ## Operations
 
@@ -53,6 +57,6 @@ Back up all three volumes consistently and perform restore tests.
 
 The current Compose stack uses SQL Server 2022 Developer, which is for development/testing and is not licensed for production use. Select and configure a SQL Server edition/licence appropriate for production before staff deployment. Never expose SQL Server directly to the internet.
 
-The current application bootstraps with EF Core `EnsureCreated`; replace this with reviewed EF Core migrations and a controlled migration process. PDF rendering is currently a text-oriented placeholder; approved company logo/artwork, exact header/footer geometry, fonts, margins and page numbering must be implemented and validated. CKEditor 5 and QuestPDF licensing must be reviewed for the intended deployment. Complete HTTPS/cookie hardening, rate limiting, monitoring, comprehensive audit coverage and backup/restore testing before production.
+The current application bootstraps with EF Core `EnsureCreated`; replace this with reviewed EF Core migrations and a controlled migration process. PDF generation now includes the uploaded logo and company header, but content is still rendered as sanitised text rather than a fully faithful rich-text layout. The approved stationery design, fonts, margins, tables, image placement and page breaks must be implemented and validated. CKEditor 5 and QuestPDF licensing must be reviewed for the intended deployment. Complete HTTPS/cookie hardening, rate limiting, monitoring, comprehensive audit coverage and backup/restore testing before production.
 
 The installer does not modify host firewall rules, reverse-proxy configuration, existing Mailcow services or MikroTik configuration.
