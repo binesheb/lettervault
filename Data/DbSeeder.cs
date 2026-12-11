@@ -15,7 +15,7 @@ public static class DbSeeder
                 FooterHtml = "<div style='text-align:center;font-size:9pt'>Jayalakshmi Silks Pvt Ltd</div>"
             });
 
-        var profiles = new[] { ("Administrator", "Administrator"), ("User", "User"), ("Read only", "ReadOnly") };
+        var profiles = new[] { ("Administrator", "Administrator"), ("User", "User"), ("ReadOnly", "ReadOnly") };
         foreach (var (name, profile) in profiles)
             if (!await db.Roles.AnyAsync(x => x.Name == name))
                 db.Roles.Add(new AppRole { Name = name, PermissionProfile = profile });
