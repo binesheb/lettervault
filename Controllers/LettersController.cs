@@ -168,8 +168,22 @@ public class LettersController(
     {
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
         ViewBag.PreviewCompanyName = configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
-        ViewBag.PreviewHeader = head?.HeaderHtml ?? "";
-        ViewBag.PreviewFooter = head?.FooterHtml ?? "";
+        ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
+        ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
+    }
+
+    private static string ToPreviewText(string html)
+    {
+        var safeHtml = new HtmlSanitizer().Sanitize(html ?? "");
+        safeHtml = System.Text.RegularExpressions.Regex.Replace(
+            safeHtml,
+            @"<(br|/p|/div|/li|/h[1-6]|/tr|/blockquote)\\b[^>]*>",
+            Environment.NewLine,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        safeHtml = System.Text.RegularExpressions.Regex.Replace(safeHtml, "<[^>]+>", " ");
+        var decoded = System.Net.WebUtility.HtmlDecode(safeHtml).Replace("\\u00a0", " ");
+        return System.Text.RegularExpressions.Regex.Replace(decoded, @"[ \\t]+", " ")
+            .Replace(" \\r\\n", "\\r\\n").Trim();
     }
 
     private async Task<byte[]> StorePdfAsync(Letter letter)
