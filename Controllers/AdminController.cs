@@ -10,8 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace LetterVault.Controllers;
 
 [Authorize(Roles = "Administrator")]
-public class AdminController(AppDbContext db, AuditService audit) : Controller
+public class AdminController(AppDbContext db, AuditService audit, IWebHostEnvironment env, IConfiguration config) : Controller
 {
+    private string BrandingPath => Path.Combine(config["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(env.ContentRootPath, "App_Data", "branding"), "company-logo");
+
     public async Task<IActionResult> Users()
     {
         ViewBag.Users = await db.Users.OrderBy(x => x.Username).ToListAsync();
@@ -76,8 +78,65 @@ public class AdminController(AppDbContext db, AuditService audit) : Controller
     {
         var model = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive)
             ?? new LetterHead { Name = "Default", HeaderHtml = "", FooterHtml = "" };
+        ViewBag.HasCompanyLogo = LogoExists();
         return View(model);
     }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    public async Task<IActionResult> UploadCompanyLogo(IFormFile? logo)
+    {
+        if (logo is null || logo.Length == 0 || logo.Length > 2 * 1024 * 1024)
+        {
+            TempData["Error"] = "Choose a logo file smaller than 2 MB.";
+            return RedirectToAction(nameof(Letterhead));
+        }
+
+        var header = new byte[12];
+        await using (var input = logo.OpenReadStream())
+        {
+            var read = await input.ReadAsync(header);
+            var png = read >= 8 && header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+            var jpeg = read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
+            var webp = read >= 12 && header.AsSpan(0, 4).SequenceEqual("RIFF"u8) && header.AsSpan(8, 4).SequenceEqual("WEBP"u8);
+            if (!png && !jpeg && !webp)
+            {
+                TempData["Error"] = "Logo must be a valid PNG, JPEG or WebP image.";
+                return RedirectToAction(nameof(Letterhead));
+            }
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(BrandingPath)!);
+        await using (var output = System.IO.File.Create(BrandingPath))
+        await using (var input = logo.OpenReadStream())
+            await input.CopyToAsync(output);
+
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Company logo updated", "branding");
+        TempData["Success"] = "Company logo uploaded successfully.";
+        return RedirectToAction(nameof(Letterhead));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveCompanyLogo()
+    {
+        if (LogoExists()) System.IO.File.Delete(BrandingPath);
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Company logo removed", "branding");
+        TempData["Success"] = "Company logo removed.";
+        return RedirectToAction(nameof(Letterhead));
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult CompanyLogo()
+    {
+        if (!LogoExists()) return NotFound();
+        var bytes = System.IO.File.ReadAllBytes(BrandingPath);
+        var mime = bytes.Length >= 12 && bytes.AsSpan(0, 4).SequenceEqual("RIFF"u8) ? "image/webp"
+            : bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 ? "image/jpeg" : "image/png";
+        return File(bytes, mime);
+    }
+
+    private bool LogoExists() => System.IO.File.Exists(BrandingPath);
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Letterhead(LetterHead input)
