@@ -38,8 +38,16 @@ public class AccountController(AppDbContext db) : Controller
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimTypes.Role, user.Role)
+            new Claim(ClaimTypes.Role, await db.Roles.Where(x => x.Name == user.Role && x.IsActive)
+                .Select(x => x.PermissionProfile).FirstOrDefaultAsync() ?? "ReadOnly"),
+            new Claim("LetterVault.RoleName", user.Role)
         };
+        if (!await db.Roles.AnyAsync(x => x.Name == user.Role && x.IsActive))
+        {
+            ModelState.AddModelError("", "Your assigned role is inactive. Contact an administrator.");
+            ViewBag.ReturnUrl = returnUrl;
+            return View();
+        }
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
