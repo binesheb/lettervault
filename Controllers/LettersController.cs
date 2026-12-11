@@ -19,7 +19,7 @@ public class LettersController(
     IWebHostEnvironment environment,
     IConfiguration configuration) : Controller
 {
-    public async Task<IActionResult> Index(string? q, string? department, string? creator, DateTime? from, DateTime? to)
+    public async Task<IActionResult> Index(string? q, string? department, string? creator, string? status, DateTime? from, DateTime? to)
     {
         var query = db.Letters.Include(x => x.CreatedBy).AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
@@ -27,9 +27,11 @@ public class LettersController(
                 x.Department.Contains(q) || (x.CreatedBy != null && x.CreatedBy.Username.Contains(q)));
         if (!string.IsNullOrWhiteSpace(department)) query = query.Where(x => x.Department == department);
         if (!string.IsNullOrWhiteSpace(creator)) query = query.Where(x => x.CreatedBy != null && x.CreatedBy.Username.Contains(creator));
+        if (status == "Archived") query = query.Where(x => x.Status == "Archived");
+        else if (status == "Active") query = query.Where(x => x.Status != "Archived");
         if (from.HasValue) query = query.Where(x => x.LetterDate >= from.Value.Date);
         if (to.HasValue) query = query.Where(x => x.LetterDate < to.Value.Date.AddDays(1));
-        ViewBag.Query = q; ViewBag.Department = department; ViewBag.Creator = creator;
+        ViewBag.Query = q; ViewBag.Department = department; ViewBag.Creator = creator; ViewBag.Status = status ?? "Active";
         ViewBag.From = from?.ToString("yyyy-MM-dd"); ViewBag.To = to?.ToString("yyyy-MM-dd");
         return View(await query.OrderByDescending(x => x.CreatedDate).Take(500).ToListAsync());
     }
@@ -98,6 +100,34 @@ public class LettersController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpPost, Authorize(Roles = "Administrator"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Archive(int id)
+    {
+        var letter = await db.Letters.FindAsync(id);
+        if (letter is null) return NotFound();
+        if (letter.Status != "Archived")
+        {
+            letter.Status = "Archived";
+            await db.SaveChangesAsync();
+            await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Archived", id.ToString(), letter.ReferenceNo);
+        }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, Authorize(Roles = "Administrator"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(int id)
+    {
+        var letter = await db.Letters.FindAsync(id);
+        if (letter is null) return NotFound();
+        if (letter.Status == "Archived")
+        {
+            letter.Status = "Draft";
+            await db.SaveChangesAsync();
+            await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Restored", id.ToString(), letter.ReferenceNo);
+        }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     [HttpGet]
     public async Task<IActionResult> Pdf(int id)
     {
@@ -123,5 +153,6 @@ public class LettersController(
 
     private bool CanEdit(Letter letter) =>
         User.IsInRole("Administrator") ||
-        letter.CreatedById == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        (letter.Status != "Archived" &&
+         letter.CreatedById == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
 }
