@@ -11,7 +11,7 @@ Centralise the creation, numbering, PDF generation, archiving and retrieval of o
 
 ## 2. Business outcomes
 - One centrally managed approved letterhead.
-- Unique sequential reference numbers in the format JS/YYYY/000001.
+- Unique sequential yearly references using an administrator-configurable format; default JS/YYYY/000001.
 - Rich-text letter creation and editing.
 - Print-ready PDF generation.
 - Central archive and fast retrieval.
@@ -43,7 +43,7 @@ Approval workflows, digital signatures, email integration, external sharing, OCR
 | ID | Requirement |
 |---|---|
 | FR-001 | Create correspondence with automatic date and reference, required department, subject and body. |
-| FR-002 | Generate unique sequential reference numbers: JS/YYYY/000001. |
+| FR-002 | Generate unique sequential yearly reference numbers using the active administrator-configured format. Default: JS/YYYY/000001. |\n| FR-013 | Administrator can configure reference prefix, token order/separators and sequence padding; supported tokens are {PREFIX}, {YEAR} and {SEQ}. Existing references remain immutable when settings change. |
 | FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
 | FR-004 | Administrator-managed fixed header/footer; users cannot alter approved stationery. |
 | FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
