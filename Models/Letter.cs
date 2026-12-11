@@ -9,6 +9,7 @@ public class Letter
     [Required, StringLength(250)] public required string Subject { get; set; }
     [Required] public required string ContentHtml { get; set; }
     public string Status { get; set; } = "Draft";
+    public string? PdfFilePath { get; set; }
     public int CreatedById { get; set; }
     public AppUser? CreatedBy { get; set; }
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
