@@ -61,6 +61,7 @@
     const overflowWarning = document.getElementById('pageOverflowWarning');
     const pageCountLabel = document.getElementById('previewPageCount');
     if (!editorElement || !pagesHost || !firstPage) return;
+
     const pageTemplate = firstPage.cloneNode(true);
 
     const toPlainText = (html) => {
@@ -75,11 +76,13 @@
         parsed.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,blockquote').forEach(node => node.append(document.createTextNode('\n')));
         return (parsed.body.textContent || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
     };
+
     const formatDate = value => {
         if (!value) return '';
         const date = new Date(value + 'T00:00:00');
         return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
     };
+
     const makeContinuationPage = () => {
         const page = pageTemplate.cloneNode(true);
         page.removeAttribute('id');
@@ -90,60 +93,98 @@
         pagesHost.appendChild(page);
         return page;
     };
+
     const removeContinuationPages = () => {
-        [...pagesHost.querySelectorAll('.a4-paper')].slice(1).forEach(page => page.remove());
+        pagesHost.querySelectorAll('.a4-paper').forEach((page, index) => {
+            if (index > 0) page.remove();
+        });
     };
+
     const fitTokens = (body, tokens, start) => {
-        let low = start + 1, high = tokens.length, best = start;
+        let low = start + 1;
+        let high = tokens.length;
+        let best = start;
+
         while (low <= high) {
             const middle = Math.floor((low + high) / 2);
             body.textContent = tokens.slice(start, middle).join('');
-            if (body.scrollHeight <= body.clientHeight + 1) { best = middle; low = middle + 1; }
-            else { high = middle - 1; }
+            if (body.scrollHeight <= body.clientHeight + 1) {
+                best = middle;
+                low = middle + 1;
+            } else {
+                high = middle - 1;
+            }
         }
+
+        // Always advance at least one token to prevent a pagination loop.
         return best > start ? best : Math.min(start + 1, tokens.length);
     };
+
+    const setPageNumbers = pages => {
+        const total = pages.length;
+        pages.forEach((page, index) => {
+            const number = page.querySelector('.a4-page-number');
+            if (number) number.textContent = 'Page ' + (index + 1) + ' of ' + total;
+        });
+        pageCountLabel.textContent = total + (total === 1 ? ' page' : ' pages');
+    };
+
     const refresh = html => {
         const text = toPlainText(html);
         document.getElementById('previewSubject').textContent = subjectInput.value.trim() || 'Subject';
         document.getElementById('previewDate').textContent = formatDate(dateInput.value);
         removeContinuationPages();
+
         const tokens = text.match(/\S+\s*/g) || [];
-        const firstBody = firstPage.querySelector('.a4-body');
-        firstBody.textContent = '';
+        const pages = [];
+
         if (!splitToggle.checked) {
-            firstBody.textContent = text || 'Letter content will appear here as you type.';
+            const body = firstPage.querySelector('.a4-body');
+            body.textContent = text || 'Letter content will appear here as you type.';
+            pages.push(firstPage);
+
             requestAnimationFrame(() => {
-                const overflow = firstBody.scrollHeight > firstBody.clientHeight + 1;
+                const overflow = body.scrollHeight > body.clientHeight + 1;
                 overflowWarning.hidden = !overflow;
-                pageCountLabel.textContent = '1 page preview';
+                setPageNumbers(pages);
                 firstPage.querySelector('.a4-page-number').textContent = 'Page 1 of 1';
+                pageCountLabel.textContent = '1 page preview';
             });
             return;
         }
-        let cursor = 0;
-        const renderedPages = [firstPage];
-        while (cursor < tokens.length) {
-            const page = renderedPages.length === 1 ? firstPage : makeContinuationPage();
-            const body = page.querySelector('.a4-body');
-            const next = fitTokens(body, tokens, cursor);
-            body.textContent = tokens.slice(cursor, next).join('').trimEnd();
-            cursor = next;
-            renderedPages.push(page);
-            if (renderedPages.length > 100) break;
-        }
-        if (!tokens.length) firstBody.textContent = 'Letter content will appear here as you type.';
-        const count = renderedPages.length;
-        renderedPages.forEach((page, index) => {
-            page.querySelector('.a4-page-number').textContent = 'Page ' + (index + 1) + ' of ' + count;
-        });
+
         overflowWarning.hidden = true;
-        pageCountLabel.textContent = count + (count === 1 ? ' page' : ' pages');
+        let cursor = 0;
+
+        // Start with the existing first sheet, then add one physical A4 sheet
+        // for each remaining segment. Do not pre-count the first sheet.
+        do {
+            const page = pages.length === 0 ? firstPage : makeContinuationPage();
+            const body = page.querySelector('.a4-body');
+            body.textContent = '';
+
+            if (tokens.length) {
+                const next = fitTokens(body, tokens, cursor);
+                body.textContent = tokens.slice(cursor, next).join('').trimEnd();
+                cursor = next;
+            } else {
+                body.textContent = 'Letter content will appear here as you type.';
+            }
+
+            pages.push(page);
+            if (pages.length >= 100 && cursor < tokens.length) break;
+        } while (cursor < tokens.length);
+
+        // The page collection is now final; update all labels from the same
+        // source of truth so the last page and total cannot drift apart.
+        setPageNumbers(pages);
     };
+
     subjectInput.addEventListener('input', () => refresh(editorElement.value));
     dateInput.addEventListener('change', () => refresh(editorElement.value));
     splitToggle.addEventListener('change', () => refresh(editorElement.value));
     editorElement.addEventListener('input', () => refresh(editorElement.value));
+
     const connectEditor = () => {
         const instance = window.letterVaultEditor;
         if (!instance || instance.__letterVaultPreviewConnected) return;
@@ -151,6 +192,7 @@
         instance.model.document.on('change:data', () => refresh(instance.getData()));
         refresh(instance.getData());
     };
+
     window.addEventListener('lettervault-editor-ready', connectEditor);
     connectEditor();
     refresh(editorElement.value);
