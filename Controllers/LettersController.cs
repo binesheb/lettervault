@@ -58,13 +58,17 @@ public class LettersController(
     public async Task<IActionResult> Create()
     {
         await SetPreviewBrandingAsync();
-        return View(new Letter { ReferenceNo = "Assigned on save", Department = "", Subject = "", ContentHtml = "" });
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var department = await db.Users.Where(x => x.Id == userId).Select(x => x.Department!.Name).FirstOrDefaultAsync();
+        return View(new Letter { ReferenceNo = "Assigned on save", Department = department ?? "", Subject = "", ContentHtml = "" });
     }
 
     [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Letter input)
     {
         ModelState.Remove(nameof(input.ReferenceNo));
+        if (string.IsNullOrWhiteSpace(input.Department) || !await db.Departments.AnyAsync(x => x.Name == input.Department.Trim() && x.IsActive))
+            ModelState.AddModelError(nameof(input.Department), "Select an active department from the list.");
         if (!ModelState.IsValid)
         {
             await SetPreviewBrandingAsync();
@@ -102,6 +106,7 @@ public class LettersController(
         var letter = await db.Letters.FindAsync(id);
         if (letter is null) return NotFound();
         if (!CanEdit(letter)) return Forbid();
+        ViewBag.Departments = await db.Departments.Where(x => x.IsActive || x.Name == letter.Department).OrderBy(x => x.Name).ToListAsync();
         return View(letter);
     }
 
@@ -112,7 +117,13 @@ public class LettersController(
         if (letter is null) return NotFound();
         if (!CanEdit(letter)) return Forbid();
         ModelState.Remove(nameof(input.ReferenceNo));
-        if (!ModelState.IsValid) return View(input);
+        if (string.IsNullOrWhiteSpace(input.Department) || !await db.Departments.AnyAsync(x => x.Name == input.Department.Trim() && x.IsActive))
+            ModelState.AddModelError(nameof(input.Department), "Select an active department from the list.");
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Departments = await db.Departments.Where(x => x.IsActive || x.Name == letter.Department).OrderBy(x => x.Name).ToListAsync();
+            return View(input);
+        }
         var sanitizer = new HtmlSanitizer();
         letter.LetterDate = input.LetterDate;
         letter.Department = input.Department.Trim();
@@ -167,6 +178,7 @@ public class LettersController(
     private async Task SetPreviewBrandingAsync()
     {
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        ViewBag.Departments = await db.Departments.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         ViewBag.PreviewCompanyName = configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
