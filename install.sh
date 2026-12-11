@@ -31,8 +31,17 @@ read -r -p "Web GUI port [${DEFAULT_PORT}]: " PORT
 PORT="${PORT:-$DEFAULT_PORT}"
 [[ "$PORT" =~ ^[0-9]+$ ]] && (( PORT >= 1 && PORT <= 65535 )) || fail "Enter a valid TCP port between 1 and 65535."
 
-if command -v ss >/dev/null 2>&1 && ss -ltnH | awk '{print $4}' | grep -Eq "(:|\\])${PORT}$"; then
-  fail "Port $PORT is already in use. Choose another port."
+PORT_IN_USE=0
+if command -v ss >/dev/null 2>&1 && ss -ltnH | awk -v suffix=":${PORT}" '$4 ~ (suffix "$") { found=1 } END { exit !found }'; then
+  PORT_IN_USE=1
+fi
+# Permit reruns when the current LetterVault container already owns this port.
+if [[ "$PORT_IN_USE" -eq 1 ]]; then
+  EXISTING_PORT=""
+  if [[ -f .env ]]; then EXISTING_PORT="$(sed -n 's/^LETTERVAULT_PORT=//p' .env | tail -n1)"; fi
+  if [[ "$EXISTING_PORT" != "$PORT" ]] || ! docker compose ps --status running --services 2>/dev/null | grep -qx lettervault; then
+    fail "Port $PORT is already in use. Choose another port."
+  fi
 fi
 
 if [[ ! -f .env ]]; then
