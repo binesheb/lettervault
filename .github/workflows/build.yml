@@ -17,3 +17,7 @@ jobs:
         run: dotnet restore LetterVault.csproj
       - name: Build
         run: dotnet build LetterVault.csproj --configuration Release --no-restore
+      - name: Validate installer syntax
+        run: bash -n install.sh
+      - name: Build Docker image
+        run: docker build --pull -t lettervault:ci .
