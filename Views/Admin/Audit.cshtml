@@ -1,0 +1,7 @@
+@model IEnumerable<LetterVault.Models.AuditLog>
+@{ViewData["Title"]="Audit log";}
+<h1 class="h3 mb-3">Audit log</h1>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Date/time (UTC)</th><th>Module</th><th>Action</th><th>Record</th><th>User ID</th><th>Details</th></tr></thead><tbody>
+@foreach(var entry in Model){<tr><td>@entry.PerformedDate.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@entry.Module</td><td>@entry.Action</td><td>@entry.RecordId</td><td>@entry.PerformedById</td><td>@entry.Details</td></tr>}
+@if(!Model.Any()){<tr><td colspan="6" class="text-center text-secondary py-4">No audit events recorded.</td></tr>}
+</tbody></table></div></div>
