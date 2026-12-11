@@ -28,7 +28,16 @@ The installer preserves existing database/admin secrets and persistent Docker vo
 
 ## Company branding
 
-Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The logo appears in the application navigation and is stored persistently in the `lettervault_branding` Docker volume. The same page contains HTML header/footer settings for the correspondence letterhead. PDF logo placement and final letterhead geometry still require PDF layout implementation and validation.
+Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The logo appears in the application navigation and in generated correspondence PDF headers. It is stored persistently in the `lettervault_branding` Docker volume. The same page contains HTML header/footer settings. Final stationery geometry, print fidelity and rich-text PDF rendering still require approval and validation against the company's official letterhead.
+
+## Correspondence workflow
+
+- Create letters with date, department, subject and rich-text content.
+- Assign yearly references in the format `JS/YYYY/000001`.
+- Search by reference, subject, department, creator and date range.
+- Download generated PDF copies.
+- Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.
+- Audit events record creation, updates, PDF downloads and administrative archive actions.
 
 ## Operations
 
@@ -48,7 +57,7 @@ docker compose up -d --build
 - Entity Framework Core / Microsoft SQL Server
 - BCrypt password hashing and role-based access
 - Bootstrap 5 and CKEditor 5
-- QuestPDF
+- QuestPDF and HtmlSanitizer
 - Docker Compose
 
 ## Persistent data
