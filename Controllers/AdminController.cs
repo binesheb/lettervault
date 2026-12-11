@@ -168,7 +168,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (item is null) return NotFound();
         if (await db.Roles.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A role with that name already exists."; return RedirectToAction(nameof(Organization)); }
-        if (id.HasValue && new[] { "Administrator", "User", "Read only" }.Contains(item.Name) && item.Name != name)
+        if (id.HasValue && new[] { "Administrator", "User", "ReadOnly" }.Contains(item.Name) && item.Name != name)
         { TempData["Error"] = "Built-in role names cannot be renamed."; return RedirectToAction(nameof(Organization)); }
         item.Name = name; item.PermissionProfile = permissionProfile!;
         if (!id.HasValue) db.Roles.Add(item);
