@@ -2,24 +2,62 @@
 
 **Create. Number. Archive.**
 
-Jayalakshmi Correspondence Management System (JCMS) — a centralised internal application for creating, numbering, generating and archiving official company correspondence.
+Jayalakshmi Correspondence Management System (JCMS) — a centralised web application for creating, numbering, generating and archiving official company correspondence.
 
-## Current release
-Version 0.1 foundation: local authentication, role-based access, dashboard, letter creation/editing, yearly reference numbering, searchable archive, PDF generation and private-volume storage, letterhead configuration, basic user administration and audit viewer.
+## Docker-first deployment
+
+Requirements: Ubuntu/Linux host, Docker Engine with Docker Compose plugin, curl and OpenSSL.
+
+```bash
+git clone https://github.com/binesheb/lettervault.git
+cd lettervault
+sudo bash install.sh
+```
+
+The interactive installer asks for the Web GUI port (default: `3000`), creates private environment settings and secure initial credentials, builds the application, starts the containers and waits for the login page to respond.
+
+Open `http://SERVER-IP:PORT` from your internal network. The installer prints the initial administrator password once; save it securely.
+
+To change the port or rerun deployment later:
+
+```bash
+sudo bash install.sh
+```
+
+The installer preserves existing database/admin secrets and persistent Docker volumes.
+
+## Operations
+
+```bash
+docker compose ps
+docker compose logs -f
+docker compose restart
+docker compose pull
+docker compose up -d --build
+```
+
+`docker compose down` preserves data. **Do not use `docker compose down -v` unless you intend to delete the SQL database and archived PDFs.**
 
 ## Stack
-- ASP.NET Core 8 MVC
-- Entity Framework Core 8 / Microsoft SQL Server
-- BCrypt password hashing
+
+- ASP.NET Core 8 MVC web application
+- Entity Framework Core / Microsoft SQL Server
+- BCrypt password hashing and role-based access
 - Bootstrap 5 and CKEditor 5
 - QuestPDF
 - Docker Compose
 
-## Deployment
-See docs/DEPLOYMENT.md. Copy .env.example to .env and set unique passwords. Never commit .env, secrets or production correspondence.
+## Persistent data
+
+- SQL Server data: Docker volume `lettervault_sql`
+- Generated PDF archive: Docker volume `lettervault_files`
+
+Back up both volumes and test restoration together. The SQL Server container is not published to the host.
 
 ## Production readiness
-This is an initial foundation, not a production-approved release. EF Core migrations, approved letterhead/PDF fidelity, full audit coverage, stronger authentication controls, HTTPS reverse-proxy validation, backup/restore tests, licensing review and security hardening remain required. Build verification must pass before deployment.
+
+The installer provides convenient deployment, not automatic production certification. Before staff use, configure HTTPS/reverse proxy, review SQL Server edition/licensing, implement EF Core migrations, validate the approved letterhead/PDF layout, complete security and audit hardening, and test backups/restores. See [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
 ## Licence
+
 Proprietary — Jayalakshmi Silks Pvt Ltd. All rights reserved.
