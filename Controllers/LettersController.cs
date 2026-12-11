@@ -4,6 +4,7 @@ using LetterVault.Data;
 using LetterVault.Models;
 using LetterVault.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +15,9 @@ public class LettersController(
     AppDbContext db,
     ReferenceNumberService numbering,
     AuditService audit,
-    PdfService pdf) : Controller
+    PdfService pdf,
+    IWebHostEnvironment environment,
+    IConfiguration configuration) : Controller
 {
     public async Task<IActionResult> Index(string? q, string? department, string? creator, DateTime? from, DateTime? to)
     {
@@ -52,6 +55,7 @@ public class LettersController(
         };
         db.Letters.Add(letter);
         await db.SaveChangesAsync();
+        await StorePdfAsync(letter);
         await audit.WriteAsync(userId, "Created", letter.Id.ToString(), letter.ReferenceNo);
         return RedirectToAction(nameof(Details), new { id = letter.Id });
     }
@@ -89,6 +93,7 @@ public class LettersController(
         letter.ModifiedById = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         letter.ModifiedDate = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        await StorePdfAsync(letter);
         await audit.WriteAsync(letter.ModifiedById, "Updated", letter.Id.ToString(), letter.ReferenceNo);
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -98,9 +103,22 @@ public class LettersController(
     {
         var letter = await db.Letters.FindAsync(id);
         if (letter is null) return NotFound();
-        var bytes = await pdf.GenerateAsync(letter);
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "PDF generated", id.ToString(), letter.ReferenceNo);
+        var bytes = await StorePdfAsync(letter);
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
+    }
+
+    private async Task<byte[]> StorePdfAsync(Letter letter)
+    {
+        var bytes = await pdf.GenerateAsync(letter);
+        var directory = configuration["LETTERVAULT_STORAGE_PATH"]
+            ?? Path.Combine(environment.ContentRootPath, "App_Data", "letters");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, $"letter-{letter.Id}.pdf");
+        await System.IO.File.WriteAllBytesAsync(path, bytes);
+        letter.PdfFilePath = path;
+        await db.SaveChangesAsync();
+        return bytes;
     }
 
     private bool CanEdit(Letter letter) =>
