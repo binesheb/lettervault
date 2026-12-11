@@ -34,10 +34,10 @@ Sign in as an Administrator and open **Administration → Company branding & let
 
 - Create letters with date, department, subject and rich-text content.
 - Assign yearly references in the format `JS/YYYY/000001`.
-- Search by reference, subject, department, creator and date range.
+- Search by reference, subject, department, creator and date range, with server-side pagination (25 records per page).
 - Download generated PDF copies.
 - Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.
-- Audit events record creation, updates, PDF downloads and administrative archive actions.
+- Audit events record creation, updates, PDF downloads and administrative archive actions.\n- Login POST attempts are rate-limited to five requests per client IP per minute.
 
 ## Operations
 
@@ -70,7 +70,7 @@ Back up all three volumes and test restoration together. The SQL Server containe
 
 ## Production readiness
 
-The installer provides convenient deployment, not automatic production certification. Before staff use, configure HTTPS/reverse proxy, review SQL Server edition/licensing, implement EF Core migrations, validate the approved letterhead/PDF layout, complete security and audit hardening, and test backups/restores. See [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+The installer provides convenient deployment, not automatic production certification. Before staff use, configure HTTPS/reverse proxy (set `LETTERVAULT_TRUSTED_PROXY` to the proxy IP in `.env` when applicable), review SQL Server edition/licensing, implement EF Core migrations, validate the approved letterhead/PDF layout, complete security and audit hardening, and test backups/restores. See [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
 ## Licence
 
