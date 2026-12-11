@@ -28,7 +28,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         string Plain(string html)
         {
             var safe = sanitizer.Sanitize(html ?? "");
-            safe = Regex.Replace(safe, @"<(br|/p|/div|/li|h[1-6]|/tr|/blockquote)\b[^>]*>", Environment.NewLine,
+            safe = Regex.Replace(safe, @"</(br|p|div|li|h[1-6]|tr|blockquote|ul|ol)>", Environment.NewLine,
                 RegexOptions.IgnoreCase);
             safe = Regex.Replace(safe, "<[^>]+>", " ");
             return Regex.Replace(WebUtility.HtmlDecode(safe).Replace("\u00a0", " "), @"[ \t]+", " ")
@@ -85,7 +85,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy"));
                 });
                 column.Item().PaddingTop(8).Text(letter.Subject).FontSize(12).Bold();
-                RenderChildren(column, bodyRoot.ChildNodes);
+                RenderChildren(column, bodyRoot.ChildNodes, environment.WebRootPath);
             });
 
             page.Footer().Column(column =>
@@ -103,7 +103,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         })).GeneratePdf();
     }
 
-    private static void RenderChildren(ColumnDescriptor column, HtmlNodeCollection nodes)
+    private static void RenderChildren(ColumnDescriptor column, HtmlNodeCollection nodes, string webRoot)
     {
         foreach (var node in nodes)
         {
@@ -114,13 +114,20 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 RenderTable(column, node);
                 continue;
             }
+            if (node.Name.Equals("img", StringComparison.OrdinalIgnoreCase))
+            {
+                var bytes = ResolveImage(node.GetAttributeValue("src", ""), webRoot);
+                if (bytes is { Length: > 0 })
+                    column.Item().MaxHeight(420).Image(bytes).FitArea();
+                continue;
+            }
             if (node.Name is "ul" or "ol")
             {
-                var index = 0;
+                var index = int.TryParse(node.GetAttributeValue("start", "1"), out var start) ? start : 1;
                 foreach (var item in node.ChildNodes.Where(x => x.Name == "li"))
                 {
-                    index++;
                     var prefix = node.Name == "ol" ? index + ". " : "• ";
+                    index++;
                     var parts = new List<TextPart> { new(prefix) };
                     parts.AddRange(GetTextParts(item));
                     column.Item().PaddingLeft(8).Text(t => AddParts(t, parts));
@@ -130,14 +137,23 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             if (node.Name is "p" or "div" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6" or "blockquote" or "pre")
             {
                 var parts = GetTextParts(node);
-                if (parts.Count == 0) continue;
-                var item = column.Item();
-                if (node.Name.StartsWith("h", StringComparison.OrdinalIgnoreCase) && node.Name.Length == 2)
-                    item.Text(t => AddParts(t, parts.Select(p => p with { Bold = true })));
-                else if (node.Name == "blockquote")
-                    item.PaddingLeft(12).Text(t => AddParts(t, parts.Select(p => p with { Italic = true })));
-                else
-                    item.Text(t => AddParts(t, parts));
+                if (parts.Count > 0)
+                {
+                    var item = column.Item();
+                    if (node.Name.StartsWith("h", StringComparison.OrdinalIgnoreCase) && node.Name.Length == 2)
+                        item.Text(t => AddParts(t, parts.Select(p => p with { Bold = true })));
+                    else if (node.Name == "blockquote")
+                        item.PaddingLeft(12).Text(t => AddParts(t, parts.Select(p => p with { Italic = true })));
+                    else
+                        item.Text(t => AddParts(t, parts));
+                }
+                var images = node.SelectNodes(".//img");
+                if (images is not null)
+                    foreach (var image in images)
+                    {
+                        var bytes = ResolveImage(image.GetAttributeValue("src", ""), webRoot);
+                        if (bytes is { Length: > 0 }) column.Item().MaxHeight(420).Image(bytes).FitArea();
+                    }
                 continue;
             }
             if (node.NodeType == HtmlNodeType.Text)
@@ -147,8 +163,32 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 continue;
             }
             if (node.HasChildNodes)
-                RenderChildren(column, node.ChildNodes);
+                RenderChildren(column, node.ChildNodes, webRoot);
         }
+    }
+
+    private static byte[]? ResolveImage(string source, string webRoot)
+    {
+        if (string.IsNullOrWhiteSpace(source)) return null;
+        try
+        {
+            if (source.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+            {
+                var comma = source.IndexOf(',');
+                if (comma < 0 || !source[..comma].Contains(";base64", StringComparison.OrdinalIgnoreCase)) return null;
+                return Convert.FromBase64String(source[(comma + 1)..]);
+            }
+            if (source.StartsWith('/') && !source.StartsWith("//"))
+            {
+                var relative = source.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+                var root = Path.GetFullPath(webRoot);
+                var path = Path.GetFullPath(Path.Combine(root, relative));
+                if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) return null;
+                if (File.Exists(path)) return File.ReadAllBytes(path);
+            }
+        }
+        catch { return null; }
+        return null;
     }
 
     private static void RenderTable(ColumnDescriptor column, HtmlNode tableNode)
@@ -158,8 +198,13 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var parsedRows = rows.Select(row => row.SelectNodes("./th|./td")?.ToList() ?? new List<HtmlNode>())
             .Where(row => row.Count > 0).ToList();
         if (parsedRows.Count == 0) return;
-        var count = Math.Max(1, parsedRows.Max(row => row.Sum(cell =>
-            Math.Max(1, int.TryParse(cell.GetAttributeValue("colspan", "1"), out var span) ? span : 1))));
+        var count = Math.Max(1, parsedRows.Max(row => row.Sum(CellSpan)));
+        var headerRows = parsedRows.TakeWhile((row, index) => index == 0 &&
+            (row.Any(cell => cell.Name.Equals("th", StringComparison.OrdinalIgnoreCase)) ||
+             row.All(cell => cell.Name.Equals("td", StringComparison.OrdinalIgnoreCase)))).ToList();
+        // Word tables commonly use the first row as column labels even when Word exported td elements.
+        if (headerRows.Count == 0 && parsedRows.Count > 1) headerRows.Add(parsedRows[0]);
+        var bodyRows = parsedRows.Skip(headerRows.Count).ToList();
 
         column.Item().Table(table =>
         {
@@ -167,28 +212,44 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             {
                 for (var i = 0; i < count; i++) columns.RelativeColumn();
             });
-            foreach (var (cells, rowIndex) in parsedRows.Select((cells, index) => (cells, index)))
-            {
-                foreach (var cell in cells)
+            if (headerRows.Count > 0)
+                table.Header(header =>
                 {
-                    var isHeader = rowIndex == 0 || cell.Name.Equals("th", StringComparison.OrdinalIgnoreCase);
-                    var span = Math.Max(1, int.TryParse(cell.GetAttributeValue("colspan", "1"), out var parsedSpan) ? parsedSpan : 1);
-                    table.Cell().ColumnSpan((uint)span).Element(container =>
-                    {
-                        var styled = container.Border(0.5f).BorderColor(Colors.Grey.Darken1).Padding(4);
-                        if (isHeader) styled = styled.Background(Colors.Grey.Lighten3);
-                        return styled;
-                    }).Text(t =>
-                    {
-                        var parts = GetTextParts(cell);
-                        if (isHeader) parts = parts.Select(p => p with { Bold = true }).ToList();
-                        AddParts(t, parts);
-                    });
-                }
-                for (var i = cells.Count; i < count; i++)
-                    table.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Padding(4).Text("");
-            }
+                    foreach (var row in headerRows)
+                        RenderTableRow(header, row, true);
+                });
+            foreach (var row in bodyRows)
+                RenderTableRow(table, row, false);
         });
+    }
+
+    private static int CellSpan(HtmlNode cell) =>
+        Math.Max(1, int.TryParse(cell.GetAttributeValue("colspan", "1"), out var span) ? span : 1);
+
+    private static void RenderTableRow(TableDescriptor table, List<HtmlNode> cells, bool isHeader)
+    {
+        var occupied = 0;
+        foreach (var cell in cells)
+        {
+            var span = CellSpan(cell);
+            occupied += span;
+            table.Cell().ColumnSpan((uint)span).Element(container =>
+            {
+                var styled = container.Border(0.5f).BorderColor(Colors.Grey.Darken1).Padding(4);
+                if (isHeader) styled = styled.Background(Colors.Grey.Lighten3);
+                return styled;
+            }).Text(t =>
+            {
+                var parts = GetTextParts(cell);
+                if (isHeader) parts = parts.Select(p => p with { Bold = true }).ToList();
+                AddParts(t, parts);
+            });
+        }
+        // The table descriptor validates row cell counts from the declared column grid.
+        // Missing cells are represented explicitly so irregular Word rows remain aligned.
+        var expected = cells.Sum(CellSpan);
+        for (var i = expected; i < occupied; i++)
+            table.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Padding(4).Text("");
     }
 
     private static List<TextPart> GetTextParts(HtmlNode node)
@@ -203,9 +264,10 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 return;
             }
             var name = current.Name.ToLowerInvariant();
-            var nextBold = bold || name is "b" or "strong";
-            var nextItalic = italic || name is "i" or "em";
-            var nextUnderline = underline || name == "u";
+            var style = current.GetAttributeValue("style", "");
+            var nextBold = bold || name is "b" or "strong" || Regex.IsMatch(style, @"font-weight\s*:\s*(bold|[6-9]00)", RegexOptions.IgnoreCase);
+            var nextItalic = italic || name is "i" or "em" || Regex.IsMatch(style, @"font-style\s*:\s*italic", RegexOptions.IgnoreCase);
+            var nextUnderline = underline || name == "u" || Regex.IsMatch(style, @"text-decoration[^;]*underline", RegexOptions.IgnoreCase);
             if (name == "br") { result.Add(new TextPart("\n", bold, italic, underline)); return; }
             foreach (var child in current.ChildNodes) Visit(child, nextBold, nextItalic, nextUnderline);
             if (name is "p" or "div" or "li") result.Add(new TextPart("\n", bold, italic, underline));
