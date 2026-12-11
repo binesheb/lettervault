@@ -170,8 +170,17 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         { TempData["Error"] = "A role with that name already exists."; return RedirectToAction(nameof(Organization)); }
         if (id.HasValue && new[] { "Administrator", "User", "ReadOnly" }.Contains(item.Name) && item.Name != name)
         { TempData["Error"] = "Built-in role names cannot be renamed."; return RedirectToAction(nameof(Organization)); }
+        if (item.PermissionProfile == "Administrator" && permissionProfile != "Administrator" &&
+            await db.Roles.CountAsync(x => x.IsActive && x.PermissionProfile == "Administrator") <= 1)
+        { TempData["Error"] = "At least one active Administrator permission profile must remain."; return RedirectToAction(nameof(Organization)); }
+        var previousName = item.Name;
         item.Name = name; item.PermissionProfile = permissionProfile!;
         if (!id.HasValue) db.Roles.Add(item);
+        else if (previousName != name)
+        {
+            var assignedUsers = await db.Users.Where(x => x.Role == previousName).ToListAsync();
+            foreach (var assignedUser in assignedUsers) assignedUser.Role = name;
+        }
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Role updated" : "Role created", item.Id.ToString(), $"{name} ({permissionProfile})");
         return RedirectToAction(nameof(Organization));
