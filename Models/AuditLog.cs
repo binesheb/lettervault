@@ -1,0 +1,1 @@
+namespace LetterVault.Models; public class AuditLog { public long Id{get;set;} public required string Module{get;set;} public required string Action{get;set;} public string? RecordId{get;set;} public int? PerformedById{get;set;} public DateTime PerformedDate{get;set;}=DateTime.UtcNow; public string? Details{get;set;} }
