@@ -13,7 +13,7 @@ LetterVault remains an active development build, not a production release. GitHu
 | User administration | Implemented, basic | Create, disable/enable and reset password. |
 | Dashboard | Implemented | Total, today, month, year and latest 20. |
 | Letter creation/edit | Implemented, basic | Required fields, rich-text editor integration, creator/admin edit permission. |
-| Reference numbering | Implemented | Yearly SQL counter, serializable transaction and unique index; failed saves may leave a sequence gap. |
+| Reference numbering | Implemented, configurable | Administrator configures prefix, format template and sequence padding in Administration → Company branding & letterhead. Default JS/YYYY/000001. Yearly SQL counter, serializable transaction and unique index; existing references remain unchanged when the format changes; failed saves may leave a sequence gap. |
 | Search | Implemented, basic | Reference/subject/department/creator and date range; server-side pagination, 25 records per page. No body-text indexing. |
 | Letter archive management | Implemented, basic | Administrator archive/restore actions, Active/Archived/All filter and audit entries. |
 | Company logo upload | Implemented | Administrator upload/remove, PNG/JPEG/WebP signature checks, 2 MB limit, persistent Docker volume; runtime/image-format acceptance testing remains. |

@@ -33,7 +33,7 @@ Sign in as an Administrator and open **Administration → Company branding & let
 ## Correspondence workflow
 
 - Create letters with date, department, subject and rich-text content.
-- Assign yearly references in the format `JS/YYYY/000001`.
+- Assign yearly references using the administrator-configurable format (default: `JS/YYYY/000001`). In **Administration → Company branding & letterhead**, configure the prefix, token order/separators and sequence padding. Supported tokens: `{PREFIX}`, `{YEAR}` and `{SEQ}`; each must appear exactly once. Existing references are never rewritten, and the annual sequence remains independent for each year.
 - Search by reference, subject, department, creator and date range, with server-side pagination (25 records per page).
 - Download generated PDF copies.
 - Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.

@@ -73,6 +73,18 @@ using (var scope = app.Services.CreateScope())
         try
         {
             await db.Database.EnsureCreatedAsync();
+            // Safe additive upgrade for databases originally created before configurable numbering existed.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.LetterHeads', 'ReferenceFormat') IS NULL
+                    ALTER TABLE dbo.LetterHeads ADD ReferenceFormat nvarchar(100) NOT NULL
+                        CONSTRAINT DF_LetterHeads_ReferenceFormat DEFAULT '{PREFIX}/{YEAR}/{SEQ}';
+                IF COL_LENGTH('dbo.LetterHeads', 'ReferencePrefix') IS NULL
+                    ALTER TABLE dbo.LetterHeads ADD ReferencePrefix nvarchar(20) NOT NULL
+                        CONSTRAINT DF_LetterHeads_ReferencePrefix DEFAULT 'JS';
+                IF COL_LENGTH('dbo.LetterHeads', 'ReferenceSequencePadding') IS NULL
+                    ALTER TABLE dbo.LetterHeads ADD ReferenceSequencePadding int NOT NULL
+                        CONSTRAINT DF_LetterHeads_ReferenceSequencePadding DEFAULT 6;
+                """);
             await DbSeeder.SeedAsync(db, app.Configuration);
             ready = true;
         }
