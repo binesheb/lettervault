@@ -16,15 +16,21 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     public async Task<IActionResult> Users()
     {
-        ViewBag.Users = await db.Users.OrderBy(x => x.Username).ToListAsync();
+        ViewBag.Users = await db.Users.Include(x => x.Department).Include(x => x.Showroom).OrderBy(x => x.Username).ToListAsync();
+        ViewBag.Roles = await db.Roles.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
+        ViewBag.Departments = await db.Departments.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
+        ViewBag.Showrooms = await db.Showrooms.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         return View();
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateUser(string? username, string? password, string? role)
+    public async Task<IActionResult> CreateUser(string? username, string? password, string? role, int? departmentId, int? showroomId)
     {
         username = (username ?? "").Trim();
-        if (username.Length < 3 || string.IsNullOrWhiteSpace(password) || password.Length < 12 || !new[] { "Administrator", "User", "ReadOnly" }.Contains(role ?? ""))
+        if (username.Length < 3 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
+            !await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
+            (departmentId.HasValue && !await db.Departments.AnyAsync(x => x.Id == departmentId && x.IsActive)) ||
+            (showroomId.HasValue && !await db.Showrooms.AnyAsync(x => x.Id == showroomId && x.IsActive)))
         {
             TempData["Error"] = "Username must be at least 3 characters, password at least 12 characters, and role must be valid.";
             return RedirectToAction(nameof(Users));
@@ -34,7 +40,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "That username already exists.";
             return RedirectToAction(nameof(Users));
         }
-        var user = new AppUser { Username = username, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role! };
+        var user = new AppUser { Username = username, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role!, DepartmentId = departmentId, ShowroomId = showroomId };
         db.Users.Add(user);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User created", user.Id.ToString(), $"{username} ({role})");
@@ -71,6 +77,117 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Password reset", user.Id.ToString(), user.Username);
         return RedirectToAction(nameof(Users));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateUserAssignment(int id, string? role, int? departmentId, int? showroomId)
+    {
+        var user = await db.Users.FindAsync(id);
+        if (user is null) return NotFound();
+        if (!await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
+            (departmentId.HasValue && !await db.Departments.AnyAsync(x => x.Id == departmentId && x.IsActive)) ||
+            (showroomId.HasValue && !await db.Showrooms.AnyAsync(x => x.Id == showroomId && x.IsActive)))
+        {
+            TempData["Error"] = "Select an active role, department and showroom.";
+            return RedirectToAction(nameof(Users));
+        }
+        user.Role = role!;
+        user.DepartmentId = departmentId;
+        user.ShowroomId = showroomId;
+        await db.SaveChangesAsync();
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User assignment updated", id.ToString(), $"{role}; department={departmentId}; showroom={showroomId}");
+        TempData["Success"] = "User assignment updated.";
+        return RedirectToAction(nameof(Users));
+    }
+
+    public async Task<IActionResult> Organization()
+    {
+        ViewBag.Departments = await db.Departments.OrderBy(x => x.Name).ToListAsync();
+        ViewBag.Showrooms = await db.Showrooms.OrderBy(x => x.Name).ToListAsync();
+        ViewBag.Roles = await db.Roles.OrderBy(x => x.Name).ToListAsync();
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveDepartment(int? id, string? name)
+    {
+        name = (name ?? "").Trim();
+        if (name.Length is < 2 or > 100) { TempData["Error"] = "Department name must be 2–100 characters."; return RedirectToAction(nameof(Organization)); }
+        var item = id.HasValue ? await db.Departments.FindAsync(id.Value) : new Department { Name = name };
+        if (item is null) return NotFound();
+        if (await db.Departments.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
+        { TempData["Error"] = "A department with that name already exists."; return RedirectToAction(nameof(Organization)); }
+        item.Name = name;
+        if (!id.HasValue) db.Departments.Add(item);
+        await db.SaveChangesAsync();
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Department updated" : "Department created", item.Id.ToString(), name);
+        return RedirectToAction(nameof(Organization));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleDepartment(int id)
+    {
+        var item = await db.Departments.FindAsync(id); if (item is null) return NotFound();
+        item.IsActive = !item.IsActive; await db.SaveChangesAsync();
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Department enabled" : "Department disabled", id.ToString(), item.Name);
+        return RedirectToAction(nameof(Organization));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveShowroom(int? id, string? name, string? location)
+    {
+        name = (name ?? "").Trim(); location = (location ?? "").Trim();
+        if (name.Length is < 2 or > 150 || location.Length > 200) { TempData["Error"] = "Enter a valid showroom name and location."; return RedirectToAction(nameof(Organization)); }
+        var item = id.HasValue ? await db.Showrooms.FindAsync(id.Value) : new Showroom { Name = name };
+        if (item is null) return NotFound();
+        if (await db.Showrooms.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
+        { TempData["Error"] = "A showroom with that name already exists."; return RedirectToAction(nameof(Organization)); }
+        item.Name = name; item.Location = string.IsNullOrWhiteSpace(location) ? null : location;
+        if (!id.HasValue) db.Showrooms.Add(item);
+        await db.SaveChangesAsync();
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Showroom updated" : "Showroom created", item.Id.ToString(), name);
+        return RedirectToAction(nameof(Organization));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleShowroom(int id)
+    {
+        var item = await db.Showrooms.FindAsync(id); if (item is null) return NotFound();
+        item.IsActive = !item.IsActive; await db.SaveChangesAsync();
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Showroom enabled" : "Showroom disabled", id.ToString(), item.Name);
+        return RedirectToAction(nameof(Organization));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveRole(int? id, string? name, string? permissionProfile)
+    {
+        name = (name ?? "").Trim();
+        if (name.Length is < 2 or > 80 || !new[] { "Administrator", "User", "ReadOnly" }.Contains(permissionProfile ?? ""))
+        { TempData["Error"] = "Role name must be 2–80 characters and permission profile must be valid."; return RedirectToAction(nameof(Organization)); }
+        var item = id.HasValue ? await db.Roles.FindAsync(id.Value) : new AppRole { Name = name, PermissionProfile = permissionProfile! };
+        if (item is null) return NotFound();
+        if (await db.Roles.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
+        { TempData["Error"] = "A role with that name already exists."; return RedirectToAction(nameof(Organization)); }
+        if (id.HasValue && new[] { "Administrator", "User", "Read only" }.Contains(item.Name) && item.Name != name)
+        { TempData["Error"] = "Built-in role names cannot be renamed."; return RedirectToAction(nameof(Organization)); }
+        item.Name = name; item.PermissionProfile = permissionProfile!;
+        if (!id.HasValue) db.Roles.Add(item);
+        await db.SaveChangesAsync();
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Role updated" : "Role created", item.Id.ToString(), $"{name} ({permissionProfile})");
+        return RedirectToAction(nameof(Organization));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleRole(int id)
+    {
+        var item = await db.Roles.FindAsync(id); if (item is null) return NotFound();
+        if (await db.Users.AnyAsync(x => x.Role == item.Name))
+        { TempData["Error"] = "This role is assigned to users. Reassign those users before disabling it."; return RedirectToAction(nameof(Organization)); }
+        if (item.PermissionProfile == "Administrator" && await db.Roles.CountAsync(x => x.IsActive && x.PermissionProfile == "Administrator") <= 1)
+        { TempData["Error"] = "At least one active Administrator role must remain."; return RedirectToAction(nameof(Organization)); }
+        item.IsActive = !item.IsActive; await db.SaveChangesAsync();
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Role enabled" : "Role disabled", id.ToString(), item.Name);
+        return RedirectToAction(nameof(Organization));
     }
 
     [HttpGet]
