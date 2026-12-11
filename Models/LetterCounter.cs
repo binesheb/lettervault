@@ -1,0 +1,1 @@
+namespace LetterVault.Models; public class LetterCounter { public int Year{get;set;} public int LastNumber{get;set;} public DateTime UpdatedDate{get;set;}=DateTime.UtcNow; }
