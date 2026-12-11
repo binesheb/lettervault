@@ -216,7 +216,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 table.Header(header =>
                 {
                     foreach (var row in headerRows)
-                        RenderTableRow(header, row, true, count);
+                        RenderTableHeaderRow(header, row, count);
                 });
             foreach (var row in bodyRows)
                 RenderTableRow(table, row, false, count);
@@ -225,6 +225,24 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
 
     private static int CellSpan(HtmlNode cell) =>
         Math.Max(1, int.TryParse(cell.GetAttributeValue("colspan", "1"), out var span) ? span : 1);
+
+    private static void RenderTableHeaderRow(TableCellDescriptor header, List<HtmlNode> cells, int columnCount)
+    {
+        var occupied = 0;
+        foreach (var cell in cells)
+        {
+            var span = CellSpan(cell);
+            occupied += span;
+            header.Cell().ColumnSpan((uint)span).Element(container =>
+                container.Border(0.5f).BorderColor(Colors.Grey.Darken1)
+                    .Background(Colors.Grey.Lighten3).Padding(4)).Text(t =>
+            {
+                AddParts(t, GetTextParts(cell).Select(p => p with { Bold = true }));
+            });
+        }
+        for (var i = occupied; i < columnCount; i++)
+            header.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Background(Colors.Grey.Lighten3).Padding(4).Text("");
+    }
 
     private static void RenderTableRow(TableDescriptor table, List<HtmlNode> cells, bool isHeader, int columnCount)
     {
