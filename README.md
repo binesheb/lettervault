@@ -26,6 +26,10 @@ sudo bash install.sh
 
 The installer preserves existing database/admin secrets and persistent Docker volumes.
 
+## Company branding
+
+Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The logo appears in the application navigation and is stored persistently in the `lettervault_branding` Docker volume. The same page contains HTML header/footer settings for the correspondence letterhead. PDF logo placement and final letterhead geometry still require PDF layout implementation and validation.
+
 ## Operations
 
 ```bash
@@ -36,7 +40,7 @@ docker compose pull
 docker compose up -d --build
 ```
 
-`docker compose down` preserves data. **Do not use `docker compose down -v` unless you intend to delete the SQL database and archived PDFs.**
+`docker compose down` preserves data. **Do not use `docker compose down -v` unless you intend to delete the SQL database, archived PDFs and uploaded company logo.**
 
 ## Stack
 
@@ -51,8 +55,9 @@ docker compose up -d --build
 
 - SQL Server data: Docker volume `lettervault_sql`
 - Generated PDF archive: Docker volume `lettervault_files`
+- Uploaded company logo: Docker volume `lettervault_branding`
 
-Back up both volumes and test restoration together. The SQL Server container is not published to the host.
+Back up all three volumes and test restoration together. The SQL Server container is not published to the host.
 
 ## Production readiness
 
