@@ -173,7 +173,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 {
                     var isHeader = rowIndex == 0 || cell.Name.Equals("th", StringComparison.OrdinalIgnoreCase);
                     var span = Math.Max(1, int.TryParse(cell.GetAttributeValue("colspan", "1"), out var parsedSpan) ? parsedSpan : 1);
-                    table.Cell().ColumnSpan(span).Element(container =>
+                    table.Cell().ColumnSpan((uint)span).Element(container =>
                     {
                         var styled = container.Border(0.5f).BorderColor(Colors.Grey.Darken1).Padding(4);
                         if (isHeader) styled = styled.Background(Colors.Grey.Lighten3);
