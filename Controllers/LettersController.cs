@@ -31,10 +31,10 @@ public class LettersController(
         return View(await query.OrderByDescending(x => x.CreatedDate).Take(500).ToListAsync());
     }
 
-    [HttpGet]
+    [HttpGet, Authorize(Roles = "Administrator,User")]
     public IActionResult Create() => View(new Letter { ReferenceNo = "Assigned on save", Department = "", Subject = "", ContentHtml = "" });
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Letter input)
     {
         ModelState.Remove(nameof(input.ReferenceNo));
@@ -64,7 +64,7 @@ public class LettersController(
         return letter is null ? NotFound() : View(letter);
     }
 
-    [HttpGet]
+    [HttpGet, Authorize(Roles = "Administrator,User")]
     public async Task<IActionResult> Edit(int id)
     {
         var letter = await db.Letters.FindAsync(id);
@@ -73,7 +73,7 @@ public class LettersController(
         return View(letter);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Letter input)
     {
         var letter = await db.Letters.FindAsync(id);
