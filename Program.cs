@@ -108,10 +108,11 @@ using (var scope = app.Services.CreateScope())
                 """);
 
             // Safe additive upgrade for databases originally created before configurable numbering existed.
+            // Double braces are required because ExecuteSqlRaw uses composite-format parsing.
             await db.Database.ExecuteSqlRawAsync("""
                 IF COL_LENGTH('dbo.LetterHeads', 'ReferenceFormat') IS NULL
                     ALTER TABLE dbo.LetterHeads ADD ReferenceFormat nvarchar(100) NOT NULL
-                        CONSTRAINT DF_LetterHeads_ReferenceFormat DEFAULT '{PREFIX}/{YEAR}/{SEQ}';
+                        CONSTRAINT DF_LetterHeads_ReferenceFormat DEFAULT '{{PREFIX}}/{{YEAR}}/{{SEQ}}';
                 IF COL_LENGTH('dbo.LetterHeads', 'ReferencePrefix') IS NULL
                     ALTER TABLE dbo.LetterHeads ADD ReferencePrefix nvarchar(20) NOT NULL
                         CONSTRAINT DF_LetterHeads_ReferencePrefix DEFAULT 'JS';
