@@ -1,4 +1,4 @@
-using AngleSharp;
+using AngleSharp.Html.Parser;
 using LetterVault.Web.Models;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -6,12 +6,11 @@ using QuestPDF.Infrastructure;
 namespace LetterVault.Web.Services;
 public sealed class LetterPdfService
 {
-    public async Task<byte[]> GenerateAsync(Letter letter, LetterHead? head, CancellationToken ct = default)
+    public Task<byte[]> GenerateAsync(Letter letter, LetterHead? head, CancellationToken ct = default)
     {
-        var context = BrowsingContext.New(Configuration.Default);
-        var parsed = await context.OpenAsync(req => req.Content(letter.ContentHtml), ct);
+        var parsed = new HtmlParser().ParseDocument(letter.ContentHtml);
         var paragraphs = (parsed.Body?.TextContent ?? "").Trim().Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return Document.Create(container => container.Page(page =>
+        var bytes = Document.Create(container => container.Page(page =>
         {
             page.Size(PageSizes.A4); page.MarginHorizontal(48); page.MarginTop(28); page.MarginBottom(32);
             page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Arial"));
@@ -35,5 +34,6 @@ public sealed class LetterPdfService
                 f.Item().PaddingTop(4).AlignCenter().Text(t => { t.Span("Page "); t.CurrentPageNumber(); t.Span(" of "); t.TotalPages(); }).FontSize(8);
             });
         })).GeneratePdf();
+        return Task.FromResult(bytes);
     }
 }
