@@ -22,6 +22,10 @@ The interactive installer:
 
 Open `http://SERVER-IP:PORT` on the internal network. Save the initial admin password displayed at first install. Keep `.env` private; it contains secrets.
 
+## Company logo and letterhead
+
+After installation, sign in using the initial Administrator account. Go to **Administration → Company branding & letterhead** and upload a PNG, JPEG or WebP company logo (maximum 2 MB). The uploaded logo is shown in the web application's navigation. The same screen provides HTML header/footer settings. The uploaded logo is stored in a separate persistent Docker volume named `lettervault_branding`; it survives normal container rebuilds and restarts. Final placement of the logo in generated correspondence PDFs remains part of the PDF layout validation work.
+
 ## Operations
 
 ```bash
@@ -31,17 +35,19 @@ docker compose restart
 docker compose up -d --build
 ```
 
-`docker compose down` stops containers but keeps named volumes. `docker compose down -v` deletes the database and PDF archive; do not use it for routine maintenance.
+`docker compose down` stops containers but keeps named volumes. `docker compose down -v` deletes the database, PDF archive and uploaded logo; do not use it for routine maintenance.
 
 ## Ports and network exposure
 
 Only the selected web GUI port is published. SQL Server port 1433 is not published to the host. Port 3000 is the default, but the installer allows another available TCP port. For production/staff access, put the web application behind a trusted HTTPS reverse proxy and restrict network access appropriately.
 
-## Persistence
+## Persistence and backups
 
 - SQL data: named Docker volume `lettervault_sql`.
 - Generated PDFs: named Docker volume `lettervault_files`, mounted outside the web root at `/app/App_Data/letters`.
-- Back up both volumes consistently and perform restore tests.
+- Company logo: named Docker volume `lettervault_branding`, mounted at `/app/App_Data/branding`.
+
+Back up all three volumes consistently and perform restore tests.
 
 ## Licensing and production cautions
 
