@@ -15,8 +15,10 @@ services:
       LETTERVAULT_ADMIN_PASSWORD: "${LETTERVAULT_ADMIN_PASSWORD}"
       LETTERVAULT_COMPANY_NAME: "${LETTERVAULT_COMPANY_NAME:-Jayalakshmi Silks Pvt Ltd}"
       LETTERVAULT_STORAGE_PATH: /app/App_Data/letters
+      LETTERVAULT_BRANDING_PATH: /app/App_Data/branding
     volumes:
       - lettervault_files:/app/App_Data/letters
+      - lettervault_branding:/app/App_Data/branding
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: lettervault-sql
@@ -30,3 +32,4 @@ services:
 volumes:
   lettervault_sql:
   lettervault_files:
+  lettervault_branding:
