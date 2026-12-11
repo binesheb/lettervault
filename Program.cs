@@ -159,10 +159,10 @@ using (var scope = app.Services.CreateScope())
                     ALTER TABLE dbo.Users ADD DepartmentId int NULL;
                 IF COL_LENGTH('dbo.Users', 'ShowroomId') IS NULL
                     ALTER TABLE dbo.Users ADD ShowroomId int NULL;
-                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_Users_Departments_DepartmentId')
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'dbo.Users') AND referenced_object_id = OBJECT_ID(N'dbo.Departments'))
                     ALTER TABLE dbo.Users ADD CONSTRAINT FK_Users_Departments_DepartmentId
                         FOREIGN KEY (DepartmentId) REFERENCES dbo.Departments(Id) ON DELETE SET NULL;
-                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_Users_Showrooms_ShowroomId')
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'dbo.Users') AND referenced_object_id = OBJECT_ID(N'dbo.Showrooms'))
                     ALTER TABLE dbo.Users ADD CONSTRAINT FK_Users_Showrooms_ShowroomId
                         FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id) ON DELETE SET NULL;
                 """);
