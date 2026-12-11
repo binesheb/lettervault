@@ -187,7 +187,11 @@
     };
 
     const paginateLongTextBlock = (block, pages) => {
-        const tokens = collectTextTokens(block);
+        // The block itself is already recreated as the page paragraph below.
+        // Collect only its children; including the root here nests a cloned
+        // <p> (or <div>) around every word and forces one word per visual line.
+        const tokens = [];
+        block.childNodes.forEach(child => collectTextTokens(child, [], tokens));
         let page = pages[pages.length - 1];
         let paragraph = block.cloneNode(false);
         bodyOf(page).append(paragraph);
