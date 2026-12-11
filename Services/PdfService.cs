@@ -133,8 +133,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 if (parts.Count == 0) continue;
                 var item = column.Item();
                 if (node.Name.StartsWith("h", StringComparison.OrdinalIgnoreCase) && node.Name.Length == 2)
-                    item.Text(t => AddParts(t, parts.Select(p => p with { Bold = true })))
-                        .FontSize(node.Name switch { "h1" => 18, "h2" => 16, "h3" => 14, _ => 12 });
+                    item.Text(t => AddParts(t, parts.Select(p => p with { Bold = true })));
                 else if (node.Name == "blockquote")
                     item.PaddingLeft(12).Text(t => AddParts(t, parts.Select(p => p with { Italic = true })));
                 else
