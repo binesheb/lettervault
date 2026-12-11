@@ -163,6 +163,47 @@
         dataRows.forEach(appendRow);
     };
 
+    const collectTextTokens = (node, ancestors = [], output = []) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+            const pieces = node.nodeValue.match(/\\s+|[^\\s]+/g) || [];
+            pieces.forEach(value => output.push({ value, ancestors }));
+            return output;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return output;
+        if (node.tagName === 'BR') { output.push({ value: '\\n', ancestors }); return output; }
+        const next = [...ancestors, node];
+        node.childNodes.forEach(child => collectTextTokens(child, next, output));
+        return output;
+    };
+
+    const appendToken = (target, token) => {
+        let leaf = document.createTextNode(token.value);
+        for (let i = token.ancestors.length - 1; i >= 0; i--) {
+            const wrapper = token.ancestors[i].cloneNode(false);
+            wrapper.append(leaf);
+            leaf = wrapper;
+        }
+        target.append(leaf);
+    };
+
+    const paginateLongTextBlock = (block, pages) => {
+        const tokens = collectTextTokens(block);
+        let page = pages[pages.length - 1];
+        let paragraph = block.cloneNode(false);
+        bodyOf(page).append(paragraph);
+        tokens.forEach(token => {
+            appendToken(paragraph, token);
+            if (!isOverflowing(bodyOf(page))) return;
+            paragraph.lastChild.remove();
+            if (!paragraph.textContent.trim() && !paragraph.children.length) paragraph.remove();
+            page = makePage(true);
+            pages.push(page);
+            paragraph = block.cloneNode(false);
+            bodyOf(page).append(paragraph);
+            appendToken(paragraph, token);
+        });
+    };
+
     const refresh = html => {
         document.getElementById('previewSubject').textContent = subjectInput.value.trim() || 'Subject';
         document.getElementById('previewDate').textContent = formatDate(dateInput.value);
@@ -192,22 +233,28 @@
             const page = pages[pages.length - 1];
             const body = bodyOf(page);
             const clone = block.cloneNode(true);
-            body.append(clone);
+            const wrappedTable = clone.nodeType === Node.ELEMENT_NODE && clone.matches('figure.table')
+                ? clone.querySelector('table') : null;
+            if (wrappedTable) {
+                wrappedTable.remove();
+                clone.replaceWith(wrappedTable);
+            } else body.append(clone);
+            const candidate = wrappedTable || clone;
             if (!isOverflowing(body)) return;
 
-            clone.remove();
+            candidate.remove();
             if (body.children.length || body.textContent.trim()) {
                 const nextPage = makePage(true);
                 pages.push(nextPage);
             }
 
             const destination = bodyOf(pages[pages.length - 1]);
-            if (clone.nodeType === Node.ELEMENT_NODE && clone.tagName === 'TABLE') {
-                addTableAcrossPages(clone, pages);
+            if (candidate.nodeType === Node.ELEMENT_NODE && candidate.tagName === 'TABLE') {
+                addTableAcrossPages(candidate, pages);
+            } else if (candidate.nodeType === Node.ELEMENT_NODE && ['P','DIV','LI','BLOCKQUOTE'].includes(candidate.tagName)) {
+                paginateLongTextBlock(candidate, pages);
             } else {
-                destination.append(clone);
-                // Keep a very tall paragraph intact rather than silently deleting or flattening it.
-                // It may extend beyond one sheet, but its original formatting and text are preserved.
+                destination.append(candidate);
             }
         });
 
