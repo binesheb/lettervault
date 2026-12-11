@@ -24,6 +24,7 @@ git fetch --prune origin main
 REMOTE_SHA="$(git rev-parse FETCH_HEAD)"
 [[ "$TARGET_SHA" == "$REMOTE_SHA" ]] || { echo "Requested revision is not the current origin/main. Refusing deployment." >&2; exit 1; }
 PREVIOUS_SHA="$(git rev-parse HEAD)"
+PREVIOUS_IMAGE_ID="$(docker inspect --format='{{.Image}}' lettervault 2>/dev/null || true)"
 if [[ "$PREVIOUS_SHA" == "$TARGET_SHA" ]]; then
   echo "[LetterVault] This revision is already deployed."
   exit 0
@@ -35,8 +36,14 @@ rollback() {
   set +e
   echo "[LetterVault] Deployment failed. Rolling application code back to $PREVIOUS_SHA..."
   git reset --hard "$PREVIOUS_SHA"
-  docker compose build lettervault
-  docker compose up -d --no-deps lettervault
+  export LETTERVAULT_IMAGE_TAG="$PREVIOUS_SHA"
+  if [[ -n "$PREVIOUS_IMAGE_ID" ]]; then
+    docker tag "$PREVIOUS_IMAGE_ID" "ghcr.io/binesheb/lettervault:$PREVIOUS_SHA"
+    docker compose up -d --no-deps --no-build lettervault
+  else
+    docker compose build lettervault
+    docker compose up -d --no-deps lettervault
+  fi
   echo "[LetterVault] Rollback attempted. Check: docker compose logs --tail=100 lettervault"
   exit "$rc"
 }
@@ -44,12 +51,13 @@ trap rollback ERR
 
 echo "[LetterVault] Updating application source..."
 git reset --hard "$TARGET_SHA"
+export LETTERVAULT_IMAGE_TAG="$TARGET_SHA"
 docker compose config -q
 
-echo "[LetterVault] Building the new web application image..."
-docker compose build lettervault
+echo "[LetterVault] Pulling the tested image from GitHub Container Registry..."
+docker compose pull lettervault
 echo "[LetterVault] Replacing only the web application container (SQL/data volumes are retained)..."
-docker compose up -d --no-deps lettervault
+docker compose up -d --no-deps --no-build lettervault
 
 PORT="$(sed -n 's/^LETTERVAULT_PORT=//p' .env | tail -n1)"
 PORT="${PORT:-3000}"
