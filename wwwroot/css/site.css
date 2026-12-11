@@ -27,3 +27,10 @@
 @media(max-width:1100px){.letter-workspace{grid-template-columns:minmax(0,1fr)}.letter-preview-panel{position:static}}
 @media(max-width:575px){.a4-preview-stage{padding:.5rem}.a4-paper{padding:12mm 12mm}.a4-company-logo{width:72px}.a4-company-name{font-size:12pt}.a4-meta-row{font-size:8pt}.a4-subject{font-size:10pt}}
 @media print{body{background:#fff}.navbar,.letter-editor-panel,.letter-preview-panel>div:first-child,.letter-preview-panel>p{display:none!important}.a4-preview-stage{background:#fff;border:0;padding:0;overflow:visible}.a4-preview-pages{gap:0}.a4-paper{width:210mm;height:297mm;aspect-ratio:auto;box-shadow:none;page-break-after:always;break-after:page}}
+
+/* Keep the side preview as a scrollable stack of fixed A4 sheets. */
+.letter-preview-panel{min-height:0}
+.a4-preview-stage{max-height:calc(100vh - 230px);min-height:320px;overflow-y:auto;overflow-x:hidden;align-items:flex-start}
+.a4-preview-pages{width:100%;min-width:0;align-items:center}
+.a4-paper{width:min(100%,210mm);height:auto;aspect-ratio:210/297;min-height:0}
+@media(max-width:1100px){.a4-preview-stage{max-height:70vh}}
