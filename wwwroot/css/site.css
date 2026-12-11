@@ -34,3 +34,19 @@
 .a4-preview-pages{width:100%;min-width:0;align-items:center}
 .a4-paper{width:min(100%,210mm);height:auto;aspect-ratio:210/297;min-height:0}
 @media(max-width:1100px){.a4-preview-stage{max-height:70vh}}
+
+
+/* Rich Word/HTML content inside the A4 sheets */
+.a4-body{white-space:normal;overflow-wrap:anywhere}
+.a4-body p{margin:0 0 .75em;line-height:1.45}
+.a4-body h1,.a4-body h2,.a4-body h3,.a4-body h4,.a4-body h5,.a4-body h6{font-weight:700;line-height:1.25;margin:.7em 0 .4em}
+.a4-body ul,.a4-body ol{padding-left:1.6em;margin:.35em 0 .75em}
+.a4-body blockquote{margin:.5em 0;padding-left:1em;border-left:3px solid #cbd5e1;color:#475467}
+.a4-body table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;margin:.6em 0;break-inside:auto;font-size:9pt}
+.a4-body thead{display:table-header-group}
+.a4-body tr{break-inside:avoid;page-break-inside:avoid}
+.a4-body th,.a4-body td{border:1px solid #333;padding:4px 5px;vertical-align:middle;overflow-wrap:anywhere}
+.a4-body th{font-weight:700;background:#f1f3f5}
+.a4-body img{max-width:100%;height:auto}
+.a4-body a{color:inherit;text-decoration:underline}
+.a4-body .image{max-width:100%}
