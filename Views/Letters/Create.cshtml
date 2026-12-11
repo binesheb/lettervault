@@ -63,18 +63,18 @@
     if (!editorElement || !pagesHost || !firstPage) return;
 
     const pageTemplate = firstPage.cloneNode(true);
-
-    const toPlainText = (html) => {
+    const cleanHtml = html => {
         const parsed = new DOMParser().parseFromString(html || '', 'text/html');
-        parsed.querySelectorAll('script,style,iframe,object,embed').forEach(node => node.remove());
+        parsed.querySelectorAll('script,style,iframe,object,embed,form,meta,link').forEach(node => node.remove());
         parsed.querySelectorAll('*').forEach(node => {
             [...node.attributes].forEach(attribute => {
-                if (attribute.name.toLowerCase().startsWith('on')) node.removeAttribute(attribute.name);
+                const name = attribute.name.toLowerCase();
+                const value = attribute.value.trim().toLowerCase();
+                if (name.startsWith('on') || ((name === 'href' || name === 'src') && value.startsWith('javascript:')))
+                    node.removeAttribute(attribute.name);
             });
         });
-        parsed.querySelectorAll('br').forEach(node => node.replaceWith(document.createTextNode('\n')));
-        parsed.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,blockquote').forEach(node => node.append(document.createTextNode('\n')));
-        return (parsed.body.textContent || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
+        return parsed.body;
     };
 
     const formatDate = value => {
@@ -83,13 +83,15 @@
         return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
     };
 
-    const makeContinuationPage = () => {
+    const makePage = continuation => {
         const page = pageTemplate.cloneNode(true);
         page.removeAttribute('id');
         page.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
-        page.querySelector('.a4-meta-row').hidden = true;
-        page.querySelector('.a4-subject').hidden = true;
-        page.querySelector('.a4-body').textContent = '';
+        if (continuation) {
+            page.querySelector('.a4-meta-row').hidden = true;
+            page.querySelector('.a4-subject').hidden = true;
+        }
+        page.querySelector('.a4-body').replaceChildren();
         pagesHost.appendChild(page);
         return page;
     };
@@ -100,89 +102,121 @@
         });
     };
 
-    const fitTokens = (body, tokens, start) => {
-        let low = start + 1;
-        let high = tokens.length;
-        let best = start;
-
-        while (low <= high) {
-            const middle = Math.floor((low + high) / 2);
-            body.textContent = tokens.slice(start, middle).join('');
-            if (body.scrollHeight <= body.clientHeight + 1) {
-                best = middle;
-                low = middle + 1;
-            } else {
-                high = middle - 1;
-            }
-        }
-
-        // Always advance at least one token to prevent a pagination loop.
-        return best > start ? best : Math.min(start + 1, tokens.length);
-    };
-
+    const bodyOf = page => page.querySelector('.a4-body');
+    const isOverflowing = body => body.scrollHeight > body.clientHeight + 1;
     const setPageNumbers = pages => {
-        const total = pages.length;
         pages.forEach((page, index) => {
             const number = page.querySelector('.a4-page-number');
-            if (number) number.textContent = 'Page ' + (index + 1) + ' of ' + total;
+            if (number) number.textContent = 'Page ' + (index + 1) + ' of ' + pages.length;
         });
-        pageCountLabel.textContent = total + (total === 1 ? ' page' : ' pages');
+        pageCountLabel.textContent = pages.length + (pages.length === 1 ? ' page' : ' pages');
+    };
+
+    const addTableAcrossPages = (table, pages) => {
+        const rows = [...table.querySelectorAll(':scope > thead, :scope > tbody, :scope > tfoot')];
+        const directRows = [...table.children].filter(child => child.matches('tr'));
+        const allRows = directRows.length ? directRows : rows.flatMap(section => [...section.children].filter(child => child.matches('tr')));
+        if (!allRows.length) {
+            let page = pages[pages.length - 1];
+            bodyOf(page).append(table.cloneNode(true));
+            if (isOverflowing(bodyOf(page)) && bodyOf(page).children.length > 1) {
+                bodyOf(page).lastElementChild.remove();
+                page = makePage(true); pages.push(page); bodyOf(page).append(table.cloneNode(true));
+            }
+            return;
+        }
+
+        const headerRows = allRows.filter(row => row.closest('thead') || [...row.children].some(cell => cell.tagName === 'TH'));
+        const dataRows = allRows.filter(row => !headerRows.includes(row));
+        const template = table.cloneNode(false);
+        let page = pages[pages.length - 1];
+        let tableCopy = template.cloneNode(true);
+        bodyOf(page).append(tableCopy);
+        let section = document.createElement('tbody');
+        tableCopy.append(section);
+
+        const appendRow = row => {
+            const clone = row.cloneNode(true);
+            section.append(clone);
+            if (isOverflowing(bodyOf(page))) {
+                clone.remove();
+                if (section.children.length === 0) tableCopy.remove();
+                page = makePage(true); pages.push(page);
+                tableCopy = template.cloneNode(true);
+                bodyOf(page).append(tableCopy);
+                headerRows.forEach(header => {
+                    const head = header.cloneNode(true);
+                    let thead = tableCopy.querySelector('thead');
+                    if (!thead) { thead = document.createElement('thead'); tableCopy.prepend(thead); }
+                    thead.append(head);
+                });
+                section = document.createElement('tbody');
+                tableCopy.append(section);
+                section.append(row.cloneNode(true));
+            }
+        };
+        headerRows.forEach(row => {
+            let thead = tableCopy.querySelector('thead');
+            if (!thead) { thead = document.createElement('thead'); tableCopy.prepend(thead); }
+            thead.append(row.cloneNode(true));
+        });
+        dataRows.forEach(appendRow);
     };
 
     const refresh = html => {
-        const text = toPlainText(html);
         document.getElementById('previewSubject').textContent = subjectInput.value.trim() || 'Subject';
         document.getElementById('previewDate').textContent = formatDate(dateInput.value);
         removeContinuationPages();
-
-        const tokens = text.match(/\S+\s*/g) || [];
-        const pages = [];
+        const source = cleanHtml(html);
+        const blocks = [...source.childNodes].filter(node =>
+            node.nodeType !== Node.TEXT_NODE || node.textContent.trim().length > 0);
+        const pages = [firstPage];
+        const firstBody = bodyOf(firstPage);
+        firstBody.replaceChildren();
 
         if (!splitToggle.checked) {
-            const body = firstPage.querySelector('.a4-body');
-            body.textContent = text || 'Letter content will appear here as you type.';
-            pages.push(firstPage);
-
+            blocks.forEach(block => firstBody.append(block.cloneNode(true)));
+            if (!blocks.length) firstBody.textContent = 'Letter content will appear here as you type.';
             requestAnimationFrame(() => {
-                const overflow = body.scrollHeight > body.clientHeight + 1;
-                overflowWarning.hidden = !overflow;
+                overflowWarning.hidden = !isOverflowing(firstBody);
                 setPageNumbers(pages);
-                firstPage.querySelector('.a4-page-number').textContent = 'Page 1 of 1';
                 pageCountLabel.textContent = '1 page preview';
             });
             return;
         }
 
         overflowWarning.hidden = true;
-        let cursor = 0;
+        if (!blocks.length) firstBody.textContent = 'Letter content will appear here as you type.';
 
-        // Start with the existing first sheet, then add one physical A4 sheet
-        // for each remaining segment. Do not pre-count the first sheet.
-        do {
-            const page = pages.length === 0 ? firstPage : makeContinuationPage();
-            const body = page.querySelector('.a4-body');
-            body.textContent = '';
+        blocks.forEach(block => {
+            const page = pages[pages.length - 1];
+            const body = bodyOf(page);
+            const clone = block.cloneNode(true);
+            body.append(clone);
+            if (!isOverflowing(body)) return;
 
-            if (tokens.length) {
-                const next = fitTokens(body, tokens, cursor);
-                body.textContent = tokens.slice(cursor, next).join('').trimEnd();
-                cursor = next;
-            } else {
-                body.textContent = 'Letter content will appear here as you type.';
+            clone.remove();
+            if (body.children.length || body.textContent.trim()) {
+                const nextPage = makePage(true);
+                pages.push(nextPage);
             }
 
-            pages.push(page);
-            if (pages.length >= 100 && cursor < tokens.length) break;
-        } while (cursor < tokens.length);
+            const destination = bodyOf(pages[pages.length - 1]);
+            if (clone.nodeType === Node.ELEMENT_NODE && clone.tagName === 'TABLE') {
+                addTableAcrossPages(clone, pages);
+            } else {
+                destination.append(clone);
+                // Keep a very tall paragraph intact rather than silently deleting or flattening it.
+                // It may extend beyond one sheet, but its original formatting and text are preserved.
+            }
+        });
 
-        // The page collection is now final; update all labels from the same
-        // source of truth so the last page and total cannot drift apart.
         setPageNumbers(pages);
     };
 
-    subjectInput.addEventListener('input', () => refresh(editorElement.value));
-    dateInput.addEventListener('change', () => refresh(editorElement.value));
-    splitToggle.addEventListener('change', () => refresh(editorElement.value));
+    subjectInput.addEventListener('input', () => refresh(window.letterVaultEditor?.getData() ?? editorElement.value));
+    dateInput.addEventListener('change', () => refresh(window.letterVaultEditor?.getData() ?? editorElement.value));
+    splitToggle.addEventListener('change', () => refresh(window.letterVaultEditor?.getData() ?? editorElement.value));
     editorElement.addEventListener('input', () => refresh(editorElement.value));
 
     const connectEditor = () => {
@@ -192,7 +226,6 @@
         instance.model.document.on('change:data', () => refresh(instance.getData()));
         refresh(instance.getData());
     };
-
     window.addEventListener('lettervault-editor-ready', connectEditor);
     connectEditor();
     refresh(editorElement.value);
