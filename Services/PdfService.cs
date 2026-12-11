@@ -216,17 +216,17 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 table.Header(header =>
                 {
                     foreach (var row in headerRows)
-                        RenderTableRow(header, row, true);
+                        RenderTableRow(header, row, true, count);
                 });
             foreach (var row in bodyRows)
-                RenderTableRow(table, row, false);
+                RenderTableRow(table, row, false, count);
         });
     }
 
     private static int CellSpan(HtmlNode cell) =>
         Math.Max(1, int.TryParse(cell.GetAttributeValue("colspan", "1"), out var span) ? span : 1);
 
-    private static void RenderTableRow(TableDescriptor table, List<HtmlNode> cells, bool isHeader)
+    private static void RenderTableRow(TableDescriptor table, List<HtmlNode> cells, bool isHeader, int columnCount)
     {
         var occupied = 0;
         foreach (var cell in cells)
@@ -247,8 +247,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         }
         // The table descriptor validates row cell counts from the declared column grid.
         // Missing cells are represented explicitly so irregular Word rows remain aligned.
-        var expected = cells.Sum(CellSpan);
-        for (var i = expected; i < occupied; i++)
+        for (var i = occupied; i < columnCount; i++)
             table.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Padding(4).Text("");
     }
 
