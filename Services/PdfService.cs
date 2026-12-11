@@ -158,7 +158,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var parsedRows = rows.Select(row => row.SelectNodes("./th|./td")?.ToList() ?? new List<HtmlNode>())
             .Where(row => row.Count > 0).ToList();
         if (parsedRows.Count == 0) return;
-        var count = Math.Max(1, parsedRows.Max(row => row.Count));
+        var count = Math.Max(1, parsedRows.Max(row => row.Sum(cell =>
+            Math.Max(1, int.TryParse(cell.GetAttributeValue("colspan", "1"), out var span) ? span : 1))));
 
         column.Item().Table(table =>
         {
@@ -171,7 +172,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 foreach (var cell in cells)
                 {
                     var isHeader = rowIndex == 0 || cell.Name.Equals("th", StringComparison.OrdinalIgnoreCase);
-                    table.Cell().Element(container =>
+                    var span = Math.Max(1, int.TryParse(cell.GetAttributeValue("colspan", "1"), out var parsedSpan) ? parsedSpan : 1);
+                    table.Cell().ColumnSpan(span).Element(container =>
                     {
                         var styled = container.Border(0.5f).BorderColor(Colors.Grey.Darken1).Padding(4);
                         if (isHeader) styled = styled.Background(Colors.Grey.Lighten3);
