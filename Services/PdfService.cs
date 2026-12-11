@@ -20,6 +20,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var head = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
         var company = config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
         var sanitizer = new HtmlSanitizer();
+        sanitizer.AllowedSchemes.Add("data");
         var safeBody = sanitizer.Sanitize(letter.ContentHtml ?? "");
         var bodyDocument = new HtmlDocument();
         bodyDocument.LoadHtml("<div>" + safeBody + "</div>");
