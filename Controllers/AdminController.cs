@@ -19,10 +19,10 @@ public class AdminController(AppDbContext db, AuditService audit) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateUser(string username, string password, string role)
+    public async Task<IActionResult> CreateUser(string? username, string? password, string? role)
     {
         username = (username ?? "").Trim();
-        if (username.Length < 3 || password.Length < 12 || !new[] { "Administrator", "User", "ReadOnly" }.Contains(role))
+        if (username.Length < 3 || string.IsNullOrWhiteSpace(password) || password.Length < 12 || !new[] { "Administrator", "User", "ReadOnly" }.Contains(role ?? ""))
         {
             TempData["Error"] = "Username must be at least 3 characters, password at least 12 characters, and role must be valid.";
             return RedirectToAction(nameof(Users));
@@ -32,7 +32,7 @@ public class AdminController(AppDbContext db, AuditService audit) : Controller
             TempData["Error"] = "That username already exists.";
             return RedirectToAction(nameof(Users));
         }
-        var user = new AppUser { Username = username, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role };
+        var user = new AppUser { Username = username, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role! };
         db.Users.Add(user);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User created", user.Id.ToString(), $"{username} ({role})");
@@ -56,7 +56,7 @@ public class AdminController(AppDbContext db, AuditService audit) : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResetPassword(int id, string newPassword)
+    public async Task<IActionResult> ResetPassword(int id, string? newPassword)
     {
         var user = await db.Users.FindAsync(id);
         if (user is null) return NotFound();
