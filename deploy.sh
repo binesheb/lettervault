@@ -11,6 +11,9 @@ exec 9>/tmp/lettervault-deploy.lock
 flock -n 9 || { echo "Another LetterVault deployment is already running." >&2; exit 1; }
 
 command -v docker >/dev/null 2>&1 || { echo "Docker is required." >&2; exit 1; }
+command -v git >/dev/null 2>&1 || { echo "Git is required." >&2; exit 1; }
+command -v curl >/dev/null 2>&1 || { echo "curl is required." >&2; exit 1; }
+command -v flock >/dev/null 2>&1 || { echo "flock (util-linux) is required." >&2; exit 1; }
 docker compose version >/dev/null 2>&1 || { echo "Docker Compose plugin is required." >&2; exit 1; }
 [[ -f .env ]] || { echo "Missing $APP_DIR/.env. Run install.sh once before enabling auto-deployment." >&2; exit 1; }
 git diff --quiet && git diff --cached --quiet || { echo "Tracked local changes detected. Refusing to overwrite them." >&2; exit 1; }
