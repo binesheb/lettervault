@@ -1,0 +1,46 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: lettervault-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}"
+    volumes:
+      - lettervault_sql:/var/opt/mssql
+    networks: [lettervault-internal]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/1433'"]
+      interval: 15s
+      timeout: 8s
+      retries: 20
+      start_period: 30s
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lettervault-app
+    environment:
+      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Production}"
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "${ConnectionStrings__DefaultConnection:?Set ConnectionStrings__DefaultConnection in .env}"
+      Admin__Username: "${Admin__Username:-admin}"
+      Admin__Email: "${Admin__Email:?Set Admin__Email in .env}"
+      Admin__Password: "${Admin__Password:?Set Admin__Password in .env}"
+      Storage__RootPath: /app/data
+    ports:
+      - "127.0.0.1:3000:8080"
+    volumes:
+      - lettervault_archive:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [lettervault-internal]
+    restart: unless-stopped
+networks:
+  lettervault-internal:
+    driver: bridge
+volumes:
+  lettervault_sql:
+  lettervault_archive:
