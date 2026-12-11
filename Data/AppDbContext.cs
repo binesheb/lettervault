@@ -10,21 +10,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<LetterCounter> Counters => Set<LetterCounter>();
     public DbSet<LetterHead> LetterHeads => Set<LetterHead>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Showroom> Showrooms => Set<Showroom>();
+    public DbSet<AppRole> Roles => Set<AppRole>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
+        b.Entity<AppUser>().HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<AppUser>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<Department>().HasIndex(x => x.Name).IsUnique();
+        b.Entity<Showroom>().HasIndex(x => x.Name).IsUnique();
+        b.Entity<AppRole>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique();
         b.Entity<Letter>().HasIndex(x => new { x.LetterDate, x.Department });
         b.Entity<Letter>().HasOne(x => x.CreatedBy).WithMany()
             .HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Letter>().HasOne(x => x.ModifiedBy).WithMany()
             .HasForeignKey(x => x.ModifiedById).OnDelete(DeleteBehavior.Restrict);
-
-        // The calendar year is the natural key, not a SQL Server-generated identity.
         b.Entity<LetterCounter>().HasKey(x => x.Year);
         b.Entity<LetterCounter>().Property(x => x.Year).ValueGeneratedNever();
-
         b.Entity<AuditLog>().HasIndex(x => x.PerformedDate);
     }
 }
