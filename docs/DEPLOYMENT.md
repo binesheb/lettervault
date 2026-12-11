@@ -30,7 +30,7 @@ After installation, sign in using the initial Administrator account. Go to **Adm
 
 Administrators can archive and restore letters from the letter details page. The correspondence list provides Active, Archived and All filters, plus server-side pagination at 25 records per page. Archive actions are recorded in the audit log; archived records remain in the database and their PDF files remain in the PDF volume.
 
-## Login protection and reverse proxy\n\nLogin submissions are limited to five attempts per client IP per minute. When placing LetterVault behind a reverse proxy, set `LETTERVAULT_TRUSTED_PROXY` in the `.env` file to the proxy's IP address (one IP supported). Forwarded headers are accepted only from explicitly trusted proxies; do not configure an untrusted address. The proxy should forward `X-Forwarded-For` and `X-Forwarded-Proto`.\n\n## Operations
+## Login protection and reverse proxy\n\nLogin submissions are limited to five attempts per client IP per minute. When placing LetterVault behind a reverse proxy, set `LETTERVAULT_TRUSTED_PROXY` in the `.env` file to the proxy's IP address (one IP supported). Forwarded headers are accepted only from explicitly trusted proxies; do not configure an untrusted address. The proxy should forward `X-Forwarded-For` and `X-Forwarded-Proto`.\n\n## GitHub automated updates\n\nFor optional automatic updates after successful GitHub Actions checks, see [Automated deployment to jsplserver](AUTO_DEPLOYMENT.md). The feature is disabled until the GitHub Actions variable and SSH secrets are configured.\n\n## Operations
 
 ```bash
 docker compose ps

@@ -26,6 +26,10 @@ sudo bash install.sh
 
 The installer preserves existing database/admin secrets and persistent Docker volumes.
 
+## GitHub-to-server deployment
+
+An optional gated GitHub Actions deployment workflow is available for jsplserver. Pull requests run validation only. After a change is merged/pushed to `main`, GitHub first runs the build and SQL Server/web-container smoke test; only then can it deploy the exact tested commit over SSH. Automatic deployment is disabled until the repository Actions variable `LETTERVAULT_AUTO_DEPLOY` is explicitly set to `true` and the SSH secrets are configured. The deployment replaces only the web container, preserves named data volumes, checks the login endpoint and attempts an application-code rollback if the new version fails. See [Automated deployment setup](docs/AUTO_DEPLOYMENT.md).
+
 ## Company branding
 
 Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The logo appears in the application navigation and in generated correspondence PDF headers. It is stored persistently in the `lettervault_branding` Docker volume. The same page contains HTML header/footer settings. Final stationery geometry, print fidelity and rich-text PDF rendering still require approval and validation against the company's official letterhead.
