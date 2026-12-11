@@ -1,0 +1,8 @@
+@model LetterVault.Models.LetterHead
+@{ViewData["Title"]="Letterhead settings";}
+<h1 class="h3 mb-1">Letterhead settings</h1><p class="text-secondary">HTML header and footer used in generated PDFs. Changes affect future PDF generation.</p>
+@if(TempData["Success"] is string success){<div class="alert alert-success">@success</div>}
+<form asp-action="Letterhead" method="post" class="card card-body">@Html.AntiForgeryToken()<input type="hidden" asp-for="Id"/><input type="hidden" asp-for="Name"/>
+<div class="mb-3"><label asp-for="HeaderHtml" class="form-label">Header HTML</label><textarea asp-for="HeaderHtml" class="form-control font-monospace" rows="8"></textarea></div>
+<div class="mb-3"><label asp-for="FooterHtml" class="form-label">Footer HTML</label><textarea asp-for="FooterHtml" class="form-control font-monospace" rows="5"></textarea></div>
+<button class="btn btn-primary align-self-start">Save letterhead</button></form>
