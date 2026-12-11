@@ -96,4 +96,9 @@ public class AdminController(AppDbContext db, AuditService audit) : Controller
         TempData["Success"] = "Letterhead settings saved.";
         return RedirectToAction(nameof(Letterhead));
     }
+
+    public async Task<IActionResult> Audit()
+    {
+        return View(await db.AuditLogs.OrderByDescending(x => x.PerformedDate).Take(500).ToListAsync());
+    }
 }
