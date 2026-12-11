@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "Organization setup";
+    var departments = (IEnumerable<LetterVault.Models.Department>)ViewBag.Departments;
+    var showrooms = (IEnumerable<LetterVault.Models.Showroom>)ViewBag.Showrooms;
+    var roles = (IEnumerable<LetterVault.Models.AppRole>)ViewBag.Roles;
+}
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3 mb-1">Organization setup</h1><p class="text-secondary mb-0">Maintain the departments, showroom locations and access roles used by LetterVault.</p></div><a asp-action="Users" class="btn btn-outline-secondary">Back to users</a></div>
+@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+
+<div class="row g-4">
+    <div class="col-xl-6">
+        <div class="card card-body h-100">
+            <h2 class="h5">Departments</h2>
+            <form asp-action="SaveDepartment" method="post" class="d-flex gap-2 mb-3">@Html.AntiForgeryToken()<input name="name" class="form-control" placeholder="New department name" maxlength="100" required /><button class="btn btn-primary">Add</button></form>
+            <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Department</th><th>Status</th><th></th></tr></thead><tbody>
+            @foreach (var d in departments) { <tr><td><form asp-action="SaveDepartment" method="post" class="d-flex gap-2">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.Id" /><input name="name" value="@d.Name" class="form-control form-control-sm" maxlength="100" required /><button class="btn btn-sm btn-outline-primary">Save</button></form></td><td>@(d.IsActive ? "Active" : "Inactive")</td><td><form asp-action="ToggleDepartment" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.Id" /><button class="btn btn-sm btn-outline-secondary">@(d.IsActive ? "Deactivate" : "Activate")</button></form></td></tr> }
+            </tbody></table></div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="card card-body h-100">
+            <h2 class="h5">Showrooms</h2>
+            <form asp-action="SaveShowroom" method="post" class="row g-2 mb-3">@Html.AntiForgeryToken()<div class="col-md-5"><input name="name" class="form-control" placeholder="Showroom name" maxlength="150" required /></div><div class="col-md-5"><input name="location" class="form-control" placeholder="Location (optional)" maxlength="200" /></div><div class="col-md-2"><button class="btn btn-primary w-100">Add</button></div></form>
+            <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Showroom / location</th><th>Status</th><th></th></tr></thead><tbody>
+            @foreach (var s in showrooms) { <tr><td><form asp-action="SaveShowroom" method="post" class="d-flex gap-2">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" /><div class="flex-grow-1"><input name="name" value="@s.Name" class="form-control form-control-sm mb-1" maxlength="150" required /><input name="location" value="@s.Location" class="form-control form-control-sm" placeholder="Location" maxlength="200" /></div><button class="btn btn-sm btn-outline-primary">Save</button></form></td><td>@(s.IsActive ? "Active" : "Inactive")</td><td><form asp-action="ToggleShowroom" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" /><button class="btn btn-sm btn-outline-secondary">@(s.IsActive ? "Deactivate" : "Activate")</button></form></td></tr> }
+            </tbody></table></div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card card-body">
+            <h2 class="h5">Roles &amp; permission profiles</h2>
+            <p class="small text-secondary">Each named role uses one of the current application permission profiles: Administrator (full administration), User (create and edit own letters), or ReadOnly (view and download only). A role assigned to users cannot be deactivated.</p>
+            <form asp-action="SaveRole" method="post" class="row g-2 align-items-end mb-3">@Html.AntiForgeryToken()<div class="col-md-5"><label class="form-label">Role name</label><input name="name" class="form-control" maxlength="80" placeholder="e.g. Accounts Manager" required /></div><div class="col-md-5"><label class="form-label">Permission profile</label><select name="permissionProfile" class="form-select"><option value="User">User — create/edit own letters</option><option value="ReadOnly">Read only — view/download</option><option value="Administrator">Administrator — full access</option></select></div><div class="col-md-2"><button class="btn btn-primary w-100">Add role</button></div></form>
+            <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Role</th><th>Permission profile</th><th>Status</th><th></th></tr></thead><tbody>
+            @foreach (var role in roles) {
+                <tr>
+                    <td colspan="2">
+                        <form id="role-@role.Id" asp-action="SaveRole" method="post" class="d-flex flex-wrap gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@role.Id" />
+                            <input name="name" value="@role.Name" class="form-control form-control-sm" style="max-width:220px" maxlength="80" required />
+                            <select name="permissionProfile" class="form-select form-select-sm" style="max-width:220px">
+                                <option value="User" selected="@(role.PermissionProfile == "User")">User</option>
+                                <option value="ReadOnly" selected="@(role.PermissionProfile == "ReadOnly")">Read only</option>
+                                <option value="Administrator" selected="@(role.PermissionProfile == "Administrator")">Administrator</option>
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary">Save</button>
+                        </form>
+                    </td>
+                    <td>@(role.IsActive ? "Active" : "Inactive")</td>
+                    <td><form asp-action="ToggleRole" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@role.Id" /><button class="btn btn-sm btn-outline-secondary">@(role.IsActive ? "Deactivate" : "Activate")</button></form></td>
+                </tr>
+            }
+            </tbody></table></div>
+        </div>
+    </div>
+</div>
