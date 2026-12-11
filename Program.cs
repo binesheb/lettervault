@@ -121,6 +121,51 @@ using (var scope = app.Services.CreateScope())
                         CONSTRAINT DF_LetterHeads_ReferenceSequencePadding DEFAULT 6;
                 """);
 
+            // Additive organization-management upgrade. Existing users and letters are retained.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.Departments', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.Departments (
+                        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Departments PRIMARY KEY,
+                        Name nvarchar(100) NOT NULL,
+                        IsActive bit NOT NULL CONSTRAINT DF_Departments_IsActive DEFAULT 1,
+                        CreatedDate datetime2 NOT NULL CONSTRAINT DF_Departments_CreatedDate DEFAULT SYSUTCDATETIME()
+                    );
+                    CREATE UNIQUE INDEX IX_Departments_Name ON dbo.Departments(Name);
+                END;
+                IF OBJECT_ID(N'dbo.Showrooms', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.Showrooms (
+                        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Showrooms PRIMARY KEY,
+                        Name nvarchar(150) NOT NULL,
+                        Location nvarchar(200) NULL,
+                        IsActive bit NOT NULL CONSTRAINT DF_Showrooms_IsActive DEFAULT 1,
+                        CreatedDate datetime2 NOT NULL CONSTRAINT DF_Showrooms_CreatedDate DEFAULT SYSUTCDATETIME()
+                    );
+                    CREATE UNIQUE INDEX IX_Showrooms_Name ON dbo.Showrooms(Name);
+                END;
+                IF OBJECT_ID(N'dbo.Roles', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.Roles (
+                        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Roles PRIMARY KEY,
+                        Name nvarchar(80) NOT NULL,
+                        PermissionProfile nvarchar(30) NOT NULL,
+                        IsActive bit NOT NULL CONSTRAINT DF_Roles_IsActive DEFAULT 1,
+                        CreatedDate datetime2 NOT NULL CONSTRAINT DF_Roles_CreatedDate DEFAULT SYSUTCDATETIME()
+                    );
+                    CREATE UNIQUE INDEX IX_Roles_Name ON dbo.Roles(Name);
+                END;
+                IF COL_LENGTH('dbo.Users', 'DepartmentId') IS NULL
+                    ALTER TABLE dbo.Users ADD DepartmentId int NULL;
+                IF COL_LENGTH('dbo.Users', 'ShowroomId') IS NULL
+                    ALTER TABLE dbo.Users ADD ShowroomId int NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_Users_Departments_DepartmentId')
+                    ALTER TABLE dbo.Users ADD CONSTRAINT FK_Users_Departments_DepartmentId
+                        FOREIGN KEY (DepartmentId) REFERENCES dbo.Departments(Id) ON DELETE SET NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_Users_Showrooms_ShowroomId')
+                    ALTER TABLE dbo.Users ADD CONSTRAINT FK_Users_Showrooms_ShowroomId
+                        FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id) ON DELETE SET NULL;
+                """);
             await DbSeeder.SeedAsync(db, app.Configuration);
             ready = true;
         }
