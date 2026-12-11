@@ -4,7 +4,7 @@
 
 The GitHub Actions workflow runs the .NET build and the SQL Server + web-container smoke test first. A deployment job is considered only for a push to `main` after those checks pass. It is disabled by default.
 
-When enabled, GitHub Actions connects to jsplserver over SSH and asks `deploy.sh` to deploy the exact commit that triggered the workflow. The script:
+For pushes to `main`, GitHub Actions publishes an immutable Docker image tagged with the commit SHA to GitHub Container Registry (GHCR). When deployment is enabled, GitHub Actions connects to jsplserver over SSH and asks `deploy.sh` to deploy that exact image. The script:
 1. Serializes deployments with a lock.
 2. Requires a clean server checkout and an existing private `.env`.
 3. Fetches `origin/main` and refuses a commit that is not the current main revision.
@@ -25,7 +25,7 @@ The SQL Server container is not deliberately restarted by the deployment command
    docker compose ps
    bash -n deploy.sh
    ```
-5. Keep a tested backup of the SQL database, PDF volume and branding volume before enabling automatic deployment. A code rollback does not roll back database changes or user data.
+5. Keep a tested backup of the SQL database, PDF volume and branding volume before enabling automatic deployment. A code rollback does not roll back database changes or user data.\n6. After the first successful image publication, open the repository's **Packages** section, open the `lettervault` container package, and set its visibility to **Public** so jsplserver can pull it without storing a registry password. Do not publish secrets or runtime data in the image.
 
 ## Configure GitHub access
 
@@ -66,7 +66,7 @@ The workflow uses the GitHub Actions `production` environment. Configure environ
 ## Important safeguards and limits
 
 - This is an application deployment mechanism, not a backup system. Keep independent, tested backups.
-- The rollback restores the previous application code/image by rebuilding it; it does not reverse SQL schema changes, data changes, or generated documents.
+- The rollback restores the previous application image when the previous image is available locally; it does not reverse SQL schema changes, data changes, or generated documents.\n- GHCR package visibility must be Public for the documented password-free server pull. If the package is kept private, configure a dedicated read-only GHCR credential on the server before enabling deployment.
 - Do not edit tracked application files directly on the server. Make changes in GitHub and merge them to `main`.
 - The deployment SSH account has Docker control permissions; protect its private key and GitHub secrets accordingly.
 - The app is not production-ready solely because auto-deployment works. Resolve the SQL Server production licensing, EF Core migration strategy, HTTPS, security review and backup/restore testing before staff rollout.
