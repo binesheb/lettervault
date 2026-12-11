@@ -55,13 +55,21 @@ public class LettersController(
     }
 
     [HttpGet, Authorize(Roles = "Administrator,User")]
-    public IActionResult Create() => View(new Letter { ReferenceNo = "Assigned on save", Department = "", Subject = "", ContentHtml = "" });
+    public async Task<IActionResult> Create()
+    {
+        await SetPreviewBrandingAsync();
+        return View(new Letter { ReferenceNo = "Assigned on save", Department = "", Subject = "", ContentHtml = "" });
+    }
 
     [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Letter input)
     {
         ModelState.Remove(nameof(input.ReferenceNo));
-        if (!ModelState.IsValid) return View(input);
+        if (!ModelState.IsValid)
+        {
+            await SetPreviewBrandingAsync();
+            return View(input);
+        }
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var sanitizer = new HtmlSanitizer();
         var letter = new Letter
@@ -154,6 +162,14 @@ public class LettersController(
         var bytes = await StorePdfAsync(letter);
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
+    }
+
+    private async Task SetPreviewBrandingAsync()
+    {
+        var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        ViewBag.PreviewCompanyName = configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
+        ViewBag.PreviewHeader = head?.HeaderHtml ?? "";
+        ViewBag.PreviewFooter = head?.FooterHtml ?? "";
     }
 
     private async Task<byte[]> StorePdfAsync(Letter letter)
