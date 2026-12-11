@@ -19,5 +19,29 @@ jobs:
         run: dotnet build LetterVault.csproj --configuration Release --no-restore
       - name: Validate installer syntax
         run: bash -n install.sh
-      - name: Build Docker image
-        run: docker build --pull -t lettervault:ci .
+      - name: Compose and container smoke test
+        env:
+          SA_PASSWORD: "CiStrongPassword123!Aa"
+          LETTERVAULT_ADMIN_USERNAME: "ciadmin"
+          LETTERVAULT_ADMIN_PASSWORD: "CiAdminPassword123!Aa"
+          LETTERVAULT_COMPANY_NAME: "LetterVault CI"
+          LETTERVAULT_PORT: "31888"
+        run: |
+          set -euo pipefail
+          docker compose config -q
+          trap 'docker compose down -v --remove-orphans' EXIT
+          docker compose up -d --build
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:31888/Account/Login >/dev/null; then
+              echo "LetterVault login endpoint is responding."
+              exit 0
+            fi
+            if ! docker compose ps --status running --services | grep -qx lettervault; then
+              docker compose logs --tail=100 lettervault sqlserver
+              exit 1
+            fi
+            sleep 2
+          done
+          docker compose logs --tail=100 lettervault sqlserver
+          echo "LetterVault failed to become ready within 180 seconds."
+          exit 1
