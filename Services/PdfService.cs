@@ -20,13 +20,13 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             var safeHtml = sanitizer.Sanitize(html ?? "");
             safeHtml = System.Text.RegularExpressions.Regex.Replace(
                 safeHtml,
-                @"<(br|/p|/div|/li|/h[1-6]|/tr|/blockquote)\\b[^>]*>",
+                @"<(br|/p|/div|/li|/h[1-6]|/tr|/blockquote)\b[^>]*>",
                 Environment.NewLine,
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             safeHtml = System.Text.RegularExpressions.Regex.Replace(safeHtml, "<[^>]+>", " ");
-            var decoded = System.Net.WebUtility.HtmlDecode(safeHtml).Replace("\\u00a0", " ");
-            return System.Text.RegularExpressions.Regex.Replace(decoded, @"[ \\t]+", " ")
-                .Replace(" \\r\\n", "\\r\\n").Trim();
+            var decoded = System.Net.WebUtility.HtmlDecode(safeHtml).Replace("\u00a0", " ");
+            return System.Text.RegularExpressions.Regex.Replace(decoded, @"[ \t]+", " ")
+                .Replace(" \r\n", "\r\n").Trim();
         }
 
         var header = Plain(string.IsNullOrWhiteSpace(head?.HeaderHtml) ? company : head.HeaderHtml);
