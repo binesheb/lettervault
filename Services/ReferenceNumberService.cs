@@ -24,7 +24,7 @@ public class ReferenceNumberService(AppDbContext db)
         var counter = await db.Counters.SingleOrDefaultAsync(x => x.Year == year, ct);
         if (counter is null)
         {
-            counter = new Models.LetterCounter { Year = year, LastNumber = 1 };
+            counter = new LetterVault.Models.LetterCounter { Year = year, LastNumber = 1 };
             db.Counters.Add(counter);
         }
         else
