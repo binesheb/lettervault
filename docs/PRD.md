@@ -1,0 +1,80 @@
+# Product Requirements Document — LetterVault / JCMS
+
+- Product: LetterVault
+- Formal system name: Jayalakshmi Correspondence Management System (JCMS)
+- Organisation: Jayalakshmi Silks Pvt Ltd
+- PRD version: 1.0
+- Target: Internal web application on jsplserver (Ubuntu Server)
+
+## 1. Purpose
+Centralise the creation, numbering, PDF generation, archiving and retrieval of official company correspondence using approved company letterheads.
+
+## 2. Business outcomes
+- One centrally managed approved letterhead.
+- Unique sequential reference numbers in the format JS/YYYY/000001.
+- Rich-text letter creation and editing.
+- Print-ready PDF generation.
+- Central archive and fast retrieval.
+- Role-based access and an auditable history.
+- Architecture that can later support approvals, signatures, QR verification and integrations.
+
+## 3. Version 1 scope
+### Included
+- Create and edit correspondence.
+- Automatic reference numbering.
+- Rich-text content entry.
+- PDF generation and storage.
+- Letterhead header/footer configuration.
+- Archive, search, view, download and print.
+- Dashboard statistics and recent correspondence.
+- Local authentication, user administration and roles.
+- Audit logging.
+- Docker deployment on Ubuntu.
+
+### Excluded from V1
+Approval workflows, digital signatures, email integration, external sharing, OCR, employee/vendor integration and AI-generated content.
+
+## 4. Roles
+- Administrator: full access, user management, letterhead and system configuration.
+- User: create letters, edit own letters, search and download.
+- Read Only: view archive and download PDFs.
+
+## 5. Functional requirements
+| ID | Requirement |
+|---|---|
+| FR-001 | Create correspondence with automatic date and reference, required department, subject and body. |
+| FR-002 | Generate unique sequential reference numbers: JS/YYYY/000001. |
+| FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
+| FR-004 | Administrator-managed fixed header/footer; users cannot alter approved stationery. |
+| FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
+| FR-006 | Archive letter metadata, content, PDF, creator and timestamps. |
+| FR-007 | Search by reference, subject, department, creator and date range. |
+| FR-008 | View, preview, download and print correspondence. |
+| FR-009 | Preserve created date and record last-modified date/user. |
+| FR-010 | Dashboard totals, today, month, year and latest 20 letters. |
+| FR-011 | Local login; future Entra ID / Active Directory support. |
+| FR-012 | Admin can create/disable users, reset passwords and assign roles. |
+
+## 6. Non-functional requirements
+- Target response times: create under 2 seconds, search under 3 seconds, PDF under 5 seconds.
+- Availability target: 99%.
+- Capacity target: 100 concurrent users and 100,000 documents.
+- HTTPS mandatory for production.
+- BCrypt password hashing.
+- Audit trail for all material activities.
+- No public exposure of database or private PDF storage.
+
+## 7. Initial technology direction
+- ASP.NET Core 8 MVC / Web API
+- Entity Framework Core
+- Microsoft SQL Server
+- Bootstrap 5 and a rich-text editor
+- QuestPDF (subject to licence eligibility)
+- Docker on Ubuntu 26.04 LTS
+
+## 8. Future roadmap
+- V2: approval workflow, department-level numbering, multiple letterheads, QR verification and email dispatch.
+- V3: employee/vendor integration, digital signatures, template library and API integrations.
+
+## 9. Acceptance criteria
+Users can create official correspondence without Word templates; each saved letter receives a unique reference; correspondence and PDFs are centrally retained; archive searches return the right letter quickly; output matches approved stationery; and actions are auditable.
