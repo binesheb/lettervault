@@ -1,15 +1,52 @@
 # LetterVault deployment — jsplserver
 
-## Important
-This initial Compose stack uses SQL Server 2022 Developer. Developer edition is for development/testing, not production. Confirm the appropriate SQL Server edition/licence before production. Never expose SQL Server port 1433 publicly.
+## Quick installation
 
-## Configure
-Clone the repo. Create a private .env file beside docker-compose.yml with SA_PASSWORD, LETTERVAULT_ADMIN_USERNAME, LETTERVAULT_ADMIN_PASSWORD, LETTERVAULT_COMPANY_NAME and LETTERVAULT_PORT=3000. Use long unique passwords and chmod 600 .env. Never commit .env. Start with docker compose up -d --build and inspect docker compose ps and docker compose logs -f lettervault. Port 3000 is for initial LAN testing only; put the app behind HTTPS before staff use.
+On Ubuntu, install Docker Engine and the Docker Compose plugin first. Then:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git curl openssl
+git clone https://github.com/binesheb/lettervault.git
+cd lettervault
+sudo bash install.sh
+```
+
+The interactive installer:
+1. Prompts for the Web GUI host port (default 3000).
+2. Checks that the port is valid and not already listening.
+3. Creates a private `.env` file with generated database/admin credentials on first install.
+4. Preserves existing secrets and data on subsequent runs, while allowing the port to be changed.
+5. Validates Compose configuration, builds the web image and starts the application and SQL Server.
+6. Waits for the login endpoint and prints the URL and initial admin credentials.
+
+Open `http://SERVER-IP:PORT` on the internal network. Save the initial admin password displayed at first install. Keep `.env` private; it contains secrets.
+
+## Operations
+
+```bash
+docker compose ps
+docker compose logs -f
+docker compose restart
+docker compose up -d --build
+```
+
+`docker compose down` stops containers but keeps named volumes. `docker compose down -v` deletes the database and PDF archive; do not use it for routine maintenance.
+
+## Ports and network exposure
+
+Only the selected web GUI port is published. SQL Server port 1433 is not published to the host. Port 3000 is the default, but the installer allows another available TCP port. For production/staff access, put the web application behind a trusted HTTPS reverse proxy and restrict network access appropriately.
 
 ## Persistence
-- SQL data is stored in Docker volume lettervault_sql.
-- Generated PDF files are stored outside the web root in Docker volume lettervault_files, mounted at /app/App_Data/letters.
-- Back up both volumes together and test restoration.
 
-## Before production
-The app currently bootstraps with EF Core EnsureCreated; replace this with reviewed migrations. Number format is JS/YYYY/000001. PDF layout is currently a text-oriented placeholder; approved letterhead artwork, logo, contacts and print measurements must be supplied and validated. CKEditor 5 CDN usage requires GPL or commercial licence review; pin or self-host assets. Check QuestPDF Community licence eligibility. Implement HTTPS-only secure cookies, rate limiting, monitoring and backup/restore tests. The starter implementation includes local user management, role checks, letterhead settings and an audit viewer, but audit coverage is not yet exhaustive.
+- SQL data: named Docker volume `lettervault_sql`.
+- Generated PDFs: named Docker volume `lettervault_files`, mounted outside the web root at `/app/App_Data/letters`.
+- Back up both volumes consistently and perform restore tests.
+
+## Licensing and production cautions
+
+The current Compose stack uses SQL Server 2022 Developer, which is for development/testing and is not licensed for production use. Select and configure a SQL Server edition/licence appropriate for production before staff deployment. Never expose SQL Server directly to the internet.
+
+The current application bootstraps with EF Core `EnsureCreated`; replace this with reviewed EF Core migrations and a controlled migration process. PDF rendering is currently a text-oriented placeholder; approved company logo/artwork, exact header/footer geometry, fonts, margins and page numbering must be implemented and validated. CKEditor 5 and QuestPDF licensing must be reviewed for the intended deployment. Complete HTTPS/cookie hardening, rate limiting, monitoring, comprehensive audit coverage and backup/restore testing before production.
+
+The installer does not modify host firewall rules, reverse-proxy configuration, existing Mailcow services or MikroTik configuration.
