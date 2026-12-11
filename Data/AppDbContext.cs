@@ -19,8 +19,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
         b.Entity<AppUser>().HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<AppUser>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<Department>().Property(x => x.Name).HasMaxLength(100);
         b.Entity<Department>().HasIndex(x => x.Name).IsUnique();
+        b.Entity<Showroom>().Property(x => x.Name).HasMaxLength(150);
+        b.Entity<Showroom>().Property(x => x.Location).HasMaxLength(200);
         b.Entity<Showroom>().HasIndex(x => x.Name).IsUnique();
+        b.Entity<AppRole>().Property(x => x.Name).HasMaxLength(80);
+        b.Entity<AppRole>().Property(x => x.PermissionProfile).HasMaxLength(30);
         b.Entity<AppRole>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique();
         b.Entity<Letter>().HasIndex(x => new { x.LetterDate, x.Department });
