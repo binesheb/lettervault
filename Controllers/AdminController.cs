@@ -128,6 +128,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     public async Task<IActionResult> ToggleDepartment(int id)
     {
         var item = await db.Departments.FindAsync(id); if (item is null) return NotFound();
+        if (item.IsActive && await db.Users.AnyAsync(x => x.DepartmentId == id))
+        { TempData["Error"] = "This department is assigned to users. Reassign those users before deactivating it."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Department enabled" : "Department disabled", id.ToString(), item.Name);
         return RedirectToAction(nameof(Organization));
@@ -153,6 +155,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     public async Task<IActionResult> ToggleShowroom(int id)
     {
         var item = await db.Showrooms.FindAsync(id); if (item is null) return NotFound();
+        if (item.IsActive && await db.Users.AnyAsync(x => x.ShowroomId == id))
+        { TempData["Error"] = "This showroom is assigned to users. Reassign those users before deactivating it."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Showroom enabled" : "Showroom disabled", id.ToString(), item.Name);
         return RedirectToAction(nameof(Organization));
