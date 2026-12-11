@@ -55,13 +55,21 @@ public class LettersController(
     }
 
     [HttpGet, Authorize(Roles = "Administrator,User")]
-    public IActionResult Create() => View(new Letter { ReferenceNo = "Assigned on save", Department = "", Subject = "", ContentHtml = "" });
+    public async Task<IActionResult> Create()
+    {
+        await SetPreviewBrandingAsync();
+        return View(new Letter { ReferenceNo = "Assigned on save", Department = "", Subject = "", ContentHtml = "" });
+    }
 
     [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Letter input)
     {
         ModelState.Remove(nameof(input.ReferenceNo));
-        if (!ModelState.IsValid) return View(input);
+        if (!ModelState.IsValid)
+        {
+            await SetPreviewBrandingAsync();
+            return View(input);
+        }
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var sanitizer = new HtmlSanitizer();
         var letter = new Letter
@@ -154,6 +162,28 @@ public class LettersController(
         var bytes = await StorePdfAsync(letter);
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
+    }
+
+    private async Task SetPreviewBrandingAsync()
+    {
+        var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        ViewBag.PreviewCompanyName = configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
+        ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
+        ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
+    }
+
+    private static string ToPreviewText(string html)
+    {
+        var safeHtml = new HtmlSanitizer().Sanitize(html ?? "");
+        safeHtml = System.Text.RegularExpressions.Regex.Replace(
+            safeHtml,
+            @"<(br|/p|/div|/li|/h[1-6]|/tr|/blockquote)\b[^>]*>",
+            Environment.NewLine,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        safeHtml = System.Text.RegularExpressions.Regex.Replace(safeHtml, "<[^>]+>", " ");
+        var decoded = System.Net.WebUtility.HtmlDecode(safeHtml).Replace("\u00a0", " ");
+        return System.Text.RegularExpressions.Regex.Replace(decoded, @"[ \t]+", " ")
+            .Replace(" \r\n", "\r\n").Trim();
     }
 
     private async Task<byte[]> StorePdfAsync(Letter letter)

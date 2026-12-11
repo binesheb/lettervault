@@ -1,2 +1,153 @@
 @model Letter
-@{ViewData["Title"]="Create letter";}<h1 class="h3 mb-1">Create correspondence</h1><p class="text-secondary">A unique reference number will be assigned when you save.</p><partial name="_Form" model="Model"/>
+@{
+    ViewData["Title"] = "Create letter";
+    var company = (string?)ViewBag.PreviewCompanyName ?? "Jayalakshmi Silks Pvt Ltd";
+    var header = (string?)ViewBag.PreviewHeader ?? "";
+    var footer = (string?)ViewBag.PreviewFooter ?? "";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">Create correspondence</h1>
+        <p class="text-secondary mb-0">Compose on the left. See the A4 document preview update as you type.</p>
+    </div>
+    <span class="badge text-bg-light border fs-6">A4 · Portrait</span>
+</div>
+
+<div class="letter-workspace">
+    <section class="letter-editor-panel">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 mb-0">Letter details</h2>
+            <span class="small text-secondary">Draft preview</span>
+        </div>
+        <form method="post" class="card card-body letter-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="alert alert-info py-2 small mb-3">The reference number is generated when you save the letter.</div>
+            <div class="mb-3">
+                <label asp-for="LetterDate" class="form-label">Letter date</label>
+                <input asp-for="LetterDate" id="letterDate" type="date" class="form-control" value="@Model.LetterDate.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="LetterDate" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Department" class="form-label"></label>
+                <input asp-for="Department" class="form-control" list="departments" required />
+                <datalist id="departments"><option>Administration</option><option>Accounts</option><option>Human Resources</option><option>Operations</option><option>Marketing</option></datalist>
+                <span asp-validation-for="Department" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Subject" class="form-label"></label>
+                <input asp-for="Subject" id="letterSubject" class="form-control" required maxlength="250" />
+                <span asp-validation-for="Subject" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Letter content</label>
+                <textarea asp-for="ContentHtml" id="editor" class="form-control" rows="16"></textarea>
+                <span asp-validation-for="ContentHtml" class="text-danger"></span>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <button type="submit" class="btn btn-primary">Save letter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="letter-preview-panel">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 mb-0">Print preview</h2>
+            <span class="small text-secondary">210 × 297 mm</span>
+        </div>
+        <div class="a4-preview-stage">
+            <article class="a4-paper" id="a4Paper">
+                <header class="a4-letterhead">
+                    <div class="a4-brand-row">
+                        <img class="a4-company-logo" src="/Admin/CompanyLogo" alt="" onerror="this.hidden=true" />
+                        <div class="a4-brand-copy">
+                            <div class="a4-company-name">@company</div>
+                            @if (!string.IsNullOrWhiteSpace(header))
+                            {
+                                <div class="a4-letterhead-extra" id="previewHeader">@header</div>
+                            }
+                        </div>
+                    </div>
+                    <div class="a4-rule"></div>
+                </header>
+                <main class="a4-document-content">
+                    <div class="a4-meta-row">
+                        <strong>Ref: <span class="text-secondary">Assigned on save</span></strong>
+                        <span id="previewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span>
+                    </div>
+                    <h3 class="a4-subject" id="previewSubject">@(string.IsNullOrWhiteSpace(Model.Subject) ? "Subject" : Model.Subject)</h3>
+                    <div class="a4-body" id="previewBody">Letter content will appear here as you type.</div>
+                </main>
+                <footer class="a4-page-footer">
+                    @if (!string.IsNullOrWhiteSpace(footer))
+                    {
+                        <div class="a4-footer-text">@footer</div>
+                    }
+                    <div>Page 1 of 1</div>
+                </footer>
+            </article>
+        </div>
+        <div id="pageOverflowWarning" class="alert alert-warning small mt-3 mb-0" hidden>
+            This content may continue onto additional A4 pages. The saved PDF will paginate automatically.
+        </div>
+        <p class="small text-secondary mt-2 mb-0">Preview uses the current company letterhead and A4 page margins. The final reference number and PDF pagination are applied when saved.</p>
+    </section>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const editorElement = document.getElementById('editor');
+    const bodyPreview = document.getElementById('previewBody');
+    const subjectInput = document.getElementById('letterSubject');
+    const dateInput = document.getElementById('letterDate');
+    const overflowWarning = document.getElementById('pageOverflowWarning');
+    if (!editorElement || !bodyPreview) return;
+
+    const toPlainText = (html) => {
+        const parsed = new DOMParser().parseFromString(html || '', 'text/html');
+        parsed.querySelectorAll('script,style,iframe,object,embed').forEach(node => node.remove());
+        parsed.querySelectorAll('*').forEach(node => {
+            [...node.attributes].forEach(attribute => {
+                if (attribute.name.toLowerCase().startsWith('on')) node.removeAttribute(attribute.name);
+            });
+        });
+        parsed.querySelectorAll('br').forEach(node => node.replaceWith(document.createTextNode('\n')));
+        parsed.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,blockquote').forEach(node => node.append(document.createTextNode('\n')));
+        return (parsed.body.textContent || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
+    };
+
+    const formatDate = value => {
+        if (!value) return '';
+        const date = new Date(value + 'T00:00:00');
+        return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+    };
+
+    const refresh = html => {
+        const text = toPlainText(html);
+        bodyPreview.textContent = text || 'Letter content will appear here as you type.';
+        document.getElementById('previewSubject').textContent = subjectInput.value.trim() || 'Subject';
+        document.getElementById('previewDate').textContent = formatDate(dateInput.value);
+        requestAnimationFrame(() => {
+            overflowWarning.hidden = bodyPreview.scrollHeight <= bodyPreview.clientHeight + 2;
+        });
+    };
+
+    subjectInput.addEventListener('input', () => refresh(editorElement.value));
+    dateInput.addEventListener('change', () => refresh(editorElement.value));
+    editorElement.addEventListener('input', () => refresh(editorElement.value));
+
+    const connectEditor = () => {
+        const instance = window.letterVaultEditor;
+        if (!instance || instance.__letterVaultPreviewConnected) return;
+        instance.__letterVaultPreviewConnected = true;
+        instance.model.document.on('change:data', () => refresh(instance.getData()));
+        refresh(instance.getData());
+    };
+    window.addEventListener('lettervault-editor-ready', connectEditor);
+    connectEditor();
+    refresh(editorElement.value);
+})();
+</script>
+}
