@@ -230,6 +230,10 @@ using (var scope = app.Services.CreateScope())
                 IF COL_LENGTH('dbo.LetterHeads', 'CompanyCode') IS NULL
                     ALTER TABLE dbo.LetterHeads ADD CompanyCode nvarchar(20) NOT NULL
                         CONSTRAINT DF_LetterHeads_CompanyCode DEFAULT 'JSPL';
+                UPDATE dbo.LetterHeads
+                    SET ReferenceFormat = '{COMPANY}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}',
+                        ReferencePrefix = 'JSPL', CompanyCode = 'JSPL'
+                    WHERE ReferenceFormat = '{PREFIX}/{YEAR}/{SEQ}';
                 """);
             await DbSeeder.SeedAsync(db, app.Configuration);
             ready = true;
