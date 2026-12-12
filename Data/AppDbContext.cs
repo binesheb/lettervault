@@ -41,8 +41,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Letter>().HasOne(x => x.ModifiedBy).WithMany()
             .HasForeignKey(x => x.ModifiedById).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<LetterCounter>().HasKey(x => x.Year);
-        b.Entity<LetterCounter>().Property(x => x.Year).ValueGeneratedNever();
+        b.Entity<LetterCounter>().ToTable("ReferenceCounters");
+        b.Entity<LetterCounter>().HasKey(x => new { x.FinancialYearStart, x.ShowroomId, x.DepartmentId });
+        b.Entity<LetterCounter>().Property(x => x.FinancialYearStart).ValueGeneratedNever();
+        b.Entity<LetterCounter>().HasIndex(x => new { x.ShowroomId, x.DepartmentId, x.FinancialYearStart }).IsUnique();
+        b.Entity<Letter>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<AuditLog>().HasIndex(x => x.PerformedDate);
     }
 }

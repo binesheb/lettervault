@@ -12,9 +12,11 @@ public class LetterHead
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
     [StringLength(100)]
-    public string ReferenceFormat { get; set; } = "{PREFIX}/{YEAR}/{SEQ}";
+    public string ReferenceFormat { get; set; } = "{COMPANY}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}";
     [StringLength(20)]
-    public string ReferencePrefix { get; set; } = "JS";
+    public string ReferencePrefix { get; set; } = "JSPL";
+    [StringLength(20)]
+    public string CompanyCode { get; set; } = "JSPL";
     [Range(1, 12)]
     public int ReferenceSequencePadding { get; set; } = 6;
 }

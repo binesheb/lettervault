@@ -26,10 +26,10 @@
     <h2 class="h5">Correspondence reference numbering</h2>
     <p class="text-secondary">Configure the reference assigned when a new letter is created. Existing references are never changed.</p>
     <div class="row g-3">
-        <div class="col-md-4"><label asp-for="ReferencePrefix" class="form-label">Prefix</label><input asp-for="ReferencePrefix" class="form-control" maxlength="20"/><span class="form-text">Example: JS</span></div>
-        <div class="col-md-8"><label asp-for="ReferenceFormat" class="form-label">Reference format</label><input asp-for="ReferenceFormat" class="form-control font-monospace" maxlength="100"/><span class="form-text">Use {PREFIX}, {YEAR} and {SEQ} exactly once each. Separators and token order are configurable.</span></div>
+        <div class="col-md-4"><label asp-for="ReferencePrefix" class="form-label">Company shortcode</label><input asp-for="ReferencePrefix" class="form-control" maxlength="20"/><span class="form-text">Example: JSPL</span></div>
+        <div class="col-md-8"><label asp-for="ReferenceFormat" class="form-label">Reference format</label><input asp-for="ReferenceFormat" class="form-control font-monospace" maxlength="100"/><span class="form-text">Use {COMPANY}, {SHOWROOM}, {DEPARTMENT}, {YEAR} and {SEQ} exactly once each.</span></div>
         <div class="col-md-4"><label asp-for="ReferenceSequencePadding" class="form-label">Sequence digits</label><input asp-for="ReferenceSequencePadding" type="number" min="1" max="12" class="form-control"/><span class="form-text">6 produces 000001.</span></div>
-        <div class="col-12"><div class="alert alert-light border mb-0"><strong>Preview:</strong> <code id="referencePreview">JS/2026/000001</code></div></div>
+        <div class="col-12"><div class="alert alert-light border mb-0"><strong>Preview:</strong> <code id="referencePreview">JSPL/HO/HR/2026-27/000001</code></div></div>
     </div>
     <button class="btn btn-primary align-self-start mt-3">Save numbering &amp; letterhead settings</button>
 </form>
@@ -41,8 +41,9 @@
     const preview = document.getElementById('referencePreview');
     const update = () => {
         const digits = Math.min(12, Math.max(1, Number(padding.value) || 6));
-        preview.textContent = format.value.replaceAll('{PREFIX}', prefix.value || 'JS')
-            .replaceAll('{YEAR}', new Date().getFullYear())
+        preview.textContent = format.value.replaceAll('{COMPANY}', prefix.value || 'JSPL')
+            .replaceAll('{SHOWROOM}', 'HO').replaceAll('{DEPARTMENT}', 'HR')
+            .replaceAll('{YEAR}', (new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear()-1) + '-' + String((new Date().getMonth() >= 3 ? new Date().getFullYear()+1 : new Date().getFullYear()) % 100).padStart(2, '0'))
             .replaceAll('{SEQ}', String(1).padStart(digits, '0'));
     };
     [prefix, format, padding].forEach(x => x.addEventListener('input', update));

@@ -132,15 +132,16 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveDepartment(int? id, string? name)
+    public async Task<IActionResult> SaveDepartment(int? id, string? name, string? shortCode)
     {
-        name = (name ?? "").Trim();
+        name = (name ?? "").Trim(); shortCode = (shortCode ?? "").Trim().ToUpperInvariant();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(shortCode, "^[A-Z0-9-]{2,20}$")) { TempData["Error"] = "Department shortcode must be 2–20 letters, numbers or hyphens."; return RedirectToAction(nameof(Organization)); }
         if (name.Length is < 2 or > 100) { TempData["Error"] = "Department name must be 2–100 characters."; return RedirectToAction(nameof(Organization)); }
         var item = id.HasValue ? await db.Departments.FindAsync(id.Value) : new Department { Name = name };
         if (item is null) return NotFound();
-        if (await db.Departments.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
+        if (await db.Departments.AnyAsync(x => (x.Name == name || x.ShortCode == shortCode) && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A department with that name already exists."; return RedirectToAction(nameof(Organization)); }
-        item.Name = name;
+        item.Name = name; item.ShortCode = shortCode;
         if (!id.HasValue) db.Departments.Add(item);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Department updated" : "Department created", item.Id.ToString(), name);
@@ -159,15 +160,16 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveShowroom(int? id, string? name, string? location)
+    public async Task<IActionResult> SaveShowroom(int? id, string? name, string? location, string? shortCode)
     {
-        name = (name ?? "").Trim(); location = (location ?? "").Trim();
+        name = (name ?? "").Trim(); location = (location ?? "").Trim(); shortCode = (shortCode ?? "").Trim().ToUpperInvariant();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(shortCode, "^[A-Z0-9-]{2,20}$")) { TempData["Error"] = "Showroom shortcode must be 2–20 letters, numbers or hyphens."; return RedirectToAction(nameof(Organization)); }
         if (name.Length is < 2 or > 150 || location.Length > 200) { TempData["Error"] = "Enter a valid showroom name and location."; return RedirectToAction(nameof(Organization)); }
         var item = id.HasValue ? await db.Showrooms.FindAsync(id.Value) : new Showroom { Name = name };
         if (item is null) return NotFound();
-        if (await db.Showrooms.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
+        if (await db.Showrooms.AnyAsync(x => (x.Name == name || x.ShortCode == shortCode) && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A showroom with that name already exists."; return RedirectToAction(nameof(Organization)); }
-        item.Name = name; item.Location = string.IsNullOrWhiteSpace(location) ? null : location;
+        item.Name = name; item.Location = string.IsNullOrWhiteSpace(location) ? null : location; item.ShortCode = shortCode;
         if (!id.HasValue) db.Showrooms.Add(item);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Showroom updated" : "Showroom created", item.Id.ToString(), name);
@@ -304,16 +306,16 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var format = (input.ReferenceFormat ?? "").Trim();
         var prefix = (input.ReferencePrefix ?? "").Trim();
         var padding = input.ReferenceSequencePadding;
-        var allowedTokens = new[] { "{PREFIX}", "{YEAR}", "{SEQ}" };
+        var allowedTokens = new[] { "{COMPANY}", "{SHOWROOM}", "{DEPARTMENT}", "{YEAR}", "{SEQ}" };
         var validFormat = !string.IsNullOrWhiteSpace(format) && format.Length <= 100
             && allowedTokens.All(token => format.Split(token, StringSplitOptions.None).Length == 2)
-            && !format.Replace("{PREFIX}", "").Replace("{YEAR}", "").Replace("{SEQ}", "")
-                .Contains('{') && !format.Replace("{PREFIX}", "").Replace("{YEAR}", "").Replace("{SEQ}", "").Contains('}');
+            && !format.Replace("{COMPANY}", "").Replace("{SHOWROOM}", "").Replace("{DEPARTMENT}", "").Replace("{YEAR}", "").Replace("{SEQ}", "")
+                .Contains('{') && !format.Replace("{COMPANY}", "").Replace("{SHOWROOM}", "").Replace("{DEPARTMENT}", "").Replace("{YEAR}", "").Replace("{SEQ}", "").Contains('}');
         if (!validFormat || string.IsNullOrWhiteSpace(prefix) || prefix.Length > 20
             || !System.Text.RegularExpressions.Regex.IsMatch(prefix, "^[A-Za-z0-9-]+$")
             || padding is < 1 or > 12)
         {
-            TempData["Error"] = "Invalid numbering settings. Use each token {PREFIX}, {YEAR} and {SEQ} exactly once; prefix may contain letters, numbers and hyphens; sequence padding must be 1–12.";
+            TempData["Error"] = "Invalid numbering settings. Use each token {COMPANY}, {SHOWROOM}, {DEPARTMENT}, {YEAR} and {SEQ} exactly once; prefix may contain letters, numbers and hyphens; sequence padding must be 1–12.";
             return RedirectToAction(nameof(Letterhead));
         }
 
@@ -321,6 +323,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         current.FooterHtml = sanitizer.Sanitize(input.FooterHtml ?? "");
         current.ReferenceFormat = format;
         current.ReferencePrefix = prefix;
+        current.CompanyCode = prefix;
         current.ReferenceSequencePadding = padding;
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead updated", current.Id.ToString());

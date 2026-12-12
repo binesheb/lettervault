@@ -5,6 +5,8 @@ public class Letter
     public int Id { get; set; }
     [Required] public required string ReferenceNo { get; set; }
     public DateTime LetterDate { get; set; } = DateTime.Today;
+    public int? ShowroomId { get; set; }
+    public Showroom? Showroom { get; set; }
     [Required, StringLength(100)] public required string Department { get; set; }
     [Required, StringLength(250)] public required string Subject { get; set; }
     [Required] public required string ContentHtml { get; set; }
