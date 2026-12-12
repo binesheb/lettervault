@@ -105,12 +105,14 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             return RedirectToAction(nameof(Users));
         }
         user.Role = role!;
-        db.UserDepartments.RemoveRange(user.DepartmentAssignments);
-        db.UserShowrooms.RemoveRange(user.ShowroomAssignments);
-        user.DepartmentAssignments.Clear();
-        user.ShowroomAssignments.Clear();
-        foreach (var departmentId in selectedDepartments) user.DepartmentAssignments.Add(new UserDepartment { UserId = id, DepartmentId = departmentId });
-        foreach (var showroomId in selectedShowrooms) user.ShowroomAssignments.Add(new UserShowroom { UserId = id, ShowroomId = showroomId });
+        var removedDepartments = user.DepartmentAssignments.Where(x => !selectedDepartments.Contains(x.DepartmentId)).ToList();
+        var removedShowrooms = user.ShowroomAssignments.Where(x => !selectedShowrooms.Contains(x.ShowroomId)).ToList();
+        db.UserDepartments.RemoveRange(removedDepartments);
+        db.UserShowrooms.RemoveRange(removedShowrooms);
+        foreach (var departmentId in selectedDepartments.Where(x => user.DepartmentAssignments.All(a => a.DepartmentId != x)))
+            user.DepartmentAssignments.Add(new UserDepartment { UserId = id, DepartmentId = departmentId });
+        foreach (var showroomId in selectedShowrooms.Where(x => user.ShowroomAssignments.All(a => a.ShowroomId != x)))
+            user.ShowroomAssignments.Add(new UserShowroom { UserId = id, ShowroomId = showroomId });
         // Keep legacy single-value columns synchronized for compatibility with older app code.
         user.DepartmentId = selectedDepartments.FirstOrDefault() is var departmentId && departmentId != 0 ? departmentId : null;
         user.ShowroomId = selectedShowrooms.FirstOrDefault() is var showroomId && showroomId != 0 ? showroomId : null;
