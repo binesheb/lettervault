@@ -176,7 +176,7 @@ using (var scope = app.Services.CreateScope())
                         DepartmentId int NOT NULL,
                         CONSTRAINT PK_UserDepartments PRIMARY KEY (UserId, DepartmentId),
                         CONSTRAINT FK_UserDepartments_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id) ON DELETE CASCADE,
-                        CONSTRAINT FK_UserDepartments_Departments_DepartmentId FOREIGN KEY (DepartmentId) REFERENCES dbo.Departments(Id) ON DELETE CASCADE
+                        CONSTRAINT FK_UserDepartments_Departments_DepartmentId FOREIGN KEY (DepartmentId) REFERENCES dbo.Departments(Id)
                     );
                     CREATE INDEX IX_UserDepartments_DepartmentId ON dbo.UserDepartments(DepartmentId);
                 END;
@@ -187,7 +187,7 @@ using (var scope = app.Services.CreateScope())
                         ShowroomId int NOT NULL,
                         CONSTRAINT PK_UserShowrooms PRIMARY KEY (UserId, ShowroomId),
                         CONSTRAINT FK_UserShowrooms_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id) ON DELETE CASCADE,
-                        CONSTRAINT FK_UserShowrooms_Showrooms_ShowroomId FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id) ON DELETE CASCADE
+                        CONSTRAINT FK_UserShowrooms_Showrooms_ShowroomId FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id)
                     );
                     CREATE INDEX IX_UserShowrooms_ShowroomId ON dbo.UserShowrooms(ShowroomId);
                 END;
