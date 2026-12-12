@@ -310,7 +310,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var validFormat = !string.IsNullOrWhiteSpace(format) && format.Length <= 100
             && allowedTokens.All(token => format.Split(token, StringSplitOptions.None).Length == 2)
             && !format.Replace("{COMPANY}", "").Replace("{SHOWROOM}", "").Replace("{DEPARTMENT}", "").Replace("{YEAR}", "").Replace("{SEQ}", "")
-                .Contains('{') && !format.Replace("{PREFIX}", "").Replace("{YEAR}", "").Replace("{SEQ}", "").Contains('}');
+                .Contains('{') && !format.Replace("{COMPANY}", "").Replace("{SHOWROOM}", "").Replace("{DEPARTMENT}", "").Replace("{YEAR}", "").Replace("{SEQ}", "").Contains('}');
         if (!validFormat || string.IsNullOrWhiteSpace(prefix) || prefix.Length > 20
             || !System.Text.RegularExpressions.Regex.IsMatch(prefix, "^[A-Za-z0-9-]+$")
             || padding is < 1 or > 12)
