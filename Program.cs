@@ -166,6 +166,40 @@ using (var scope = app.Services.CreateScope())
                     ALTER TABLE dbo.Users ADD CONSTRAINT FK_Users_Showrooms_ShowroomId
                         FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id) ON DELETE SET NULL;
                 """);
+
+            // Additive many-to-many user assignments. Migrate existing single assignments once.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.UserDepartments', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.UserDepartments (
+                        UserId int NOT NULL,
+                        DepartmentId int NOT NULL,
+                        CONSTRAINT PK_UserDepartments PRIMARY KEY (UserId, DepartmentId),
+                        CONSTRAINT FK_UserDepartments_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id) ON DELETE CASCADE,
+                        CONSTRAINT FK_UserDepartments_Departments_DepartmentId FOREIGN KEY (DepartmentId) REFERENCES dbo.Departments(Id)
+                    );
+                    CREATE INDEX IX_UserDepartments_DepartmentId ON dbo.UserDepartments(DepartmentId);
+                END;
+                IF OBJECT_ID(N'dbo.UserShowrooms', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.UserShowrooms (
+                        UserId int NOT NULL,
+                        ShowroomId int NOT NULL,
+                        CONSTRAINT PK_UserShowrooms PRIMARY KEY (UserId, ShowroomId),
+                        CONSTRAINT FK_UserShowrooms_Users_UserId FOREIGN KEY (UserId) REFERENCES dbo.Users(Id) ON DELETE CASCADE,
+                        CONSTRAINT FK_UserShowrooms_Showrooms_ShowroomId FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id)
+                    );
+                    CREATE INDEX IX_UserShowrooms_ShowroomId ON dbo.UserShowrooms(ShowroomId);
+                END;
+                INSERT INTO dbo.UserDepartments (UserId, DepartmentId)
+                SELECT u.Id, u.DepartmentId FROM dbo.Users u
+                WHERE u.DepartmentId IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM dbo.UserDepartments ud WHERE ud.UserId = u.Id AND ud.DepartmentId = u.DepartmentId);
+                INSERT INTO dbo.UserShowrooms (UserId, ShowroomId)
+                SELECT u.Id, u.ShowroomId FROM dbo.Users u
+                WHERE u.ShowroomId IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM dbo.UserShowrooms us WHERE us.UserId = u.Id AND us.ShowroomId = u.ShowroomId);
+                """);
             await DbSeeder.SeedAsync(db, app.Configuration);
             ready = true;
         }

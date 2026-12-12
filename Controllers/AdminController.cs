@@ -16,7 +16,10 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     public async Task<IActionResult> Users()
     {
-        ViewBag.Users = await db.Users.Include(x => x.Department).Include(x => x.Showroom).OrderBy(x => x.Username).ToListAsync();
+        ViewBag.Users = await db.Users.Include(x => x.Department).Include(x => x.Showroom)
+            .Include(x => x.DepartmentAssignments).ThenInclude(x => x.Department)
+            .Include(x => x.ShowroomAssignments).ThenInclude(x => x.Showroom)
+            .OrderBy(x => x.Username).ToListAsync();
         ViewBag.Roles = await db.Roles.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         ViewBag.Departments = await db.Departments.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         ViewBag.Showrooms = await db.Showrooms.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
@@ -24,15 +27,17 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateUser(string? username, string? password, string? role, int? departmentId, int? showroomId)
+    public async Task<IActionResult> CreateUser(string? username, string? password, string? role, int[]? departmentIds, int[]? showroomIds)
     {
         username = (username ?? "").Trim();
+        var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
+        var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         if (username.Length < 3 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
             !await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
-            (departmentId.HasValue && !await db.Departments.AnyAsync(x => x.Id == departmentId && x.IsActive)) ||
-            (showroomId.HasValue && !await db.Showrooms.AnyAsync(x => x.Id == showroomId && x.IsActive)))
+            (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
+            (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
-            TempData["Error"] = "Username must be at least 3 characters, password at least 12 characters, and role must be valid.";
+            TempData["Error"] = "Check the username, password, role and selected active departments/showrooms.";
             return RedirectToAction(nameof(Users));
         }
         if (await db.Users.AnyAsync(x => x.Username == username))
@@ -40,10 +45,15 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "That username already exists.";
             return RedirectToAction(nameof(Users));
         }
-        var user = new AppUser { Username = username, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role!, DepartmentId = departmentId, ShowroomId = showroomId };
+        var user = new AppUser { Username = username, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role!,
+            DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null,
+            ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null };
+        foreach (var departmentId in selectedDepartments) user.DepartmentAssignments.Add(new UserDepartment { User = user, DepartmentId = departmentId });
+        foreach (var showroomId in selectedShowrooms) user.ShowroomAssignments.Add(new UserShowroom { User = user, ShowroomId = showroomId });
         db.Users.Add(user);
         await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User created", user.Id.ToString(), $"{username} ({role})");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User created", user.Id.ToString(),
+            $"{username} ({role}); departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
         return RedirectToAction(nameof(Users));
     }
 
@@ -80,23 +90,36 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateUserAssignment(int id, string? role, int? departmentId, int? showroomId)
+    public async Task<IActionResult> UpdateUserAssignment(int id, string? role, int[]? departmentIds, int[]? showroomIds)
     {
-        var user = await db.Users.FindAsync(id);
+        var user = await db.Users.Include(x => x.DepartmentAssignments).Include(x => x.ShowroomAssignments)
+            .FirstOrDefaultAsync(x => x.Id == id);
         if (user is null) return NotFound();
+        var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
+        var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         if (!await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
-            (departmentId.HasValue && !await db.Departments.AnyAsync(x => x.Id == departmentId && x.IsActive)) ||
-            (showroomId.HasValue && !await db.Showrooms.AnyAsync(x => x.Id == showroomId && x.IsActive)))
+            (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
+            (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
-            TempData["Error"] = "Select an active role, department and showroom.";
+            TempData["Error"] = "Select a valid active role and only active departments/showrooms.";
             return RedirectToAction(nameof(Users));
         }
         user.Role = role!;
-        user.DepartmentId = departmentId;
-        user.ShowroomId = showroomId;
+        var removedDepartments = user.DepartmentAssignments.Where(x => !selectedDepartments.Contains(x.DepartmentId)).ToList();
+        var removedShowrooms = user.ShowroomAssignments.Where(x => !selectedShowrooms.Contains(x.ShowroomId)).ToList();
+        db.UserDepartments.RemoveRange(removedDepartments);
+        db.UserShowrooms.RemoveRange(removedShowrooms);
+        foreach (var departmentId in selectedDepartments.Where(x => user.DepartmentAssignments.All(a => a.DepartmentId != x)))
+            user.DepartmentAssignments.Add(new UserDepartment { UserId = id, DepartmentId = departmentId });
+        foreach (var showroomId in selectedShowrooms.Where(x => user.ShowroomAssignments.All(a => a.ShowroomId != x)))
+            user.ShowroomAssignments.Add(new UserShowroom { UserId = id, ShowroomId = showroomId });
+        // Keep legacy single-value columns synchronized for compatibility with older app code.
+        user.DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null;
+        user.ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null;
         await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User assignment updated", id.ToString(), $"{role}; department={departmentId}; showroom={showroomId}");
-        TempData["Success"] = "User assignment updated.";
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User assignment updated", id.ToString(),
+            $"{role}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
+        TempData["Success"] = "User role, department and showroom assignments updated.";
         return RedirectToAction(nameof(Users));
     }
 
@@ -128,7 +151,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     public async Task<IActionResult> ToggleDepartment(int id)
     {
         var item = await db.Departments.FindAsync(id); if (item is null) return NotFound();
-        if (item.IsActive && await db.Users.AnyAsync(x => x.DepartmentId == id))
+        if (item.IsActive && (await db.Users.AnyAsync(x => x.DepartmentId == id) || await db.UserDepartments.AnyAsync(x => x.DepartmentId == id)))
         { TempData["Error"] = "This department is assigned to users. Reassign those users before deactivating it."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Department enabled" : "Department disabled", id.ToString(), item.Name);
@@ -155,7 +178,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     public async Task<IActionResult> ToggleShowroom(int id)
     {
         var item = await db.Showrooms.FindAsync(id); if (item is null) return NotFound();
-        if (item.IsActive && await db.Users.AnyAsync(x => x.ShowroomId == id))
+        if (item.IsActive && (await db.Users.AnyAsync(x => x.ShowroomId == id) || await db.UserShowrooms.AnyAsync(x => x.ShowroomId == id)))
         { TempData["Error"] = "This showroom is assigned to users. Reassign those users before deactivating it."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Showroom enabled" : "Showroom disabled", id.ToString(), item.Name);
