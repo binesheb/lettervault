@@ -139,7 +139,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (name.Length is < 2 or > 100) { TempData["Error"] = "Department name must be 2–100 characters."; return RedirectToAction(nameof(Organization)); }
         var item = id.HasValue ? await db.Departments.FindAsync(id.Value) : new Department { Name = name };
         if (item is null) return NotFound();
-        if (await db.Departments.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
+        if (await db.Departments.AnyAsync(x => (x.Name == name || x.ShortCode == shortCode) && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A department with that name already exists."; return RedirectToAction(nameof(Organization)); }
         item.Name = name; item.ShortCode = shortCode;
         if (!id.HasValue) db.Departments.Add(item);
@@ -162,11 +162,12 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveShowroom(int? id, string? name, string? location, string? shortCode)
     {
-        name = (name ?? "").Trim(); location = (location ?? "").Trim();
+        name = (name ?? "").Trim(); location = (location ?? "").Trim(); shortCode = (shortCode ?? "").Trim().ToUpperInvariant();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(shortCode, "^[A-Z0-9-]{2,20}$")) { TempData["Error"] = "Showroom shortcode must be 2–20 letters, numbers or hyphens."; return RedirectToAction(nameof(Organization)); }
         if (name.Length is < 2 or > 150 || location.Length > 200) { TempData["Error"] = "Enter a valid showroom name and location."; return RedirectToAction(nameof(Organization)); }
         var item = id.HasValue ? await db.Showrooms.FindAsync(id.Value) : new Showroom { Name = name };
         if (item is null) return NotFound();
-        if (await db.Showrooms.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
+        if (await db.Showrooms.AnyAsync(x => (x.Name == name || x.ShortCode == shortCode) && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A showroom with that name already exists."; return RedirectToAction(nameof(Organization)); }
         item.Name = name; item.Location = string.IsNullOrWhiteSpace(location) ? null : location; item.ShortCode = shortCode;
         if (!id.HasValue) db.Showrooms.Add(item);
