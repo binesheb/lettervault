@@ -200,6 +200,37 @@ using (var scope = app.Services.CreateScope())
                 WHERE u.ShowroomId IS NOT NULL
                   AND NOT EXISTS (SELECT 1 FROM dbo.UserShowrooms us WHERE us.UserId = u.Id AND us.ShowroomId = u.ShowroomId);
                 """);
+            // Additive schema for configurable shortcode-based financial-year numbering.
+            // Existing Letters and the legacy annual Counters table remain untouched.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.Departments', 'ShortCode') IS NULL
+                    ALTER TABLE dbo.Departments ADD ShortCode nvarchar(20) NOT NULL
+                        CONSTRAINT DF_Departments_ShortCode DEFAULT '';
+                IF COL_LENGTH('dbo.Showrooms', 'ShortCode') IS NULL
+                    ALTER TABLE dbo.Showrooms ADD ShortCode nvarchar(20) NOT NULL
+                        CONSTRAINT DF_Showrooms_ShortCode DEFAULT '';
+                IF COL_LENGTH('dbo.Letters', 'ShowroomId') IS NULL
+                    ALTER TABLE dbo.Letters ADD ShowroomId int NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Letters_Showrooms_ShowroomId')
+                    ALTER TABLE dbo.Letters ADD CONSTRAINT FK_Letters_Showrooms_ShowroomId
+                        FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id);
+                IF OBJECT_ID(N'dbo.ReferenceCounters', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.ReferenceCounters (
+                        FinancialYearStart int NOT NULL,
+                        ShowroomId int NOT NULL,
+                        DepartmentId int NOT NULL,
+                        LastNumber int NOT NULL,
+                        UpdatedDate datetime2 NOT NULL,
+                        CONSTRAINT PK_ReferenceCounters PRIMARY KEY (FinancialYearStart, ShowroomId, DepartmentId),
+                        CONSTRAINT FK_ReferenceCounters_Showrooms FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id),
+                        CONSTRAINT FK_ReferenceCounters_Departments FOREIGN KEY (DepartmentId) REFERENCES dbo.Departments(Id)
+                    );
+                END;
+                IF COL_LENGTH('dbo.LetterHeads', 'CompanyCode') IS NULL
+                    ALTER TABLE dbo.LetterHeads ADD CompanyCode nvarchar(20) NOT NULL
+                        CONSTRAINT DF_LetterHeads_CompanyCode DEFAULT 'JSPL';
+                """);
             await DbSeeder.SeedAsync(db, app.Configuration);
             ready = true;
         }
