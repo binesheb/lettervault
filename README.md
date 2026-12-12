@@ -39,6 +39,14 @@ Sign in as an Administrator and open **Administration → Company branding & let
 - Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.
 - Audit events record creation, updates, PDF downloads and administrative archive actions.\n- Login POST attempts are rate-limited to five requests per client IP per minute.
 
+## Letter visibility and access scopes
+
+Letter access is enforced server-side. Administrators can access all letters. Other users can access (a) letters they created, or (b) letters whose **department AND showroom** both match their active assignments. Department and showroom are an intersection for shared-scope access, not independent alternatives. A user with no valid scope assignments can access only their own letters.
+
+The correspondence list, dashboard counts, search, details and PDF download use the same authorization scope. Unauthorized or unknown letter IDs return HTTP 404. User and ReadOnly accounts must have at least one active department and one active showroom assignment. Existing letters are not automatically assigned a showroom during upgrade: they remain accessible only to their creator and Administrators until reviewed. The showroom field is required for new letters. PDF files must remain outside public/static paths.
+
+See [the access-control test plan](docs/ACCESS_CONTROL_TEST_PLAN.md) before staff rollout.
+
 ## Operations
 
 ```bash
