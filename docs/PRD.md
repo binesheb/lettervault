@@ -39,6 +39,16 @@ Approval workflows, digital signatures, email integration, external sharing, OCR
 - User: create letters, edit own letters, search and download.
 - Read Only: view archive and download PDFs.
 
+### 4.1 Letter visibility and scope authorization
+
+- Administrator can view all letters.
+- Other users can view their own letters, plus letters where BOTH the letter department and showroom are in the user's active assignments.
+- Department-only or showroom-only matches do not grant access.
+- Unauthorized letter detail and PDF requests return 404.
+- Dashboard totals, archive listing, search results, counts and pagination use the same server-side scope.
+- User and ReadOnly accounts require at least one active department and one active showroom assignment.
+- Existing letters with no showroom metadata are visible only to their creator and Administrators until reviewed and assigned.
+
 ## 5. Functional requirements
 | ID | Requirement |
 |---|---|

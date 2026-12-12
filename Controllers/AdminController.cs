@@ -34,6 +34,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         if (username.Length < 3 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
             !await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
+            (role != "Administrator" && (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0)) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
@@ -98,6 +99,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         if (!await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
+            (role != "Administrator" && (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0)) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
