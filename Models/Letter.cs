@@ -6,6 +6,7 @@ public class Letter
     [Required] public required string ReferenceNo { get; set; }
     public DateTime LetterDate { get; set; } = DateTime.Today;
     [Required, StringLength(100)] public required string Department { get; set; }
+    [Required, StringLength(150)] public required string Showroom { get; set; }
     [Required, StringLength(250)] public required string Subject { get; set; }
     [Required] public required string ContentHtml { get; set; }
     public string Status { get; set; } = "Draft";
