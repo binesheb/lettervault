@@ -60,6 +60,7 @@ public class LettersController(
         await SetPreviewBrandingAsync();
         var departments = await GetAvailableDepartmentsAsync();
         var department = departments.Count == 1 ? departments[0].Name : "";
+        ViewBag.Showrooms = await GetAvailableShowroomsAsync();
         return View(new Letter { ReferenceNo = "Assigned on save", Department = department, Subject = "", ContentHtml = "" });
     }
 
@@ -68,19 +69,24 @@ public class LettersController(
     {
         ModelState.Remove(nameof(input.ReferenceNo));
         var allowedDepartments = await GetAvailableDepartmentsAsync();
+        var allowedShowrooms = await GetAvailableShowroomsAsync();
+        if (!input.ShowroomId.HasValue || !allowedShowrooms.Any(x => x.Id == input.ShowroomId.Value))
+            ModelState.AddModelError(nameof(input.ShowroomId), "Select a showroom assigned to your account.");
         if (string.IsNullOrWhiteSpace(input.Department) || !allowedDepartments.Any(x => x.Name == input.Department.Trim()))
             ModelState.AddModelError(nameof(input.Department), "Select a department assigned to your account.");
         if (!ModelState.IsValid)
         {
             await SetPreviewBrandingAsync();
+            ViewBag.Showrooms = await GetAvailableShowroomsAsync();
             return View(input);
         }
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var sanitizer = new HtmlSanitizer();
         var letter = new Letter
         {
-            ReferenceNo = await numbering.NextAsync(),
+            ReferenceNo = await numbering.NextAsync(input.ShowroomId!.Value, allowedDepartments.Single(x => x.Name == input.Department.Trim()).Id, input.LetterDate),
             LetterDate = input.LetterDate,
+            ShowroomId = input.ShowroomId,
             Department = input.Department.Trim(),
             Subject = input.Subject.Trim(),
             ContentHtml = sanitizer.Sanitize(input.ContentHtml),
@@ -175,6 +181,15 @@ public class LettersController(
         var bytes = await StorePdfAsync(letter);
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
+    }
+
+    private async Task<List<Showroom>> GetAvailableShowroomsAsync()
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return await db.Showrooms.AsNoTracking().Where(x => x.IsActive && (User.IsInRole("Administrator")
+            || db.UserShowrooms.Any(a => a.UserId == userId && a.ShowroomId == x.Id)
+            || db.Users.Any(u => u.Id == userId && u.ShowroomId == x.Id)))
+            .OrderBy(x => x.Name).ToListAsync();
     }
 
     private async Task<List<Department>> GetAvailableDepartmentsAsync(string? includeDepartment = null)
