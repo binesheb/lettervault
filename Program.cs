@@ -23,9 +23,11 @@ builder.Services.AddScoped<ReferenceNumberService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<PdfService>();
 builder.Services.AddScoped<LetterAccessService>();
+builder.Services.AddScoped<ActiveUserCookieEvents>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
+        o.EventsType = typeof(ActiveUserCookieEvents);
         o.LoginPath = "/Account/Login";
         o.AccessDeniedPath = "/Account/Denied";
         o.Cookie.Name = "LetterVault.Auth";
