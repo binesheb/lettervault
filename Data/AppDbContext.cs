@@ -23,10 +23,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<AppUser>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<UserDepartment>().HasKey(x => new { x.UserId, x.DepartmentId });
         b.Entity<UserDepartment>().HasOne(x => x.User).WithMany(x => x.DepartmentAssignments).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<UserDepartment>().HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<UserDepartment>().HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<UserShowroom>().HasKey(x => new { x.UserId, x.ShowroomId });
         b.Entity<UserShowroom>().HasOne(x => x.User).WithMany(x => x.ShowroomAssignments).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<UserShowroom>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<UserShowroom>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Department>().Property(x => x.Name).HasMaxLength(100);
         b.Entity<Department>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Showroom>().Property(x => x.Name).HasMaxLength(150);
