@@ -123,7 +123,7 @@ public class LettersController(
             ModelState.AddModelError(nameof(input.Department), "Select a department assigned to your account.");
         if (!ModelState.IsValid)
         {
-            ViewBag.Departments = await db.Departments.Where(x => x.IsActive || x.Name == letter.Department).OrderBy(x => x.Name).ToListAsync();
+            ViewBag.Departments = await GetAvailableDepartmentsAsync(letter.Department);
             return View(input);
         }
         var sanitizer = new HtmlSanitizer();
