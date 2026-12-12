@@ -36,7 +36,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<AppRole>().Property(x => x.PermissionProfile).HasMaxLength(30);
         b.Entity<AppRole>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique();
-        b.Entity<Letter>().HasIndex(x => new { x.LetterDate, x.Department });
+        b.Entity<Letter>().HasIndex(x => new { x.LetterDate, x.Department, x.Showroom });
         b.Entity<Letter>().HasOne(x => x.CreatedBy).WithMany()
             .HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Letter>().HasOne(x => x.ModifiedBy).WithMany()
