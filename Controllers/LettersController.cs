@@ -21,7 +21,7 @@ public class LettersController(
 {
     public async Task<IActionResult> Index(string? q, string? department, string? creator, string? status, DateTime? from, DateTime? to, int page = 1)
     {
-        var query = db.Letters.Include(x => x.CreatedBy).AsQueryable();
+        var query = ApplyLetterScope(db.Letters.Include(x => x.CreatedBy));
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(x => x.ReferenceNo.Contains(q) || x.Subject.Contains(q) ||
                 x.Department.Contains(q) || (x.CreatedBy != null && x.CreatedBy.Username.Contains(q)));
@@ -102,7 +102,7 @@ public class LettersController(
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
-        var letter = await db.Letters.Include(x => x.CreatedBy).Include(x => x.ModifiedBy)
+        var letter = await ApplyLetterScope(db.Letters.Include(x => x.CreatedBy).Include(x => x.ModifiedBy))
             .FirstOrDefaultAsync(x => x.Id == id);
         return letter is null ? NotFound() : View(letter);
     }
@@ -110,7 +110,7 @@ public class LettersController(
     [HttpGet, Authorize(Roles = "Administrator,User")]
     public async Task<IActionResult> Edit(int id)
     {
-        var letter = await db.Letters.FindAsync(id);
+        var letter = await ApplyLetterScope(db.Letters).FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (!CanEdit(letter)) return Forbid();
         ViewBag.Departments = await GetAvailableDepartmentsAsync(letter.Department);
@@ -120,7 +120,7 @@ public class LettersController(
     [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Letter input)
     {
-        var letter = await db.Letters.FindAsync(id);
+        var letter = await ApplyLetterScope(db.Letters).FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (!CanEdit(letter)) return Forbid();
         ModelState.Remove(nameof(input.ReferenceNo));
@@ -148,7 +148,7 @@ public class LettersController(
     [HttpPost, Authorize(Roles = "Administrator"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id)
     {
-        var letter = await db.Letters.FindAsync(id);
+        var letter = await ApplyLetterScope(db.Letters).FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (letter.Status != "Archived")
         {
@@ -162,7 +162,7 @@ public class LettersController(
     [HttpPost, Authorize(Roles = "Administrator"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Restore(int id)
     {
-        var letter = await db.Letters.FindAsync(id);
+        var letter = await ApplyLetterScope(db.Letters).FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (letter.Status == "Archived")
         {
@@ -176,11 +176,25 @@ public class LettersController(
     [HttpGet]
     public async Task<IActionResult> Pdf(int id)
     {
-        var letter = await db.Letters.FindAsync(id);
+        var letter = await ApplyLetterScope(db.Letters).FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         var bytes = await StorePdfAsync(letter);
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
+    }
+
+    // Every read path is constrained by both assigned dimensions. Administrators retain global access.
+    private IQueryable<Letter> ApplyLetterScope(IQueryable<Letter> query)
+    {
+        if (User.IsInRole("Administrator")) return query;
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        return query.Where(letter =>
+            letter.ShowroomId.HasValue &&
+            (db.UserShowrooms.Any(a => a.UserId == userId && a.ShowroomId == letter.ShowroomId.Value)
+                || db.Users.Any(u => u.Id == userId && u.ShowroomId == letter.ShowroomId.Value)) &&
+            (db.Departments.Any(d => d.Name == letter.Department &&
+                (db.UserDepartments.Any(a => a.UserId == userId && a.DepartmentId == d.Id)
+                    || db.Users.Any(u => u.Id == userId && u.DepartmentId == d.Id)))));
     }
 
     private async Task<List<Showroom>> GetAvailableShowroomsAsync()
