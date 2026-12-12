@@ -208,6 +208,10 @@ using (var scope = app.Services.CreateScope())
             await db.Database.ExecuteSqlRawAsync("""
                 IF COL_LENGTH('dbo.Letters', 'Showroom') IS NULL
                     ALTER TABLE dbo.Letters ADD Showroom nvarchar(150) NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters')
+                    AND name = N'IX_Letters_LetterDate_Department_Showroom')
+                    CREATE INDEX IX_Letters_LetterDate_Department_Showroom
+                    ON dbo.Letters(LetterDate, Department, Showroom);
                 """);
             await DbSeeder.SeedAsync(db, app.Configuration);
             ready = true;
