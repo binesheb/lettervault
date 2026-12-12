@@ -12,7 +12,7 @@ public class LetterHead
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
     [StringLength(100)]
-    public string ReferenceFormat { get; set; } = "{PREFIX}/{YEAR}/{SEQ}";
+    public string ReferenceFormat { get; set; } = "{COMPANY}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}";
     [StringLength(20)]
     public string ReferencePrefix { get; set; } = "JSPL";
     [StringLength(20)]
