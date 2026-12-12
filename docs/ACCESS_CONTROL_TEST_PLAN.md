@@ -38,4 +38,4 @@ The schema upgrade adds nullable Letters.Showroom. It does not guess showroom ow
 - Confirm PDF storage remains outside wwwroot and no static route exposes it.
 - Test using deployed SQL Server and reverse proxy, not only policy unit tests.
 - Check every future endpoint or download route that reads letters applies LetterAccessService.
-- Account disablement and cookie revocation remain separate authentication-hardening work.
+- Disabling an account or changing its role must invalidate the existing authentication cookie on the next request; verify both paths.
