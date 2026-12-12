@@ -46,8 +46,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             return RedirectToAction(nameof(Users));
         }
         var user = new AppUser { Username = username, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role!,
-            DepartmentId = selectedDepartments.FirstOrDefault() is var departmentId && departmentId != 0 ? departmentId : null,
-            ShowroomId = selectedShowrooms.FirstOrDefault() is var showroomId && showroomId != 0 ? showroomId : null };
+            DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null,
+            ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null };
         foreach (var departmentId in selectedDepartments) user.DepartmentAssignments.Add(new UserDepartment { User = user, DepartmentId = departmentId });
         foreach (var showroomId in selectedShowrooms) user.ShowroomAssignments.Add(new UserShowroom { User = user, ShowroomId = showroomId });
         db.Users.Add(user);
@@ -114,8 +114,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         foreach (var showroomId in selectedShowrooms.Where(x => user.ShowroomAssignments.All(a => a.ShowroomId != x)))
             user.ShowroomAssignments.Add(new UserShowroom { UserId = id, ShowroomId = showroomId });
         // Keep legacy single-value columns synchronized for compatibility with older app code.
-        user.DepartmentId = selectedDepartments.FirstOrDefault() is var departmentId && departmentId != 0 ? departmentId : null;
-        user.ShowroomId = selectedShowrooms.FirstOrDefault() is var showroomId && showroomId != 0 ? showroomId : null;
+        user.DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null;
+        user.ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null;
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User assignment updated", id.ToString(),
             $"{role}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
