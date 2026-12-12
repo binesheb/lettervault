@@ -58,17 +58,18 @@ public class LettersController(
     public async Task<IActionResult> Create()
     {
         await SetPreviewBrandingAsync();
-        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var department = await db.Users.Where(x => x.Id == userId).Select(x => x.Department!.Name).FirstOrDefaultAsync();
-        return View(new Letter { ReferenceNo = "Assigned on save", Department = department ?? "", Subject = "", ContentHtml = "" });
+        var departments = await GetAvailableDepartmentsAsync();
+        var department = departments.Count == 1 ? departments[0].Name : "";
+        return View(new Letter { ReferenceNo = "Assigned on save", Department = department, Subject = "", ContentHtml = "" });
     }
 
     [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Letter input)
     {
         ModelState.Remove(nameof(input.ReferenceNo));
-        if (string.IsNullOrWhiteSpace(input.Department) || !await db.Departments.AnyAsync(x => x.Name == input.Department.Trim() && x.IsActive))
-            ModelState.AddModelError(nameof(input.Department), "Select an active department from the list.");
+        var allowedDepartments = await GetAvailableDepartmentsAsync();
+        if (string.IsNullOrWhiteSpace(input.Department) || !allowedDepartments.Any(x => x.Name == input.Department.Trim()))
+            ModelState.AddModelError(nameof(input.Department), "Select a department assigned to your account.");
         if (!ModelState.IsValid)
         {
             await SetPreviewBrandingAsync();
@@ -106,7 +107,7 @@ public class LettersController(
         var letter = await db.Letters.FindAsync(id);
         if (letter is null) return NotFound();
         if (!CanEdit(letter)) return Forbid();
-        ViewBag.Departments = await db.Departments.Where(x => x.IsActive || x.Name == letter.Department).OrderBy(x => x.Name).ToListAsync();
+        ViewBag.Departments = await GetAvailableDepartmentsAsync(letter.Department);
         return View(letter);
     }
 
@@ -117,8 +118,9 @@ public class LettersController(
         if (letter is null) return NotFound();
         if (!CanEdit(letter)) return Forbid();
         ModelState.Remove(nameof(input.ReferenceNo));
-        if (string.IsNullOrWhiteSpace(input.Department) || !await db.Departments.AnyAsync(x => x.Name == input.Department.Trim() && x.IsActive))
-            ModelState.AddModelError(nameof(input.Department), "Select an active department from the list.");
+        var allowedDepartments = await GetAvailableDepartmentsAsync(letter.Department);
+        if (string.IsNullOrWhiteSpace(input.Department) || !allowedDepartments.Any(x => x.Name == input.Department.Trim()))
+            ModelState.AddModelError(nameof(input.Department), "Select a department assigned to your account.");
         if (!ModelState.IsValid)
         {
             ViewBag.Departments = await db.Departments.Where(x => x.IsActive || x.Name == letter.Department).OrderBy(x => x.Name).ToListAsync();
@@ -175,10 +177,21 @@ public class LettersController(
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
     }
 
+    private async Task<List<Department>> GetAvailableDepartmentsAsync(string? includeDepartment = null)
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var query = db.Departments.AsNoTracking().Where(x =>
+            (x.IsActive && (User.IsInRole("Administrator")
+                || db.UserDepartments.Any(a => a.UserId == userId && a.DepartmentId == x.Id)
+                || db.Users.Any(u => u.Id == userId && u.DepartmentId == x.Id)))
+            || (!string.IsNullOrWhiteSpace(includeDepartment) && x.Name == includeDepartment));
+        return await query.OrderBy(x => x.Name).ToListAsync();
+    }
+
     private async Task SetPreviewBrandingAsync()
     {
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
-        ViewBag.Departments = await db.Departments.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
+        ViewBag.Departments = await GetAvailableDepartmentsAsync();
         ViewBag.PreviewCompanyName = configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
