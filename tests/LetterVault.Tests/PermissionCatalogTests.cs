@@ -41,6 +41,6 @@ public class PermissionCatalogTests
     public void PermissionJsonRoundTripsAndUnknownKeysAreDiscarded()
     {
         var json = PermissionCatalog.Serialize(["letters.view", "letters.create", "letters.view", "not.real"]);
-        Assert.Equal(["letters.view", "letters.create"], PermissionCatalog.Parse(json));
+        Assert.Equal(new[] { "letters.view", "letters.create" }, PermissionCatalog.Parse(json));
     }
 }
