@@ -69,7 +69,11 @@ else
   SETUP_TOKEN="$(sed -n 's/^LETTERVAULT_SETUP_TOKEN=//p' .env | tail -n1)"
   if [[ -z "$SETUP_TOKEN" ]]; then
     SETUP_TOKEN="$(openssl rand -hex 24)"
-    printf '\nLETTERVAULT_SETUP_TOKEN=%s\n' "$SETUP_TOKEN" >> .env
+    if grep -q '^LETTERVAULT_SETUP_TOKEN=' .env; then
+      sed -i "s/^LETTERVAULT_SETUP_TOKEN=.*/LETTERVAULT_SETUP_TOKEN=$SETUP_TOKEN/" .env
+    else
+      printf '\nLETTERVAULT_SETUP_TOKEN=%s\n' "$SETUP_TOKEN" >> .env
+    fi
     NEW_SETUP_TOKEN=1
   else
     NEW_SETUP_TOKEN=0
