@@ -31,6 +31,11 @@
                             <div class="form-text">Use the one-time token printed by install.sh. It is not your Superadmin password.</div>
                         </div>
                         <div class="mb-3">
+                            <label class="form-label" for="setupToken">One-time setup token</label>
+                            <input class="form-control" id="setupToken" name="setupToken" type="password" autocomplete="off" required />
+                            <div class="form-text">Use the one-time token printed by install.sh. It is not your Superadmin password.</div>
+                        </div>
+                        <div class="mb-3">
                             <label class="form-label" for="companyName">Company name</label>
                             <input class="form-control" id="companyName" name="companyName" maxlength="150" required value="@(Context.Request.HasFormContentType ? Context.Request.Form["companyName"].ToString() : "")" />
                         </div>
