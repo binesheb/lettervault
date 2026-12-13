@@ -161,8 +161,10 @@ jobs:
           [[ "$READER_LETTERS_STATUS" == "200" ]] || { echo "Scoped viewer cannot view correspondence (HTTP $READER_LETTERS_STATUS)."; exit 1; }
           grep -q "New letter" "$LETTERS_HTML" && { echo "Read-only custom role incorrectly sees Create action."; exit 1; }
           for restricted_path in "/Letters/Create" "/Admin/Users" "/Admin/Organization" "/Admin/Letterhead" "/Dashboard"; do
-            RESTRICTED_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" "$BASE$restricted_path")"
-            [[ "$RESTRICTED_STATUS" == "403" ]] || { echo "Expected 403 for $restricted_path, got $RESTRICTED_STATUS."; exit 1; }
+            RESTRICTED_RESULT="$(curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}' --cookie "$READER_COOKIE_JAR" "$BASE$restricted_path")"
+            RESTRICTED_STATUS="${RESTRICTED_RESULT%% *}"
+            RESTRICTED_REDIRECT="${RESTRICTED_RESULT#* }"
+            [[ "$RESTRICTED_STATUS" == "302" && "$RESTRICTED_REDIRECT" == *"/Account/Denied"* ]] || { echo "Expected access-denied redirect for $restricted_path, got $RESTRICTED_RESULT."; exit 1; }
           done
 
           SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
