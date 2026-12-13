@@ -13,5 +13,6 @@ public class AppUser
     public ICollection<UserDepartment> DepartmentAssignments { get; set; } = new List<UserDepartment>();
     public ICollection<UserShowroom> ShowroomAssignments { get; set; } = new List<UserShowroom>();
     public bool IsActive { get; set; } = true;
+    public bool IsSuperAdmin { get; set; }
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 }
