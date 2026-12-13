@@ -95,6 +95,12 @@ using (var scope = app.Services.CreateScope())
                         CONSTRAINT DF_Users_IsSuperAdmin DEFAULT 0;
                 """);
             await db.Database.ExecuteSqlRawAsync("""
+                -- Promote the first existing active Administrator on legacy installs.
+                -- This preserves access while establishing the new Superadmin governance role.
+                IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE IsSuperAdmin = 1)
+                    UPDATE TOP (1) dbo.Users
+                    SET IsSuperAdmin = 1
+                    WHERE IsActive = 1 AND Role = N'Administrator';
                 IF NOT EXISTS (SELECT 1 FROM dbo.SetupStates WHERE Id = 1)
                    AND EXISTS (SELECT 1 FROM dbo.Users)
                     INSERT INTO dbo.SetupStates (Id, IsComplete, CompletedDate)
