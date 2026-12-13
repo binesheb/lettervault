@@ -125,6 +125,11 @@ using (var scope = app.Services.CreateScope())
                 IF COL_LENGTH('dbo.Users', 'IsSuperAdmin') IS NULL
                     ALTER TABLE dbo.Users ADD IsSuperAdmin bit NOT NULL
                         CONSTRAINT DF_Users_IsSuperAdmin DEFAULT 0;
+                IF COL_LENGTH('dbo.Users', 'DisplayName') IS NULL
+                    ALTER TABLE dbo.Users ADD DisplayName nvarchar(150) NOT NULL
+                        CONSTRAINT DF_Users_DisplayName DEFAULT '';
+                UPDATE dbo.Users SET DisplayName = Username
+                WHERE DisplayName IS NULL OR LTRIM(RTRIM(DisplayName)) = '';
                 """);
             await db.Database.ExecuteSqlRawAsync("""
                 IF OBJECT_ID(N'dbo.Roles', N'U') IS NOT NULL
@@ -316,10 +321,8 @@ using (var scope = app.Services.CreateScope())
                     CREATE UNIQUE INDEX IX_Showrooms_ShortCode ON dbo.Showrooms(ShortCode) WHERE ShortCode IS NOT NULL;
                 """);
 
-            // Add showroom-specific letterhead metadata. Nullable additions preserve existing records.
+            // Add showroom letterhead metadata. Nullable additions preserve existing records.
             await db.Database.ExecuteSqlRawAsync("""
-                IF COL_LENGTH('dbo.Showrooms', 'DisplayName') IS NULL
-                    ALTER TABLE dbo.Showrooms ADD DisplayName nvarchar(150) NULL;
                 IF COL_LENGTH('dbo.Showrooms', 'Address') IS NULL
                     ALTER TABLE dbo.Showrooms ADD Address nvarchar(500) NULL;
                 IF COL_LENGTH('dbo.Showrooms', 'State') IS NULL
