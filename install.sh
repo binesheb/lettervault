@@ -130,6 +130,7 @@ if [[ "$NEW_SETUP_TOKEN" -eq 1 ]]; then
   echo
   warn "Enter this one-time setup token in the browser. Save it securely; it is shown only when generated:"
   echo "$SETUP_TOKEN"
+  warn "Do not submit this token over public HTTP. Restrict the port to your admin IP or configure HTTPS before setup."
   warn "Keep .env private. It contains the SQL Server database secret and setup token."
 fi
 echo
