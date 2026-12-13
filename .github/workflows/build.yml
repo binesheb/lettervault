@@ -60,7 +60,10 @@ jobs:
           READER_LOGIN_HTML="$(mktemp)"
           READER_COOKIE_JAR="$(mktemp)"
           LETTERS_HTML="$(mktemp)"
-          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML" "$SETUP_RESULT" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$LETTERS_HTML"; docker compose down -v --remove-orphans' EXIT
+          LETTER_CREATE_HTML="$(mktemp)"
+          LETTER_DETAILS_HTML="$(mktemp)"
+          PDF_FILE="$(mktemp)"
+          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML" "$SETUP_RESULT" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE"; docker compose down -v --remove-orphans' EXIT
 
           curl --silent --show-error --fail --cookie-jar "$COOKIE_JAR" "$BASE/Setup" -o "$SETUP_HTML"
           SETUP_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$SETUP_HTML" | head -n1)"
@@ -134,6 +137,47 @@ jobs:
             --data-urlencode "phone=0000000000" \
             "$BASE/Admin/SaveShowroom" -o /dev/null
 
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$ORG_TOKEN" \
+            --data-urlencode "name=CI Other Department" \
+            --data-urlencode "shortCode=CIOD" \
+            "$BASE/Admin/SaveDepartment" -o /dev/null
+
+          curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Letters/Create" -o "$LETTER_CREATE_HTML"
+          LETTER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
+          [[ -n "$LETTER_CREATE_TOKEN" ]] || { echo "Letter creation anti-forgery token missing."; exit 1; }
+
+          EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000001"
+          LETTER_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --write-out '%{url_effective}' \
+            --data-urlencode "__RequestVerificationToken=$LETTER_CREATE_TOKEN" \
+            --data-urlencode "LetterDate=2026-12-13" \
+            --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=Administration" \
+            --data-urlencode "Subject=CI Reference and PDF Test" \
+            --data-urlencode "ContentHtml=<p>CI test body</p>" \
+            "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
+          [[ "$LETTER_DETAILS_URL" == */Letters/Details/* ]] || { echo "Letter create did not reach Details: $LETTER_DETAILS_URL"; cat "$LETTER_DETAILS_HTML"; exit 1; }
+          LETTER_ID="${LETTER_DETAILS_URL##*/}"
+          grep -q "$EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Expected reference $EXPECTED_REFERENCE missing from saved letter."; cat "$LETTER_DETAILS_HTML"; exit 1; }
+
+          PDF_STATUS="$(curl --silent --show-error --output "$PDF_FILE" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID")"
+          [[ "$PDF_STATUS" == "200" ]] || { echo "PDF download failed with HTTP $PDF_STATUS."; exit 1; }
+          [[ "$(head -c 4 "$PDF_FILE")" == "%PDF" ]] || { echo "Generated PDF does not have a valid PDF signature."; exit 1; }
+
+          SECOND_EXPECTED_REFERENCE="JSPL/CITEST/CIOD/2026-27/000001"
+          SECOND_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --write-out '%{url_effective}' \
+            --data-urlencode "__RequestVerificationToken=$LETTER_CREATE_TOKEN" \
+            --data-urlencode "LetterDate=2026-12-13" \
+            --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=CI Other Department" \
+            --data-urlencode "Subject=CI Scope Isolation Test" \
+            --data-urlencode "ContentHtml=<p>Second department scope test</p>" \
+            "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
+          SECOND_LETTER_ID="${SECOND_DETAILS_URL##*/}"
+          grep -q "$SECOND_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Second department reference $SECOND_EXPECTED_REFERENCE missing."; exit 1; }
+
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Admin/Users" -o "$USERS_HTML"
           USERS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$USERS_HTML" | head -n1)"
           [[ -n "$USERS_TOKEN" ]] || { echo "User administration anti-forgery token missing."; exit 1; }
@@ -159,7 +203,11 @@ jobs:
 
           READER_LETTERS_STATUS="$(curl --silent --output "$LETTERS_HTML" --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" "$BASE/Letters")"
           [[ "$READER_LETTERS_STATUS" == "200" ]] || { echo "Scoped viewer cannot view correspondence (HTTP $READER_LETTERS_STATUS)."; exit 1; }
+          grep -q "$EXPECTED_REFERENCE" "$LETTERS_HTML" || { echo "Scoped viewer cannot see the letter in its assigned department and showroom."; exit 1; }
+          grep -q "$SECOND_EXPECTED_REFERENCE" "$LETTERS_HTML" && { echo "Scoped viewer can see a letter outside its assigned department/showroom intersection."; exit 1; }
           grep -q "New letter" "$LETTERS_HTML" && { echo "Read-only custom role incorrectly sees Create action."; exit 1; }
+          SECOND_DETAILS_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$SECOND_LETTER_ID")"
+          [[ "$SECOND_DETAILS_STATUS" == "404" ]] || { echo "Out-of-scope letter detail should return 404, got $SECOND_DETAILS_STATUS."; exit 1; }
           for restricted_path in "/Letters/Create" "/Admin/Users" "/Admin/Organization" "/Admin/Letterhead" "/Dashboard"; do
             RESTRICTED_RESULT="$(curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}' --cookie "$READER_COOKIE_JAR" "$BASE$restricted_path")"
             RESTRICTED_STATUS="${RESTRICTED_RESULT%% *}"
@@ -169,4 +217,4 @@ jobs:
 
           SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
           [[ "$SETUP_STATUS" == "302" ]] || { echo "Setup endpoint was not closed after completion (HTTP $SETUP_STATUS)."; exit 1; }
-          echo "First-run setup, Superadmin sign-in, custom role creation, scoped user login and server-side permission denials passed."
+          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions and department/showroom intersection passed."
