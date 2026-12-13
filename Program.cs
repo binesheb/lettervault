@@ -111,10 +111,16 @@ using (var scope = app.Services.CreateScope())
                         WHERE IsActive = 1 AND Role = N'Administrator'
                         ORDER BY Id
                     );
-                IF NOT EXISTS (SELECT 1 FROM dbo.SetupStates WHERE Id = 1)
-                   AND EXISTS (SELECT 1 FROM dbo.Users)
-                    INSERT INTO dbo.SetupStates (Id, IsComplete, CompletedDate)
-                    VALUES (1, 1, SYSUTCDATETIME());
+                IF EXISTS (SELECT 1 FROM dbo.Users)
+                BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM dbo.SetupStates WHERE Id = 1)
+                        INSERT INTO dbo.SetupStates (Id, IsComplete, CompletedDate)
+                        VALUES (1, 1, SYSUTCDATETIME());
+                    ELSE
+                        UPDATE dbo.SetupStates
+                        SET IsComplete = 1, CompletedDate = COALESCE(CompletedDate, SYSUTCDATETIME())
+                        WHERE Id = 1;
+                END;
                 """);
 
             // Repair installations created by versions that incorrectly made Counters.Year
