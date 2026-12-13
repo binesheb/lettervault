@@ -1,34 +1,51 @@
 using System.Data;
+using System.Text;
 using LetterVault.Data;
+using LetterVault.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace LetterVault.Services;
 
 public class ReferenceNumberService(AppDbContext db)
 {
-    public async Task<string> NextAsync(CancellationToken ct = default)
+    public async Task<string> NextAsync(DateTime letterDate, string showroom, string department,
+        CancellationToken ct = default)
     {
-        var year = DateTime.Today.Year;
-        var settings = await db.LetterHeads.AsNoTracking()
-            .Where(x => x.IsActive)
-            .OrderBy(x => x.Id)
-            .FirstOrDefaultAsync(ct);
+        if (string.IsNullOrWhiteSpace(showroom))
+            throw new ArgumentException("A showroom is required to generate a letter reference.", nameof(showroom));
+        if (string.IsNullOrWhiteSpace(department))
+            throw new ArgumentException("A department is required to generate a letter reference.", nameof(department));
 
-        var format = string.IsNullOrWhiteSpace(settings?.ReferenceFormat)
-            ? "{PREFIX}/{YEAR}/{SEQ}" : settings.ReferenceFormat;
-        var prefix = string.IsNullOrWhiteSpace(settings?.ReferencePrefix)
-            ? "JS" : settings.ReferencePrefix;
-        var padding = Math.Clamp(settings?.ReferenceSequencePadding ?? 6, 1, 12);
+        var showroomCode = ToCode(showroom);
+        var departmentCode = ToCode(department);
+        var scopeKey = $"{showroomCode}|{departmentCode}";
+        if (scopeKey.Length > 300)
+            throw new InvalidOperationException("The showroom and department codes exceed the supported reference scope length.");
 
+        var financialYearStart = GetFinancialYearStart(letterDate);
+        var financialYear = $"{financialYearStart}-{(financialYearStart + 1) % 100:00}";
+
+        // Serializable isolation plus the composite primary key protects the sequence
+        // against concurrent requests for the same scope while allowing other scopes
+        // and financial years to advance independently.
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var counter = await db.Counters.SingleOrDefaultAsync(x => x.Year == year, ct);
+        var counter = await db.LetterReferenceCounters.SingleOrDefaultAsync(
+            x => x.ScopeKey == scopeKey && x.FinancialYearStart == financialYearStart, ct);
+
         if (counter is null)
         {
-            counter = new LetterVault.Models.LetterCounter { Year = year, LastNumber = 1 };
-            db.Counters.Add(counter);
+            counter = new LetterReferenceCounter
+            {
+                ScopeKey = scopeKey,
+                FinancialYearStart = financialYearStart,
+                LastNumber = 1
+            };
+            db.LetterReferenceCounters.Add(counter);
         }
         else
         {
+            if (counter.LastNumber >= 999999)
+                throw new InvalidOperationException($"The six-digit letter sequence is exhausted for {showroomCode}/{departmentCode}/{financialYear}.");
             counter.LastNumber++;
             counter.UpdatedDate = DateTime.UtcNow;
         }
@@ -36,9 +53,22 @@ public class ReferenceNumberService(AppDbContext db)
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
-        return format
-            .Replace("{PREFIX}", prefix, StringComparison.Ordinal)
-            .Replace("{YEAR}", year.ToString(), StringComparison.Ordinal)
-            .Replace("{SEQ}", counter.LastNumber.ToString($"D{padding}"), StringComparison.Ordinal);
+        return $"JSPL/{showroomCode}/{departmentCode}/{financialYear}/{counter.LastNumber:D6}";
+    }
+
+    public static int GetFinancialYearStart(DateTime date) =>
+        date.Month >= 4 ? date.Year : date.Year - 1;
+
+    public static string ToCode(string value)
+    {
+        var code = new string(value.Trim().Normalize(NormalizationForm.FormKC)
+            .Where(char.IsLetterOrDigit)
+            .Select(char.ToUpperInvariant)
+            .ToArray());
+
+        if (string.IsNullOrWhiteSpace(code))
+            throw new ArgumentException("Showroom and department names must contain letters or numbers.", nameof(value));
+
+        return code;
     }
 }
