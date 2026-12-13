@@ -46,15 +46,9 @@ fi
 
 if [[ ! -f .env ]]; then
   info "Creating private environment configuration..."
-  read -r -p "Administrator username [admin]: " ADMIN_USER
-  ADMIN_USER="${ADMIN_USER:-admin}"
-  [[ "$ADMIN_USER" =~ ^[A-Za-z0-9._-]{3,50}$ ]] || fail "Username must be 3-50 characters (letters, numbers, dot, underscore or hyphen)."
-  ADMIN_PASS="$(openssl rand -hex 16)"
   DB_PASS="Lv$(openssl rand -hex 24)aA1!"
   cat > .env <<EOF
 SA_PASSWORD=$DB_PASS
-LETTERVAULT_ADMIN_USERNAME=$ADMIN_USER
-LETTERVAULT_ADMIN_PASSWORD=$ADMIN_PASS
 LETTERVAULT_COMPANY_NAME=Jayalakshmi Silks Pvt Ltd
 LETTERVAULT_PORT=$PORT
 EOF
@@ -113,11 +107,9 @@ echo "Local:   http://127.0.0.1:$PORT"
 echo "========================================="
 if [[ "$NEW_CREDENTIALS" -eq 1 ]]; then
   echo
-  warn "Save this initial administrator password now. It is shown only during first installation:"
-  echo "Username: $ADMIN_USER"
-  echo "Password: $ADMIN_PASS"
-  echo
-  warn "Keep .env private. It contains the initial credentials and database secret."
+  info "Open the web address above and complete the first-run setup wizard."
+  info "Create the company profile and initial Superadmin account in your browser."
+  warn "Keep .env private. It contains the SQL Server database secret."
 fi
 echo
 echo "Useful commands:"
