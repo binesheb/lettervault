@@ -308,7 +308,7 @@ using (var scope = app.Services.CreateScope())
                 END;
                 """);
 
-            await DbSeeder.SeedAsync(db, app.Configuration);
+            await DbSeeder.SeedAsync(db);
             ready = true;
         }
         catch (Exception ex) when (attempt < 30)
