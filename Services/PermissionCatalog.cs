@@ -1,0 +1,79 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+
+namespace LetterVault.Services;
+
+public static class PermissionCatalog
+{
+    public const string ClaimType = "LetterVault.Permission";
+    public const string SuperadminPolicy = "superadmin";
+
+    public static readonly string[] All =
+    [
+        "dashboard.view",
+        "letters.view", "letters.create", "letters.edit", "letters.pdf", "letters.archive",
+        "users.manage", "roles.manage", "organization.manage", "settings.manage", "audit.view"
+    ];
+
+    public static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>
+    {
+        ["dashboard.view"] = "Dashboard — view",
+        ["letters.view"] = "Correspondence — list, search and view",
+        ["letters.create"] = "Correspondence — create",
+        ["letters.edit"] = "Correspondence — edit",
+        ["letters.pdf"] = "Correspondence — download PDF",
+        ["letters.archive"] = "Correspondence — archive and restore",
+        ["users.manage"] = "User accounts — create, update and disable",
+        ["roles.manage"] = "Roles — create and configure permissions",
+        ["organization.manage"] = "Organization — departments and showrooms",
+        ["settings.manage"] = "Company branding and letterhead settings",
+        ["audit.view"] = "Audit log — view"
+    };
+
+    public static string[] Defaults(string profile) => profile switch
+    {
+        "Administrator" => All.ToArray(),
+        "User" => ["dashboard.view", "letters.view", "letters.create", "letters.edit", "letters.pdf"],
+        "ReadOnly" => ["dashboard.view", "letters.view", "letters.pdf"],
+        _ => []
+    };
+
+    public static string[] Parse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return [];
+        try
+        {
+            return (JsonSerializer.Deserialize<string[]>(json) ?? [])
+                .Where(x => All.Contains(x, StringComparer.Ordinal))
+                .Distinct(StringComparer.Ordinal).ToArray();
+        }
+        catch (JsonException) { return []; }
+    }
+
+    public static string Serialize(IEnumerable<string>? permissions)
+    {
+        var valid = (permissions ?? [])
+            .Where(x => All.Contains(x, StringComparer.Ordinal))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        return JsonSerializer.Serialize(valid);
+    }
+
+    public static bool IsValid(IEnumerable<string>? permissions) =>
+        permissions is not null && permissions.Any() &&
+        permissions.All(x => All.Contains(x, StringComparer.Ordinal));
+
+    public static void Register(AuthorizationOptions options)
+    {
+        foreach (var permission in All)
+        {
+            var key = permission;
+            options.AddPolicy(key, policy => policy.RequireAssertion(context =>
+                context.User.IsInRole("Superadmin") ||
+                context.User.IsInRole("Administrator") ||
+                context.User.HasClaim(ClaimType, key)));
+        }
+        options.AddPolicy(SuperadminPolicy, policy =>
+            policy.RequireAssertion(context => context.User.IsInRole("Superadmin")));
+    }
+}
