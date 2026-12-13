@@ -59,9 +59,15 @@ public static class PermissionCatalog
         return JsonSerializer.Serialize(valid);
     }
 
-    public static bool IsValid(IEnumerable<string>? permissions) =>
-        permissions is not null && permissions.Any() &&
-        permissions.All(x => All.Contains(x, StringComparer.Ordinal));
+    public static bool IsValid(IEnumerable<string>? permissions)
+    {
+        if (permissions is null) return false;
+        var selected = permissions.Distinct(StringComparer.Ordinal).ToArray();
+        if (selected.Length == 0 || selected.Any(x => !All.Contains(x, StringComparer.Ordinal))) return false;
+        // Correspondence actions always require the view/search permission as their base module access.
+        return !selected.Any(x => x is "letters.create" or "letters.edit" or "letters.pdf" or "letters.archive")
+            || selected.Contains("letters.view", StringComparer.Ordinal);
+    }
 
     public static void Register(AuthorizationOptions options)
     {
