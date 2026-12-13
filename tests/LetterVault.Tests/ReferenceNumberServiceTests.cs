@@ -36,6 +36,22 @@ public class ReferenceNumberServiceTests
     }
 
     [Fact]
+    public void Reference_uses_JSPL_prefix_financial_year_and_six_digit_sequence()
+    {
+        Assert.Equal("JSPL/PALARIVATTOM/HUMANRESOURCES/2026-27/000001",
+            ReferenceNumberService.FormatReference("Palarivattom", "Human Resources", 2026, 1));
+        Assert.Equal("JSPL/TSR/ACCOUNTS/2026-27/000042",
+            ReferenceNumberService.FormatReference("TSR", "Accounts", 2026, 42));
+    }
+
+    [Fact]
+    public void Sequence_above_six_digits_is_rejected()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ReferenceNumberService.FormatReference("TSR", "Accounts", 2026, 1000000));
+    }
+
+    [Fact]
     public void Empty_name_segment_is_rejected()
     {
         Assert.Throws<ArgumentException>(() => ReferenceNumberService.ToCode(" /- "));
