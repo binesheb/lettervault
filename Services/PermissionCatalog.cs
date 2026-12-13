@@ -13,7 +13,7 @@ public static class PermissionCatalog
     [
         "dashboard.view",
         "letters.view", "letters.create", "letters.edit", "letters.pdf", "letters.archive",
-        "users.manage", "roles.manage", "organization.manage", "settings.manage", "audit.view"
+        "users.manage", "organization.manage", "settings.manage", "audit.view"
     ];
 
     public static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>
@@ -25,7 +25,6 @@ public static class PermissionCatalog
         ["letters.pdf"] = "Correspondence — download PDF",
         ["letters.archive"] = "Correspondence — archive and restore",
         ["users.manage"] = "User accounts — create, update and disable",
-        ["roles.manage"] = "Roles — create and configure permissions",
         ["organization.manage"] = "Organization — departments and showrooms",
         ["settings.manage"] = "Company branding and letterhead settings",
         ["audit.view"] = "Audit log — view"
