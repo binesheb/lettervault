@@ -58,7 +58,39 @@ public class ReferenceNumberService(AppDbContext db)
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
-        return FormatReference(showroomCode, departmentCode, financialYearStart, counter.LastNumber);
+        var letterhead = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive, ct);
+        var format = string.IsNullOrWhiteSpace(letterhead?.ReferenceFormat)
+            ? "{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}" : letterhead.ReferenceFormat;
+        var prefix = string.IsNullOrWhiteSpace(letterhead?.ReferencePrefix) ? "JSPL" : letterhead.ReferencePrefix.Trim();
+        var padding = letterhead?.ReferenceSequencePadding is >= 1 and <= 12 ? letterhead.ReferenceSequencePadding : 6;
+        var financialYear = $"{financialYearStart}-{(financialYearStart + 1) % 100:00}";
+        return FormatConfiguredReference(format, prefix, showroomCode, departmentCode, financialYear, counter.LastNumber, padding);
+    }
+
+
+    public static string FormatConfiguredReference(string format, string prefix, string showroom,
+        string department, string financialYear, int sequence, int padding)
+    {
+        if (sequence < 1 || padding is < 1 or > 12)
+            throw new ArgumentOutOfRangeException(nameof(sequence));
+        var result = format
+            .Replace("{PREFIX}", prefix.Trim(), StringComparison.Ordinal)
+            .Replace("{SHOWROOM}", ToCode(showroom), StringComparison.Ordinal)
+            .Replace("{DEPARTMENT}", ToCode(department), StringComparison.Ordinal)
+            .Replace("{YEAR}", financialYear, StringComparison.Ordinal)
+            .Replace("{SEQ}", sequence.ToString($"D{padding}"), StringComparison.Ordinal);
+        if (result.Contains('{') || result.Contains('}') || string.IsNullOrWhiteSpace(result))
+            throw new InvalidOperationException("The configured reference format contains unsupported placeholders.");
+        return result;
+    }
+
+    public static bool IsValidFormat(string? format)
+    {
+        if (string.IsNullOrWhiteSpace(format) || format.Length > 100) return false;
+        var tokens = new[] { "{PREFIX}", "{SHOWROOM}", "{DEPARTMENT}", "{YEAR}", "{SEQ}" };
+        if (tokens.Any(token => !format.Contains(token, StringComparison.Ordinal))) return false;
+        var remainder = tokens.Aggregate(format, (value, token) => value.Replace(token, "", StringComparison.Ordinal));
+        return !remainder.Contains('{') && !remainder.Contains('}');
     }
 
     public static string BuildScopeKey(string showroom, string department) => $"{ToCode(showroom)}|{ToCode(department)}";
