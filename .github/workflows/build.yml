@@ -167,6 +167,7 @@ jobs:
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Letters/Create" -o "$LETTER_CREATE_HTML"
           LETTER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
           [[ -n "$LETTER_CREATE_TOKEN" ]] || { echo "Letter creation anti-forgery token missing."; exit 1; }
+          grep -q "LetterVault CI" "$LETTER_CREATE_HTML" || { echo "Configured company identity is missing from letter preview."; exit 1; }
           grep -q 'data-address="CI Test Address"' "$LETTER_CREATE_HTML" || { echo "Showroom address is missing from the letter preview data."; exit 1; }
           grep -q 'data-phone="0000000000"' "$LETTER_CREATE_HTML" || { echo "Showroom phone is missing from the letter preview data."; exit 1; }
 
