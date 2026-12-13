@@ -1,16 +1,19 @@
 using System.Data;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
 using LetterVault.Data;
 using LetterVault.Models;
 using LetterVault.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace LetterVault.Controllers;
 
 [AllowAnonymous]
-public sealed class SetupController(AppDbContext db, ILogger<SetupController> logger) : Controller
+public sealed class SetupController(AppDbContext db, ILogger<SetupController> logger, IConfiguration config) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -20,10 +23,17 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
         return View();
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(string? companyName, string? username, string? password, string? confirmPassword)
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]
+    public async Task<IActionResult> Index(string? setupToken, string? companyName, string? username, string? password, string? confirmPassword)
     {
         if (await IsCompleteAsync()) return RedirectToAction("Login", "Account");
+        var expectedSetupToken = config["LETTERVAULT_SETUP_TOKEN"];
+        var suppliedTokenBytes = Encoding.UTF8.GetBytes(setupToken ?? "");
+        var expectedTokenBytes = Encoding.UTF8.GetBytes(expectedSetupToken ?? "");
+        if (expectedTokenBytes.Length == 0 ||
+            !CryptographicOperations.FixedTimeEquals(suppliedTokenBytes, expectedTokenBytes))
+            ModelState.AddModelError(nameof(setupToken), "Enter the one-time setup token printed by the installer.");
+
         companyName = (companyName ?? "").Trim();
         username = (username ?? "").Trim();
 
@@ -94,7 +104,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
             else
             {
                 head.Name = companyName;
-                head.HeaderHtml = $"<div style='text-align:center'><h2>{safeCompany}</h2><p>Official Correspondence</p></div>";
+                head.HeaderHtml = "<div style='text-align:center'><p>Official Correspondence</p></div>";
                 head.FooterHtml = $"<div style='text-align:center;font-size:9pt'>{safeCompany}</div>";
             }
 
