@@ -43,11 +43,17 @@ Administrators maintain each showroom's official name, user-facing display name,
 - Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.
 - Audit events record creation, updates, PDF downloads and administrative archive actions.\n- Login POST attempts are rate-limited to five requests per client IP per minute.
 
+## Roles, permissions and Superadmin
+
+The first-run browser wizard creates the initial Superadmin account and company identity. Superadmin has global access and is the only role that can create or change role permission sets. Existing databases with users are treated as already configured; the first active Administrator is promoted to Superadmin by an additive upgrade. The last active Superadmin cannot be disabled.
+
+Superadmin can create custom roles with explicit module/action permissions: dashboard view; correspondence view, create, edit, PDF download and archive/restore; user administration; organization administration; company settings; and audit viewing. Permissions are stored against the role, issued as claims at sign-in, enforced by controller policies, and refreshed by invalidating stale sessions when a role's permissions change. Correspondence permissions require the base correspondence-view permission.
+
 ## Letter visibility and access scopes
 
 Letter access is enforced server-side. Administrators can access all letters. Other users can access (a) letters they created, or (b) letters whose **department AND showroom** both match their active assignments. Department and showroom are an intersection for shared-scope access, not independent alternatives. A user with no valid scope assignments can access only their own letters.
 
-The correspondence list, dashboard counts, search, details and PDF download use the same authorization scope. Unauthorized or unknown letter IDs return HTTP 404. User and ReadOnly accounts must have at least one active department and one active showroom assignment. Existing letters are not automatically assigned a showroom during upgrade: they remain accessible only to their creator and Administrators until reviewed. The showroom field is required for new letters. Active account and role changes are revalidated against the database on each request so a disabled or demoted user cannot retain old cookie permissions. PDF files must remain outside public/static paths.
+The correspondence list, dashboard counts, search, details and PDF download use the same authorization scope. Superadmin is the only global-scope bypass; all other accounts, including Administrator-profile users, remain subject to their assigned scope. Unauthorized or unknown letter IDs return HTTP 404. User and ReadOnly accounts must have at least one active department and one active showroom assignment. Existing letters are not automatically assigned a showroom during upgrade: they remain accessible only to their creator and Administrators until reviewed. The showroom field is required for new letters. Active account and role changes are revalidated against the database on each request so a disabled or demoted user cannot retain old cookie permissions. PDF files must remain outside public/static paths.
 
 See [the access-control test plan](docs/ACCESS_CONTROL_TEST_PLAN.md) before staff rollout.
 
