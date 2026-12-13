@@ -142,7 +142,7 @@
                             <input id="display-name-@u.Id" name="displayName" value="@u.DisplayName" class="form-control" maxlength="150" required />
                             <div class="form-text">Name printed on PDFs for this staff member.</div>
                         </div>
-                        <div class="col-lg-3">
+                        <div class="col-lg-2">
                             <label for="role-@u.Id" class="form-label">Access role</label>
                             <select id="role-@u.Id" name="role" class="form-select" required>
                                 @foreach (var role in roles) {
@@ -152,7 +152,7 @@
                             </select>
                             <div class="form-text">Controls the features available to this account.</div>
                         </div>
-                        <div class="col-lg-4">
+                        <div class="col-lg-3">
                             <fieldset class="border rounded p-3 h-100">
                                 <legend class="float-none w-auto px-1 fs-6 fw-semibold">Department access</legend>
                                 <p class="small text-secondary">Shared letters must belong to one of these departments.</p>
@@ -163,7 +163,7 @@
                                 </div>
                             </fieldset>
                         </div>
-                        <div class="col-lg-4">
+                        <div class="col-lg-3">
                             <fieldset class="border rounded p-3 h-100">
                                 <legend class="float-none w-auto px-1 fs-6 fw-semibold">Showroom access</legend>
                                 <p class="small text-secondary">Shared letters must also belong to one of these showrooms.</p>
