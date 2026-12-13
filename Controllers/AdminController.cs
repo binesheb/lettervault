@@ -409,7 +409,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (User.IsInRole("Superadmin")) return true;
 
         var targetPermissions = PermissionCatalog.Parse(role.PermissionsJson).ToHashSet(StringComparer.Ordinal);
-        if (role.PermissionProfile is "User" or "ReadOnly" &&
+        if ((role.PermissionProfile is "User" or "ReadOnly") &&
             targetPermissions.SetEquals(PermissionCatalog.Defaults(role.PermissionProfile)))
             return true; // Preserve the standard non-admin onboarding roles.
 
