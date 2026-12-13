@@ -417,6 +417,14 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         current.FooterHtml = sanitizer.Sanitize(input.FooterHtml ?? "");
         if (User.IsInRole("Superadmin"))
         {
+            current.FooterLocations = (input.FooterLocations ?? "").Trim();
+            current.CompanyGSTIN = (input.CompanyGSTIN ?? "").Trim().ToUpperInvariant();
+            current.CompanyCIN = (input.CompanyCIN ?? "").Trim().ToUpperInvariant();
+            if (current.FooterLocations.Length > 250 || current.CompanyGSTIN.Length > 30 || current.CompanyCIN.Length > 30)
+            {
+                TempData["Error"] = "Corporate footer fields exceed their allowed lengths.";
+                return RedirectToAction(nameof(Letterhead));
+            }
             if (!ReferenceNumberService.IsValidFormat(input.ReferenceFormat) ||
                 string.IsNullOrWhiteSpace(input.ReferencePrefix) || input.ReferencePrefix.Trim().Length > 20 ||
                 input.ReferenceSequencePadding is < 1 or > 12)
