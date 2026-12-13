@@ -86,7 +86,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
                 db.LetterHeads.Add(new LetterHead
                 {
                     Name = companyName,
-                    HeaderHtml = $"<div style='text-align:center'><h2>{safeCompany}</h2><p>Official Correspondence</p></div>",
+                    HeaderHtml = "<div style='text-align:center'><p>Official Correspondence</p></div>",
                     FooterHtml = $"<div style='text-align:center;font-size:9pt'>{safeCompany}</div>",
                     IsActive = true
                 });
