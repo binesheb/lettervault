@@ -1,6 +1,6 @@
 @model IEnumerable<Letter>
 @{ViewData["Title"]="Correspondence archive";var currentPage=(int)ViewBag.Page;var totalPages=(int)ViewBag.TotalPages;}
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3">Correspondence archive</h1><p class="text-secondary">Search, retrieve and manage official letters.</p></div>@if(User.IsInRole("Administrator")||User.IsInRole("User")){<a class="btn btn-primary" asp-action="Create">＋ New letter</a>}</div>
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3">Correspondence archive</h1><p class="text-secondary">Search, retrieve and manage official letters.</p></div>@if(User.HasClaim("LetterVault.Permission","letters.create")||User.IsInRole("Superadmin")){<a class="btn btn-primary" asp-action="Create">＋ New letter</a>}</div>
 <form method="get" class="card card-body mb-3"><div class="row g-2 align-items-end">
 <div class="col-lg-3"><label class="form-label">Reference / subject</label><input name="q" value="@ViewBag.Query" class="form-control"/></div>
 <div class="col-md-2"><label class="form-label">Department</label><input name="department" value="@ViewBag.Department" class="form-control"/></div>
