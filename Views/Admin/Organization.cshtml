@@ -64,7 +64,17 @@
                                 }
                             </div>
                         } else {
-                            <span class="small text-secondary">@currentPermissions.Length permissions</span>
+                            var permissionSummary = string.Join("\n", currentPermissions.Select(p => "• " + LetterVault.Services.PermissionCatalog.Labels[p]));
+                            <button type="button"
+                                    class="btn btn-link btn-sm p-0 text-secondary align-baseline"
+                                    data-bs-toggle="popover"
+                                    data-bs-trigger="hover focus"
+                                    data-bs-placement="auto"
+                                    data-bs-title="Permissions included"
+                                    data-bs-content="@permissionSummary"
+                                    aria-label="Show all @currentPermissions.Length permissions for the @role.Name role">
+                                @currentPermissions.Length permissions
+                            </button>
                         }
                         <button form="role-@role.Id" class="btn btn-sm btn-outline-primary mt-2">Save role</button>
                     </td>
