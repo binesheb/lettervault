@@ -74,6 +74,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         row.RelativeItem().AlignMiddle().Column(text =>
                         {
                             text.Item().Text(company).FontSize(15).Bold();
+                            if (!string.IsNullOrWhiteSpace(showroomTitle)) text.Item().PaddingTop(2).Text(showroomTitle).FontSize(10).Bold();
+                            if (!string.IsNullOrWhiteSpace(showroomDetails)) text.Item().Text(showroomDetails).FontSize(8);
                             if (!string.IsNullOrWhiteSpace(header) && !header.Equals(company, StringComparison.OrdinalIgnoreCase))
                                 text.Item().PaddingTop(3).Text(header).FontSize(9);
                         });
