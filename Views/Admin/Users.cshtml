@@ -40,17 +40,17 @@
     </div>
     <form asp-action="CreateUser" method="post" class="row g-3">
         @Html.AntiForgeryToken()
-        <div class="col-lg-3">
+        <div class="col-lg-2">
             <label for="new-display-name" class="form-label">Display name</label>
             <input id="new-display-name" name="displayName" class="form-control" maxlength="150" placeholder="Full name for documents" required />
             <div class="form-text">This name appears in PDF sign-off details; it is separate from the login username.</div>
         </div>
-        <div class="col-lg-3">
+        <div class="col-lg-2">
             <label for="new-username" class="form-label">Username</label>
             <input id="new-username" name="username" class="form-control" minlength="3" autocomplete="off" required />
             <div class="form-text">Used to sign in. Must contain at least 3 characters and must be unique.</div>
         </div>
-        <div class="col-lg-3">
+        <div class="col-lg-2">
             <label for="new-password" class="form-label">Temporary password</label>
             <input id="new-password" name="password" type="password" class="form-control" minlength="12" autocomplete="new-password" required />
             <div class="form-text">At least 12 characters. Share it privately, not in a group message.</div>
