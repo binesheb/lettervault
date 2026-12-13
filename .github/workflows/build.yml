@@ -147,6 +147,7 @@ jobs:
             --data-urlencode "permissions=letters.create" \
             --data-urlencode "permissions=letters.edit" \
             --data-urlencode "permissions=letters.archive" \
+            --data-urlencode "permissions=users.manage" \
             "$BASE/Admin/SaveRole" -o /dev/null
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$ORG_TOKEN" \
@@ -262,6 +263,20 @@ jobs:
             --data-urlencode "password=CiArchiverPassword123!Aa" \
             "$BASE/Account/Login" -o /dev/null
 
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Admin/Users" -o "$DETAILS_HTML"
+          ARCHIVER_USERS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          [[ -n "$ARCHIVER_USERS_TOKEN" ]] || { echo "User manager form token missing."; exit 1; }
+          ESCALATION_RESULT="$(curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$ARCHIVER_USERS_TOKEN" \
+            --data-urlencode "username=ci-escalated" \
+            --data-urlencode "password=CiEscalatedPassword123!Aa" \
+            --data-urlencode "role=Administrator" \
+            --data-urlencode "departmentIds=1" \
+            --data-urlencode "showroomIds=1" \
+            "$BASE/Admin/CreateUser")"
+          grep -q "Only Superadmin can assign administrative permissions you do not hold" <<< "$ESCALATION_RESULT" || { echo "User manager was able to assign an elevated Administrator role."; exit 1; }
+          ! grep -q "ci-escalated" <<< "$ESCALATION_RESULT" || { echo "Privilege escalation account was unexpectedly created."; exit 1; }
+
           curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Create" -o "$DETAILS_HTML"
           ARCHIVER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
           [[ -n "$ARCHIVER_CREATE_TOKEN" ]] || { echo "Scoped creator form token missing."; exit 1; }
@@ -309,4 +324,4 @@ jobs:
 
           SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
           [[ "$SETUP_STATUS" == "302" ]] || { echo "Setup endpoint was not closed after completion (HTTP $SETUP_STATUS)."; exit 1; }
-          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions, department/showroom intersection, server-side create/edit scope and archive/restore scope passed."
+          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions, role-assignment escalation prevention, department/showroom intersection, server-side create/edit scope and archive/restore scope passed."
