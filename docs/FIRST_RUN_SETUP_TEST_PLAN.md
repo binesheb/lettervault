@@ -30,7 +30,11 @@ Run only against a disposable database or isolated staging copy. Do not reset pr
 5. Attempt each restricted endpoint by direct URL and POST, not only by hiding UI controls.
 6. Add letters.create without letters.view and confirm role validation rejects the permission set.
 7. Change the role permissions while the user is signed in; confirm the stale session is rejected and the user must sign in again.
-8. Confirm department AND showroom scope are both required for shared access.
+8. Confirm department AND showroom scope are both required for shared access: a letter matching both assignments is visible, while a letter matching only the showroom is not.
+9. Confirm an in-scope custom archivist can archive and restore a letter, but direct Archive and Restore POSTs for an out-of-scope letter return 404.
+10. Confirm an in-scope PDF download succeeds and an out-of-scope PDF request returns 404.
+11. Create letters for two different showroom/department pairs and verify the reference format, financial year and independent 000001 counters.
+12. Generate a PDF and verify the response is a valid PDF; confirm company and showroom profile details appear in the letter preview.
 
 ## Existing installation upgrade
 
