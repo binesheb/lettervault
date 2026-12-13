@@ -205,6 +205,19 @@ jobs:
           SECOND_LETTER_ID="${SECOND_DETAILS_URL##*/}"
           grep -q "$SECOND_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Second department reference $SECOND_EXPECTED_REFERENCE missing."; exit 1; }
 
+          THIRD_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000002"
+          THIRD_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --write-out '%{url_effective}' \
+            --data-urlencode "__RequestVerificationToken=$LETTER_CREATE_TOKEN" \
+            --data-urlencode "LetterDate=2026-12-13" \
+            --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=Administration" \
+            --data-urlencode "Subject=CI Reference Increment Test" \
+            --data-urlencode "ContentHtml=<p>Sequence increment test</p>" \
+            "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
+          THIRD_LETTER_ID="${THIRD_DETAILS_URL##*/}"
+          grep -q "$THIRD_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Sequential reference $THIRD_EXPECTED_REFERENCE missing."; exit 1; }
+
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Admin/Users" -o "$USERS_HTML"
           USERS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$USERS_HTML" | head -n1)"
           [[ -n "$USERS_TOKEN" ]] || { echo "User administration anti-forgery token missing."; exit 1; }
@@ -239,6 +252,7 @@ jobs:
           READER_LETTERS_STATUS="$(curl --silent --output "$LETTERS_HTML" --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" "$BASE/Letters")"
           [[ "$READER_LETTERS_STATUS" == "200" ]] || { echo "Scoped viewer cannot view correspondence (HTTP $READER_LETTERS_STATUS)."; exit 1; }
           grep -q "$EXPECTED_REFERENCE" "$LETTERS_HTML" || { echo "Scoped viewer cannot see the letter in its assigned department and showroom."; exit 1; }
+          grep -q "$THIRD_EXPECTED_REFERENCE" "$LETTERS_HTML" || { echo "Scoped viewer cannot see the second letter in its assigned department/showroom scope."; exit 1; }
           grep -q "$SECOND_EXPECTED_REFERENCE" "$LETTERS_HTML" && { echo "Scoped viewer can see a letter outside its assigned department/showroom intersection."; exit 1; }
           grep -q "New letter" "$LETTERS_HTML" && { echo "Read-only custom role incorrectly sees Create action."; exit 1; }
           READER_PDF_STATUS="$(curl --silent --output "$PDF_FILE" --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID")"
@@ -333,4 +347,4 @@ jobs:
 
           SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
           [[ "$SETUP_STATUS" == "302" ]] || { echo "Setup endpoint was not closed after completion (HTTP $SETUP_STATUS)."; exit 1; }
-          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions, role-assignment escalation prevention, department/showroom intersection, server-side create/edit scope and archive/restore scope passed."
+          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions, role-assignment escalation prevention, financial-year reference numbering and sequence increment, department/showroom intersection, server-side create/edit scope and archive/restore scope passed."
