@@ -3,6 +3,7 @@ using LetterVault.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using LetterVault.Services;
 
 namespace LetterVault.Services;
 
@@ -30,10 +31,15 @@ public sealed class ActiveUserCookieEvents(AppDbContext db) : CookieAuthenticati
             return;
         }
 
-        var currentRoleProfile = await db.Roles.AsNoTracking()
+        var currentRole = await db.Roles.AsNoTracking()
             .Where(x => x.Name == current.Role && x.IsActive)
-            .Select(x => x.PermissionProfile)
+            .Select(x => new { x.PermissionProfile, x.PermissionsJson })
             .SingleOrDefaultAsync();
+        var currentRoleProfile = currentRole?.PermissionProfile;
+        var currentPermissions = PermissionCatalog.Parse(currentRole?.PermissionsJson);
+        var cookiePermissions = principal.FindAll(PermissionCatalog.ClaimType).Select(x => x.Value)
+            .OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var expectedPermissions = currentPermissions.OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
         var cookieRoleName = principal.FindFirst("LetterVault.RoleName")?.Value;
         var cookieRoleProfile = principal.FindFirst(ClaimTypes.Role)?.Value;
@@ -41,7 +47,8 @@ public sealed class ActiveUserCookieEvents(AppDbContext db) : CookieAuthenticati
         if (currentRoleProfile is null ||
             !string.Equals(cookieRoleName, current.Role, StringComparison.Ordinal) ||
             !string.Equals(cookieRoleProfile, currentRoleProfile, StringComparison.Ordinal) ||
-            cookieIsSuperAdmin != current.IsSuperAdmin)
+            cookieIsSuperAdmin != current.IsSuperAdmin ||
+            !cookiePermissions.SequenceEqual(expectedPermissions, StringComparer.Ordinal))
             await RejectAsync(context);
     }
 
