@@ -7,8 +7,8 @@ using LetterVault.Services;
 
 namespace LetterVault.Services;
 
-// Prevent stale authentication cookies from retaining access after an account is disabled
-// or its role is changed by an Administrator.
+// Prevent stale authentication cookies from retaining access after an account, role,
+// permission set or Superadmin privilege changes.
 public sealed class ActiveUserCookieEvents(AppDbContext db) : CookieAuthenticationEvents
 {
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
