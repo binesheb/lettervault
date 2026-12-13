@@ -18,8 +18,13 @@ public static class DbSeeder
 
         var profiles = new[] { ("Administrator", "Administrator"), ("User", "User"), ("ReadOnly", "ReadOnly") };
         foreach (var (name, profile) in profiles)
-            if (!await db.Roles.AnyAsync(x => x.Name == name))
-                db.Roles.Add(new AppRole { Name = name, PermissionProfile = profile });
+        {
+            var existingRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == name);
+            if (existingRole is null)
+                db.Roles.Add(new AppRole { Name = name, PermissionProfile = profile, PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults(profile)) });
+            else if (string.IsNullOrWhiteSpace(existingRole.PermissionsJson) || existingRole.PermissionsJson == "[]")
+                existingRole.PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults(profile));
+        }
 
         var departments = new[] { "Administration", "Accounts", "Human Resources", "Operations", "Marketing" };
         foreach (var name in departments)
