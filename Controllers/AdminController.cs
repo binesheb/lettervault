@@ -264,7 +264,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (!id.HasValue) db.Showrooms.Add(item);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Showroom updated" : "Showroom created", item.Id.ToString(),
-            $"{name} ({shortCode}); display={item.DisplayName}; address={item.Address}; state={item.State}; GSTIN={item.GSTIN}; phone={item.Phone}");
+            $"{name} ({shortCode}); address={item.Address}; state={item.State}; GSTIN={item.GSTIN}; phone={item.Phone}");
         TempData["Success"] = $"Showroom saved with shortcode {shortCode}.";
         return RedirectToAction(nameof(Organization));
     }
