@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using LetterVault.Services;
 
 namespace LetterVault.Controllers;
 
@@ -38,24 +39,26 @@ public class AccountController(AppDbContext db) : Controller
             return View();
         }
 
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimTypes.Role, await db.Roles.Where(x => x.Name == user.Role && x.IsActive)
-                .Select(x => x.PermissionProfile).FirstOrDefaultAsync() ?? "ReadOnly"),
-            new Claim("LetterVault.RoleName", user.Role)
-        }.ToList();
-        if (user.IsSuperAdmin)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, "Superadmin"));
-            claims.Add(new Claim("LetterVault.IsSuperAdmin", "true"));
-        }
-        if (!await db.Roles.AnyAsync(x => x.Name == user.Role && x.IsActive))
+        var roleRecord = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Name == user.Role && x.IsActive);
+        if (roleRecord is null)
         {
             ModelState.AddModelError("", "Your assigned role is inactive. Contact an administrator.");
             ViewBag.ReturnUrl = returnUrl;
             return View();
+        }
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Name, user.Username),
+            new(ClaimTypes.Role, roleRecord.PermissionProfile),
+            new("LetterVault.RoleName", user.Role)
+        };
+        foreach (var permission in PermissionCatalog.Parse(roleRecord.PermissionsJson))
+            claims.Add(new Claim(PermissionCatalog.ClaimType, permission));
+        if (user.IsSuperAdmin)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, "Superadmin"));
+            claims.Add(new Claim("LetterVault.IsSuperAdmin", "true"));
         }
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
