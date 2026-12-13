@@ -95,7 +95,8 @@ using (var scope = app.Services.CreateScope())
                         CONSTRAINT DF_Users_IsSuperAdmin DEFAULT 0;
                 """);
             await db.Database.ExecuteSqlRawAsync("""
-                IF COL_LENGTH('dbo.Roles', 'PermissionsJson') IS NULL
+                IF OBJECT_ID(N'dbo.Roles', N'U') IS NOT NULL
+                   AND COL_LENGTH('dbo.Roles', 'PermissionsJson') IS NULL
                     ALTER TABLE dbo.Roles ADD PermissionsJson nvarchar(max) NOT NULL
                         CONSTRAINT DF_Roles_PermissionsJson DEFAULT '[]';
                 """);
@@ -207,6 +208,14 @@ using (var scope = app.Services.CreateScope())
                 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE parent_object_id = OBJECT_ID(N'dbo.Users') AND referenced_object_id = OBJECT_ID(N'dbo.Showrooms'))
                     ALTER TABLE dbo.Users ADD CONSTRAINT FK_Users_Showrooms_ShowroomId
                         FOREIGN KEY (ShowroomId) REFERENCES dbo.Showrooms(Id) ON DELETE SET NULL;
+                """);
+
+            // Roles may have been created by the organization upgrade above; ensure
+            // the explicit permission payload exists before DbSeeder reads role records.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.Roles', 'PermissionsJson') IS NULL
+                    ALTER TABLE dbo.Roles ADD PermissionsJson nvarchar(max) NOT NULL
+                        CONSTRAINT DF_Roles_PermissionsJson DEFAULT '[]';
                 """);
 
             // Additive many-to-many user assignments. Migrate existing single assignments once.
