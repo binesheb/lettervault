@@ -14,17 +14,33 @@ namespace LetterVault.Services;
 public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironment environment)
 {
     private sealed record TextPart(string Value, bool Bold = false, bool Italic = false, bool Underline = false);
+    private static readonly object FontRegistrationLock = new();
+    private static bool fontsRegistered;
 
     public async Task<byte[]> GenerateAsync(Letter letter, string? printedByDisplayName = null)
     {
+        RegisterBrandFonts();
         var head = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
-        var company = string.IsNullOrWhiteSpace(head?.Name) ? (config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name;
+        var company = string.IsNullOrWhiteSpace(head?.Name)
+            ? (config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Private Limited")
+            : head.Name;
         var showroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
-        var showroomTitle = showroom?.Name ?? letter.Showroom;
+        var showroomName = showroom?.Name ?? letter.Showroom;
         var creator = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == letter.CreatedById);
-        var preparedBy = string.IsNullOrWhiteSpace(creator?.DisplayName) ? (creator?.Username ?? "Unknown") : creator.DisplayName.Trim();
+        var preparedBy = string.IsNullOrWhiteSpace(creator?.DisplayName)
+            ? (creator?.Username ?? "Unknown") : creator.DisplayName.Trim();
         var printedBy = string.IsNullOrWhiteSpace(printedByDisplayName) ? null : printedByDisplayName.Trim();
-        var showroomDetails = showroom is null ? "" : string.Join(" | ", new[] { showroom.Address, showroom.State, string.IsNullOrWhiteSpace(showroom.GSTIN) ? null : "GSTIN: " + showroom.GSTIN, string.IsNullOrWhiteSpace(showroom.Phone) ? null : "Phone: " + showroom.Phone }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        var headerLines = new[]
+        {
+            company,
+            showroomName,
+            showroom?.Address,
+            showroom?.State,
+            showroom?.Phone is { Length: > 0 } phone ? "Ph No: " + phone : null,
+            showroom?.Email is { Length: > 0 } email ? "E-mail: " + email : null
+        }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+
         var sanitizer = new HtmlSanitizer();
         sanitizer.AllowedSchemes.Add("data");
         var safeBody = sanitizer.Sanitize(letter.ContentHtml ?? "");
@@ -32,92 +48,125 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         bodyDocument.LoadHtml("<div>" + safeBody + "</div>");
         var bodyRoot = bodyDocument.DocumentNode.SelectSingleNode("//div") ?? bodyDocument.DocumentNode;
 
-        string Plain(string html)
-        {
-            var safe = sanitizer.Sanitize(html ?? "");
-            safe = Regex.Replace(safe, @"</(br|p|div|li|h[1-6]|tr|blockquote|ul|ol)>", Environment.NewLine,
-                RegexOptions.IgnoreCase);
-            safe = Regex.Replace(safe, "<[^>]+>", " ");
-            return Regex.Replace(WebUtility.HtmlDecode(safe).Replace("\u00a0", " "), @"[ \t]+", " ")
-                .Replace(" \r\n", "\r\n").Trim();
-        }
-
-        var header = Plain(string.IsNullOrWhiteSpace(head?.HeaderHtml) ? company : head.HeaderHtml);
-        var footer = Plain(head?.FooterHtml ?? "");
-        var brandingDirectory = config["LETTERVAULT_BRANDING_PATH"]
-            ?? Path.Combine(environment.ContentRootPath, "App_Data", "branding");
-        var logoPath = Path.Combine(brandingDirectory, "company-logo");
-        var logo = File.Exists(logoPath) ? await File.ReadAllBytesAsync(logoPath) : null;
+        var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+        var headerPath = Path.Combine(webRoot, "images", "letterhead", "jayalakshmi-header-strip.png");
+        var watermarkPath = Path.Combine(webRoot, "images", "letterhead", "jayalakshmi-mnemonic-watermark.png");
+        var headerStrip = File.Exists(headerPath) ? await File.ReadAllBytesAsync(headerPath) : null;
+        var watermark = File.Exists(watermarkPath) ? await File.ReadAllBytesAsync(watermarkPath) : null;
+        var footerLocations = string.IsNullOrWhiteSpace(head?.FooterLocations)
+            ? "KOCHI | TRIVANDRUM | THRISSUR | CALICUT | MANGALORE" : head.FooterLocations.Trim();
+        var companyGstin = string.IsNullOrWhiteSpace(head?.CompanyGSTIN) ? "32AABCJ9829N1Z3" : head.CompanyGSTIN.Trim();
+        var companyCin = string.IsNullOrWhiteSpace(head?.CompanyCIN) ? "U52321KL1994PTC007763" : head.CompanyCIN.Trim();
 
         return Document.Create(root => root.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.MarginHorizontal(2, Unit.Centimetre);
-            page.MarginVertical(1.8f, Unit.Centimetre);
-            page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Arial"));
+            page.MarginHorizontal(10, Unit.Millimetre);
+            page.MarginTop(10, Unit.Millimetre);
+            page.MarginBottom(27, Unit.Millimetre);
+            page.DefaultTextStyle(x => x.FontFamily("Satoshi").FontSize(10).FontColor(Colors.Grey.Darken3));
+
+            if (watermark is { Length: > 0 })
+                page.Background().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
+                    .Width(118, Unit.Millimetre).Image(watermark).FitArea();
 
             page.Header().Column(headerColumn =>
             {
-                headerColumn.Item().MinHeight(58).Row(row =>
+                if (headerStrip is { Length: > 0 })
                 {
-                    if (logo is { Length: > 0 })
+                    headerColumn.Item().Height(34, Unit.Millimetre).Layers(layers =>
                     {
-                        row.ConstantItem(105).AlignMiddle().PaddingRight(12).Image(logo).FitArea();
-                        row.RelativeItem().AlignMiddle().Column(text =>
-                        {
-                            text.Item().Text(company).FontSize(15).Bold();
-                            if (!string.IsNullOrWhiteSpace(showroomTitle)) text.Item().PaddingTop(2).Text(showroomTitle).FontSize(10).Bold();
-                            if (!string.IsNullOrWhiteSpace(showroomDetails)) text.Item().Text(showroomDetails).FontSize(8);
-                            if (!string.IsNullOrWhiteSpace(header) && !header.Equals(company, StringComparison.OrdinalIgnoreCase))
-                                text.Item().PaddingTop(3).Text(header).FontSize(9);
-                        });
-                    }
-                    else
+                        layers.PrimaryLayer().Image(headerStrip).FitArea();
+                        layers.Layer().AlignRight().PaddingRight(9, Unit.Millimetre)
+                            .AlignMiddle().Width(67, Unit.Millimetre).Column(details =>
+                            {
+                                details.Spacing(0);
+                                foreach (var (line, index) in headerLines.Select((value, index) => (value, index)))
+                                {
+                                    var item = details.Item().Text(line!).FontFamily("Satoshi").FontSize(index == 0 ? 8.4f : 7.3f)
+                                        .FontColor(Colors.White);
+                                    if (index == 0) item.Bold();
+                                    if (index == 1) item.SemiBold();
+                                }
+                            });
+                    });
+                    headerColumn.Item().PaddingHorizontal(15, Unit.Millimetre)
+                        .PaddingTop(2, Unit.Millimetre).LineHorizontal(0.6f).LineColor(Colors.Orange.Lighten2);
+                }
+                else
+                {
+                    headerColumn.Item().PaddingBottom(4).Column(details =>
                     {
-                        row.RelativeItem().AlignMiddle().Column(text =>
-                        {
-                            text.Item().Text(company).FontSize(15).Bold();
-                            if (!string.IsNullOrWhiteSpace(showroomTitle)) text.Item().PaddingTop(2).Text(showroomTitle).FontSize(10).Bold();
-                            if (!string.IsNullOrWhiteSpace(showroomDetails)) text.Item().Text(showroomDetails).FontSize(8);
-                            if (!string.IsNullOrWhiteSpace(header) && !header.Equals(company, StringComparison.OrdinalIgnoreCase))
-                                text.Item().PaddingTop(3).Text(header).FontSize(9);
-                        });
-                    }
-                });
-                headerColumn.Item().PaddingTop(7).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                        foreach (var line in headerLines)
+                            details.Item().Text(line!).FontFamily("Satoshi").FontSize(9).Bold();
+                    });
+                    headerColumn.Item().LineHorizontal(0.8f).LineColor(Colors.Orange.Lighten2);
+                }
             });
 
-            page.Content().PaddingVertical(16).Column(column =>
+            page.Content().PaddingTop(7, Unit.Millimetre).Column(column =>
             {
                 column.Spacing(8);
                 column.Item().Row(row =>
                 {
-                    row.RelativeItem().Text($"Ref: {letter.ReferenceNo}").Bold();
-                    row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy"));
+                    row.RelativeItem().Text($"Ref: {letter.ReferenceNo}").FontFamily("Clash Grotesk").SemiBold();
+                    row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy")).FontFamily("Satoshi");
                 });
-                column.Item().PaddingTop(8).Text(letter.Subject).FontSize(12).Bold();
-                RenderChildren(column, bodyRoot.ChildNodes, environment.WebRootPath);
+                column.Item().PaddingTop(8).Text(letter.Subject).FontFamily("Clash Grotesk").SemiBold().FontSize(12);
+                RenderChildren(column, bodyRoot.ChildNodes, webRoot);
+
+                column.Item().PaddingTop(16).Row(row =>
+                {
+                    row.RelativeItem().Text($"Prepared by : {preparedBy}").FontFamily("Satoshi").Bold().FontSize(9);
+                    if (!string.IsNullOrWhiteSpace(printedBy))
+                        row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontFamily("Satoshi").Bold().FontSize(9);
+                });
             });
 
-            page.Footer().Column(column =>
+            page.Footer().Column(footer =>
             {
-                column.Item().PaddingTop(14).Row(row =>
+                footer.Item().AlignCenter().Text(footerLocations)
+                    .FontFamily("Clash Grotesk").SemiBold().FontSize(9).FontColor(Colors.Grey.Darken4);
+                footer.Item().PaddingTop(2, Unit.Millimetre).LineHorizontal(0.6f).LineColor(Colors.Orange.Lighten2);
+                footer.Item().PaddingTop(3, Unit.Millimetre).Row(row =>
                 {
-                    row.RelativeItem().Text($"Prepared by : {preparedBy}").FontSize(9).Bold();
-                    if (!string.IsNullOrWhiteSpace(printedBy))
-                        row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontSize(9).Bold();
+                    row.RelativeItem().AlignCenter().Text($"GST No. {companyGstin}")
+                        .FontFamily("Satoshi").FontSize(8.5f).FontColor(Colors.Grey.Darken4);
+                    row.RelativeItem().AlignCenter().Text($"CIN : {companyCin}")
+                        .FontFamily("Satoshi").FontSize(8.5f).FontColor(Colors.Grey.Darken4);
                 });
-                if (!string.IsNullOrWhiteSpace(footer))
-                    column.Item().AlignCenter().Text(footer).FontSize(8);
-                column.Item().PaddingTop(5).AlignCenter().Text(text =>
+                footer.Item().PaddingTop(2, Unit.Millimetre).AlignCenter().Text(text =>
                 {
-                    text.Span("Page ");
-                    text.CurrentPageNumber();
-                    text.Span(" of ");
-                    text.TotalPages();
+                    text.Span("Page ").FontFamily("Satoshi").FontSize(7);
+                    text.CurrentPageNumber().FontFamily("Satoshi").FontSize(7);
+                    text.Span(" of ").FontFamily("Satoshi").FontSize(7);
+                    text.TotalPages().FontFamily("Satoshi").FontSize(7);
                 });
             });
         })).GeneratePdf();
+    }
+
+    private void RegisterBrandFonts()
+    {
+        if (fontsRegistered) return;
+        lock (FontRegistrationLock)
+        {
+            if (fontsRegistered) return;
+            var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+            var regular = Path.Combine(webRoot, "fonts", "Satoshi-Regular.otf");
+            var clash = Path.Combine(webRoot, "fonts", "ClashGrotesk-Semibold.ttf");
+            if (File.Exists(regular))
+            {
+                using var stream = File.OpenRead(regular);
+                FontManager.RegisterFont(stream);
+            }
+            if (File.Exists(clash))
+            {
+                using var stream = File.OpenRead(clash);
+                FontManager.RegisterFont(stream);
+            }
+            fontsRegistered = true;
+        }
     }
 
     private static void RenderChildren(ColumnDescriptor column, HtmlNodeCollection nodes, string webRoot)
@@ -134,8 +183,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             if (node.Name.Equals("img", StringComparison.OrdinalIgnoreCase))
             {
                 var bytes = ResolveImage(node.GetAttributeValue("src", ""), webRoot);
-                if (bytes is { Length: > 0 })
-                    column.Item().MaxHeight(420).Image(bytes).FitArea();
+                if (bytes is { Length: > 0 }) column.Item().MaxHeight(420).Image(bytes).FitArea();
                 continue;
             }
             if (node.Name is "ul" or "ol")
@@ -179,8 +227,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 if (!string.IsNullOrWhiteSpace(value)) column.Item().Text(value);
                 continue;
             }
-            if (node.HasChildNodes)
-                RenderChildren(column, node.ChildNodes, webRoot);
+            if (node.HasChildNodes) RenderChildren(column, node.ChildNodes, webRoot);
         }
     }
 
@@ -219,24 +266,14 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var headerRows = parsedRows.TakeWhile((row, index) => index == 0 &&
             (row.Any(cell => cell.Name.Equals("th", StringComparison.OrdinalIgnoreCase)) ||
              row.All(cell => cell.Name.Equals("td", StringComparison.OrdinalIgnoreCase)))).ToList();
-        // Word tables commonly use the first row as column labels even when Word exported td elements.
         if (headerRows.Count == 0 && parsedRows.Count > 1) headerRows.Add(parsedRows[0]);
         var bodyRows = parsedRows.Skip(headerRows.Count).ToList();
-
         column.Item().Table(table =>
         {
-            table.ColumnsDefinition(columns =>
-            {
-                for (var i = 0; i < count; i++) columns.RelativeColumn();
-            });
+            table.ColumnsDefinition(columns => { for (var i = 0; i < count; i++) columns.RelativeColumn(); });
             if (headerRows.Count > 0)
-                table.Header(header =>
-                {
-                    foreach (var row in headerRows)
-                        RenderTableHeaderRow(header, row, count);
-                });
-            foreach (var row in bodyRows)
-                RenderTableRow(table, row, false, count);
+                table.Header(header => { foreach (var row in headerRows) RenderTableHeaderRow(header, row, count); });
+            foreach (var row in bodyRows) RenderTableRow(table, row, false, count);
         });
     }
 
@@ -253,9 +290,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             header.Cell().ColumnSpan((uint)span).Element(container =>
                 container.Border(0.5f).BorderColor(Colors.Grey.Darken1)
                     .Background(Colors.Grey.Lighten3).Padding(4)).Text(t =>
-            {
-                AddParts(t, GetTextParts(cell).Select(p => p with { Bold = true }));
-            });
+                    AddParts(t, GetTextParts(cell).Select(p => p with { Bold = true })));
         }
         for (var i = occupied; i < columnCount; i++)
             header.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Background(Colors.Grey.Lighten3).Padding(4).Text("");
@@ -280,8 +315,6 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 AddParts(t, parts);
             });
         }
-        // The table descriptor validates row cell counts from the declared column grid.
-        // Missing cells are represented explicitly so irregular Word rows remain aligned.
         for (var i = occupied; i < columnCount; i++)
             table.Cell().Border(0.5f).BorderColor(Colors.Grey.Darken1).Padding(4).Text("");
     }
