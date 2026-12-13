@@ -376,18 +376,14 @@ jobs:
           CIARCHIVER_ID="$(python3 - "$USERS_HTML" ciarchiver <<'PY'
           import re, sys
           html = open(sys.argv[1], encoding="utf-8").read()
-          start = html.find(sys.argv[2])
-          form = html.find('action="/Admin/ToggleSuperAdmin"', start)
-          match = re.search(r'name="id"[^>]*value="(\d+)"', html[form:form + 2000]) if form >= 0 else None
+          match = re.search(r'data-username="' + re.escape(sys.argv[2]) + r'" data-user-id="(\d+)"', html)
           print(match.group(1) if match else "")
           PY
           )"
           CIADMIN_ID="$(python3 - "$USERS_HTML" ciadmin <<'PY'
           import re, sys
           html = open(sys.argv[1], encoding="utf-8").read()
-          start = html.find(sys.argv[2])
-          form = html.find('action="/Admin/ToggleSuperAdmin"', start)
-          match = re.search(r'name="id"[^>]*value="(\d+)"', html[form:form + 2000]) if form >= 0 else None
+          match = re.search(r'data-username="' + re.escape(sys.argv[2]) + r'" data-user-id="(\d+)"', html)
           print(match.group(1) if match else "")
           PY
           )"
