@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AppRole> Roles => Set<AppRole>();
     public DbSet<UserDepartment> UserDepartments => Set<UserDepartment>();
     public DbSet<UserShowroom> UserShowrooms => Set<UserShowroom>();
+    public DbSet<SetupState> SetupStates => Set<SetupState>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
