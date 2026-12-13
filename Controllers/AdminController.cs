@@ -89,6 +89,32 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Policy = "superadmin")]
+    public async Task<IActionResult> ToggleSuperAdmin(int id)
+    {
+        var user = await db.Users.FindAsync(id);
+        if (user is null) return NotFound();
+        if (!user.IsSuperAdmin && !user.IsActive)
+        {
+            TempData["Error"] = "Enable the account before promoting it to Superadmin.";
+            return RedirectToAction(nameof(Users));
+        }
+        if (user.IsSuperAdmin && user.IsActive &&
+            await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
+        {
+            TempData["Error"] = "The last active Superadmin cannot be demoted.";
+            return RedirectToAction(nameof(Users));
+        }
+        user.IsSuperAdmin = !user.IsSuperAdmin;
+        await db.SaveChangesAsync();
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsSuperAdmin ? "Superadmin granted" : "Superadmin revoked", user.Id.ToString(), user.Username);
+        TempData["Success"] = user.IsSuperAdmin
+            ? $"Superadmin access granted to {user.Username}. Their next request will refresh their session."
+            : $"Superadmin access revoked from {user.Username}. Their next request will require a fresh sign-in.";
+        return RedirectToAction(nameof(Users));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Policy = "users.manage")]
     public async Task<IActionResult> ResetPassword(int id, string? newPassword)
     {
