@@ -1,0 +1,47 @@
+# First-run setup and Superadmin acceptance test plan
+
+Run only against a disposable database or isolated staging copy. Do not reset production data.
+
+## Fresh installation
+
+1. Start LetterVault with an empty SQL database and no seeded administrator environment variables.
+2. Open / and confirm the browser is routed to /Setup.
+3. Confirm the setup form requests company name, Superadmin username, password and confirmation.
+4. Submit a weak password and confirm validation rejects it without creating a user or completing setup.
+5. Submit valid values and confirm the browser redirects to /Account/Login.
+6. Refresh /Setup and confirm it redirects to Login; no setup reset route is exposed.
+7. Sign in with the Superadmin credentials.
+8. Confirm the Superadmin can open Dashboard, Correspondence, Users, Organization, Letterhead and Audit.
+9. Confirm Superadmin can view letters outside ordinary department/showroom scope.
+10. Confirm the last active Superadmin cannot be disabled.
+
+## Concurrency and restart
+
+1. Submit two valid first-run requests concurrently against an empty database.
+2. Confirm exactly one Superadmin is created and only one setup completion state exists.
+3. Restart the application and confirm Setup remains closed and Login remains available.
+
+## Custom role permissions
+
+1. As Superadmin, create a custom role with letters.view and letters.pdf only.
+2. Assign it to a user with active department and showroom scope.
+3. Confirm the user can list and open only letters within the allowed scope and download PDFs.
+4. Confirm Create, Edit, Archive, Restore, User administration, Organization and Letterhead endpoints return access denied.
+5. Attempt each restricted endpoint by direct URL and POST, not only by hiding UI controls.
+6. Add letters.create without letters.view and confirm role validation rejects the permission set.
+7. Change the role permissions while the user is signed in; confirm the stale session is rejected and the user must sign in again.
+8. Confirm department AND showroom scope are both required for shared access.
+
+## Existing installation upgrade
+
+1. Restore a copy of an existing LetterVault SQL database and all three persistent volumes into staging.
+2. Record users, role assignments, letters, reference counters, PDF file count and branding logo.
+3. Start the new version and confirm the additive schema upgrade completes.
+4. Confirm existing users can still sign in; the first active Administrator is promoted to Superadmin.
+5. Confirm existing letters, reference numbers, PDFs, logo and counters remain unchanged.
+6. Confirm setup is marked complete and /Setup cannot be re-entered.
+7. Compare record counts and selected sample records before and after upgrade.
+
+## Production gate
+
+Do not deploy until all fresh-install, concurrency, restart, custom-permission and existing-install upgrade cases pass in staging.
