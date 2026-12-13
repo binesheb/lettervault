@@ -84,10 +84,16 @@
         const title = document.getElementById('previewShowroomTitle');
         const details = document.getElementById('previewShowroomDetails');
         if (!title || !details) return;
-        title.textContent = option?.dataset.display || '';
-        details.textContent = [option?.dataset.address, option?.dataset.state,
+        const display = option?.dataset.display || '';
+        const detailText = [option?.dataset.address, option?.dataset.state,
             option?.dataset.gstin ? 'GSTIN: ' + option.dataset.gstin : '',
             option?.dataset.phone ? 'Phone: ' + option.dataset.phone : ''].filter(Boolean).join(' | ');
+        title.textContent = display;
+        details.textContent = detailText;
+        const templateTitle = pageTemplate.querySelector('#previewShowroomTitle');
+        const templateDetails = pageTemplate.querySelector('#previewShowroomDetails');
+        if (templateTitle) templateTitle.textContent = display;
+        if (templateDetails) templateDetails.textContent = detailText;
     };
     showroomSelect?.addEventListener('change', updateShowroomPreview);
     updateShowroomPreview();
