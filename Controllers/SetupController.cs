@@ -1,15 +1,12 @@
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Encodings.Web;
 using LetterVault.Data;
 using LetterVault.Models;
 using LetterVault.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,13 +27,6 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
     public async Task<IActionResult> Index(string? setupToken, string? companyName, string? username, string? password, string? confirmPassword)
     {
         if (await IsCompleteAsync()) return RedirectToAction("Login", "Account");
-        var expectedSetupToken = config["LETTERVAULT_SETUP_TOKEN"];
-        var suppliedTokenBytes = Encoding.UTF8.GetBytes(setupToken ?? "");
-        var expectedTokenBytes = Encoding.UTF8.GetBytes(expectedSetupToken ?? "");
-        if (expectedTokenBytes.Length == 0 ||
-            !CryptographicOperations.FixedTimeEquals(suppliedTokenBytes, expectedTokenBytes))
-            ModelState.AddModelError(nameof(setupToken), "Enter the one-time setup token printed by the installer.");
-
         var expectedSetupToken = config["LETTERVAULT_SETUP_TOKEN"];
         var suppliedTokenBytes = Encoding.UTF8.GetBytes(setupToken ?? "");
         var expectedTokenBytes = Encoding.UTF8.GetBytes(expectedSetupToken ?? "");
