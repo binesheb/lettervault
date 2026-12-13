@@ -23,7 +23,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
         return View(new SetupViewModel());
     }
 
-    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("setup")]
     public async Task<IActionResult> Index(string? setupToken, string? companyName, string? username, string? password, string? confirmPassword)
     {
         if (await IsCompleteAsync()) return RedirectToAction("Login", "Account");
