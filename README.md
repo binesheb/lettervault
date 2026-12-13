@@ -94,3 +94,7 @@ The installer provides convenient deployment, not automatic production certifica
 ## Licence
 
 Proprietary — Jayalakshmi Silks Pvt Ltd. All rights reserved.
+
+### Staff display names and PDF sign-off
+
+Each user account has a required **Display name**, separate from the login username. It is used in generated PDFs: **Prepared by** identifies the letter creator, and **Printed by** identifies the signed-in user who downloads the PDF. Existing accounts are backfilled with their current username so upgrades remain non-disruptive. Showrooms use their official showroom name; there is no separate showroom display-name field. An **Approved by** line is not shown because the application does not currently have an approval workflow or recorded approver.
