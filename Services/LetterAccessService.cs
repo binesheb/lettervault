@@ -7,7 +7,7 @@ public sealed class LetterAccessService(AppDbContext db)
 {
     public async Task<IQueryable<Letter>> ApplyAsync(IQueryable<Letter> query, ClaimsPrincipal principal)
     {
-        if (principal.IsInRole("Administrator")) return query;
+        if (principal.IsInRole("Superadmin")) return query;
         if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return query.Where(_ => false);
         var departments = await db.UserDepartments.AsNoTracking()
