@@ -27,31 +27,31 @@
                         @Html.AntiForgeryToken()
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
                         <div class="mb-3">
-                            <label class="form-label" for="setupToken">One-time setup token</label>
+                            <label asp-for="SetupToken" class="form-label">One-time setup token</label>
                             <input class="form-control" asp-for="SetupToken" type="password" autocomplete="off" required />
                             <span asp-validation-for="SetupToken" class="text-danger small"></span>
                             <div class="form-text">Use the one-time token printed by install.sh. It is not your Superadmin password.</div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label" for="companyName">Company name</label>
+                            <label asp-for="CompanyName" class="form-label">Company name</label>
                             <input class="form-control" asp-for="CompanyName" maxlength="150" required />
                             <span asp-validation-for="CompanyName" class="text-danger small"></span>
                         </div>
                         <hr />
                         <h2 class="h6 fw-semibold">Initial Superadmin</h2>
                         <div class="mb-3">
-                            <label class="form-label" for="username">Username</label>
+                            <label asp-for="Username" class="form-label">Username</label>
                             <input class="form-control" asp-for="Username" autocomplete="username" minlength="3" maxlength="50" required />
                             <span asp-validation-for="Username" class="text-danger small"></span>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label" for="password">Password</label>
+                            <label asp-for="Password" class="form-label">Password</label>
                             <input class="form-control" asp-for="Password" type="password" autocomplete="new-password" minlength="12" required />
                             <span asp-validation-for="Password" class="text-danger small"></span>
                             <div class="form-text">At least 12 characters, including uppercase, lowercase, number and symbol.</div>
                         </div>
                         <div class="mb-4">
-                            <label class="form-label" for="confirmPassword">Confirm password</label>
+                            <label asp-for="ConfirmPassword" class="form-label">Confirm password</label>
                             <input class="form-control" asp-for="ConfirmPassword" type="password" autocomplete="new-password" minlength="12" required />
                             <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
                         </div>
