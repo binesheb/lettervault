@@ -213,6 +213,18 @@ using (var scope = app.Services.CreateScope())
                     CREATE INDEX IX_Letters_LetterDate_Department_Showroom
                     ON dbo.Letters(LetterDate, Department, Showroom);
                 """);
+            // Add optional shortcodes to existing organization records without rewriting old letters.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.Departments', 'ShortCode') IS NULL
+                    ALTER TABLE dbo.Departments ADD ShortCode nvarchar(12) NULL;
+                IF COL_LENGTH('dbo.Showrooms', 'ShortCode') IS NULL
+                    ALTER TABLE dbo.Showrooms ADD ShortCode nvarchar(12) NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Departments') AND name = N'IX_Departments_ShortCode')
+                    CREATE UNIQUE INDEX IX_Departments_ShortCode ON dbo.Departments(ShortCode) WHERE ShortCode IS NOT NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Showrooms') AND name = N'IX_Showrooms_ShortCode')
+                    CREATE UNIQUE INDEX IX_Showrooms_ShortCode ON dbo.Showrooms(ShortCode) WHERE ShortCode IS NOT NULL;
+                """);
+
             // Additive, non-destructive table for showroom + department + financial-year sequences.
             // Existing yearly Counters and issued Letter.ReferenceNo values remain untouched.
             await db.Database.ExecuteSqlRawAsync("""
