@@ -24,17 +24,39 @@
 </div>
 <form asp-action="Letterhead" method="post" class="card card-body mb-4">@Html.AntiForgeryToken()<input type="hidden" asp-for="Id"/><input type="hidden" asp-for="Name"/>
     <h2 class="h5">Correspondence letterhead</h2>
-    <p class="text-secondary mb-3">Reference numbering is fixed by company policy and cannot be changed here.</p>
+    <p class="text-secondary mb-3">The company default is <strong>JSPL/SHOWROOM/DEPARTMENT/YYYY-YY/000001</strong>. Only Superadmin can change reference numbering; other administrators can edit the letterhead header and footer only.</p>
     <div class="alert alert-light border mb-3">
-        <div><strong>Reference format</strong></div>
-        <code>JSPL/SHOWROOM/DEPARTMENT/YYYY-YY/000001</code>
+        <div><strong>Current reference format</strong></div>
+        <code>@Model.ReferenceFormat.Replace("{PREFIX}", Model.ReferencePrefix).Replace("{SHOWROOM}", "SHOWROOM").Replace("{DEPARTMENT}", "DEPARTMENT").Replace("{YEAR}", "YYYY-YY").Replace("{SEQ}", new string('0', Model.ReferenceSequencePadding))</code>
         <ul class="small mb-0 mt-2">
             <li>One independent sequence per showroom and department.</li>
             <li>Financial year: 1 April to 31 March, determined by the letter date.</li>
-            <li>Six-digit sequence resets to 000001 for each combination every financial year.</li>
+            <li>Sequence is independent for each showroom/department and financial year.</li>
             <li>Showroom and department names are converted to uppercase codes with spaces and punctuation removed.</li>
         </ul>
     </div>
+    @if (User.IsInRole("Superadmin"))
+    {
+        <fieldset class="border rounded p-3 mb-3">
+            <legend class="float-none w-auto px-2 fs-6 fw-semibold">Superadmin — reference numbering</legend>
+            <p class="small text-secondary">Use all five placeholders exactly as shown. Existing issued reference numbers are never changed.</p>
+            <div class="mb-2">
+                <label asp-for="ReferenceFormat" class="form-label">Reference format</label>
+                <input asp-for="ReferenceFormat" class="form-control" maxlength="100" required />
+                <div class="form-text">Required placeholders: {PREFIX}, {SHOWROOM}, {DEPARTMENT}, {YEAR}, {SEQ}</div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="ReferencePrefix" class="form-label">Company prefix</label>
+                    <input asp-for="ReferencePrefix" class="form-control" maxlength="20" required />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ReferenceSequencePadding" class="form-label">Sequence digits</label>
+                    <input asp-for="ReferenceSequencePadding" type="number" min="1" max="12" class="form-control" required />
+                </div>
+            </div>
+        </fieldset>
+    }
     <div class="mb-3"><label asp-for="HeaderHtml" class="form-label">Letterhead header (HTML)</label><textarea asp-for="HeaderHtml" class="form-control" rows="5"></textarea></div>
     <div class="mb-3"><label asp-for="FooterHtml" class="form-label">Letterhead footer (HTML)</label><textarea asp-for="FooterHtml" class="form-control" rows="3"></textarea></div>
     <button class="btn btn-primary align-self-start">Save letterhead settings</button>
