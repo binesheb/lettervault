@@ -36,7 +36,7 @@
 <section class="card card-body mb-4" aria-labelledby="create-account-heading">
     <div class="mb-3">
         <h2 class="h5 mb-1" id="create-account-heading">Create a staff account</h2>
-        <p class="text-secondary small mb-0">Create a sign-in for a staff member. Give them a role and at least one department and showroom assignment. Share the temporary password securely and ask them to change it after signing in.</p>
+        <p class="text-secondary small mb-0">Create a sign-in for a staff member. Give them a role and at least one department and showroom assignment. Share the temporary password privately. An administrator can set a replacement password later from that account's actions.</p>
     </div>
     <form asp-action="CreateUser" method="post" class="row g-3">
         @Html.AntiForgeryToken()
@@ -55,10 +55,11 @@
             <select id="new-role" name="role" class="form-select" required>
                 <option value="">Choose what this person can do</option>
                 @foreach (var role in roles) {
-                    <option value="@role.Name">@role.Name (@role.PermissionProfile access)</option>
+                    var profileDescription = role.PermissionProfile switch { "User" => "create, edit and download correspondence", "ReadOnly" => "view and download correspondence", "Administrator" => "all standard module permissions", "Custom" => "permissions selected for this role", _ => role.PermissionProfile };
+                    <option value="@role.Name">@role.Name — @profileDescription</option>
                 }
             </select>
-            <div class="form-text">The role sets feature permissions. Assignments below set the data they can access.</div>
+            <div class="form-text">The role sets feature permissions. Assignments below set the data they can access. Administrator access is not the same as Superadmin access.</div>
         </div>
         <div class="col-lg-3 d-flex align-items-end">
             <button type="submit" class="btn btn-primary w-100">Create staff account</button>
@@ -135,7 +136,8 @@
                             <label for="role-@u.Id" class="form-label">Access role</label>
                             <select id="role-@u.Id" name="role" class="form-select" required>
                                 @foreach (var role in roles) {
-                                    <option value="@role.Name" selected="@(u.Role == role.Name)">@role.Name (@role.PermissionProfile)</option>
+                                    var profileDescription = role.PermissionProfile switch { "User" => "create, edit and download correspondence", "ReadOnly" => "view and download correspondence", "Administrator" => "all standard module permissions", "Custom" => "permissions selected for this role", _ => role.PermissionProfile };
+                                    <option value="@role.Name" selected="@(u.Role == role.Name)">@role.Name — @profileDescription</option>
                                 }
                             </select>
                             <div class="form-text">Controls the features available to this account.</div>
