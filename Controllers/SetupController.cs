@@ -20,7 +20,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
     {
         if (await IsCompleteAsync()) return RedirectToAction("Login", "Account");
         if (await db.Users.AnyAsync()) return RedirectToAction("Login", "Account");
-        return View();
+        return View(new SetupViewModel());
     }
 
     [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]
@@ -48,7 +48,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
         if (!string.Equals(password, confirmPassword, StringComparison.Ordinal))
             ModelState.AddModelError(nameof(confirmPassword), "Passwords do not match.");
 
-        if (!ModelState.IsValid) return View();
+        if (!ModelState.IsValid) return View(new SetupViewModel { CompanyName = companyName, Username = username });
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
@@ -129,7 +129,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
             logger.LogError(ex, "LetterVault first-run setup transaction failed.");
             try { await transaction.RollbackAsync(); } catch (Exception rollbackError) { logger.LogError(rollbackError, "First-run setup rollback failed."); }
             ModelState.AddModelError("", "Setup could not be completed. No account was created. Please retry.");
-            return View();
+            return View(new SetupViewModel { CompanyName = companyName, Username = username });
         }
     }
 
