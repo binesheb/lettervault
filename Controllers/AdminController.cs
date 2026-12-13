@@ -167,19 +167,20 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveShowroom(int? id, string? name, string? location, string? shortCode)
+    public async Task<IActionResult> SaveShowroom(int? id, string? name, string? displayName, string? location, string? shortCode, string? address, string? state, string? gstin, string? phone)
     {
-        name = (name ?? "").Trim(); location = (location ?? "").Trim();
+        name = (name ?? "").Trim(); displayName = (displayName ?? "").Trim(); location = (location ?? "").Trim();
+        address = (address ?? "").Trim(); state = (state ?? "").Trim(); gstin = (gstin ?? "").Trim().ToUpperInvariant(); phone = (phone ?? "").Trim();
         shortCode = string.IsNullOrWhiteSpace(shortCode) ? OrganizationShortCode.Suggest(name) : shortCode.Trim().ToUpperInvariant();
-        if (name.Length is < 2 or > 150 || location.Length > 200 || !OrganizationShortCode.IsValid(shortCode))
-        { TempData["Error"] = "Enter a valid showroom name, location and a 2–12 character alphanumeric shortcode."; return RedirectToAction(nameof(Organization)); }
+        if (name.Length is < 2 or > 150 || displayName.Length > 150 || location.Length > 200 || address.Length > 500 || state.Length > 100 || gstin.Length > 15 || phone.Length > 30 || !OrganizationShortCode.IsValid(shortCode))
+        { TempData["Error"] = "Check showroom name, display name, address, state, GSTIN, phone and shortcode lengths."; return RedirectToAction(nameof(Organization)); }
         var item = id.HasValue ? await db.Showrooms.FindAsync(id.Value) : new Showroom { Name = name };
         if (item is null) return NotFound();
         if (await db.Showrooms.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A showroom with that name already exists."; return RedirectToAction(nameof(Organization)); }
         if (await db.Showrooms.AnyAsync(x => x.ShortCode == shortCode && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = $"The showroom shortcode '{shortCode}' is already in use."; return RedirectToAction(nameof(Organization)); }
-        item.Name = name; item.ShortCode = shortCode; item.Location = string.IsNullOrWhiteSpace(location) ? null : location;
+        item.Name = name; item.ShortCode = shortCode; item.DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName; item.Location = string.IsNullOrWhiteSpace(location) ? null : location; item.Address = string.IsNullOrWhiteSpace(address) ? null : address; item.State = string.IsNullOrWhiteSpace(state) ? null : state; item.GSTIN = string.IsNullOrWhiteSpace(gstin) ? null : gstin; item.Phone = string.IsNullOrWhiteSpace(phone) ? null : phone;
         if (!id.HasValue) db.Showrooms.Add(item);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Showroom updated" : "Showroom created", item.Id.ToString(), $"{name} ({shortCode})");
