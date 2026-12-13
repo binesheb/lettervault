@@ -58,7 +58,13 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             ModelState.AddModelError(nameof(input.Department), "Select a department assigned to your account.");
         if (string.IsNullOrWhiteSpace(input.Showroom) || !showrooms.Any(x => x.Name == input.Showroom.Trim()))
             ModelState.AddModelError(nameof(input.Showroom), "Select a showroom assigned to your account.");
-        if (!ModelState.IsValid) { await SetPreviewBrandingAsync(); return View(input); }
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Departments = departments;
+            ViewBag.Showrooms = showrooms;
+            await SetPreviewBrandingAsync();
+            return View(input);
+        }
         var userId = CurrentUserId();
         var letter = new Letter { ReferenceNo = await numbering.NextAsync(input.LetterDate, input.Showroom.Trim(), input.Department.Trim()), LetterDate = input.LetterDate,
             Department = input.Department.Trim(), Showroom = input.Showroom.Trim(), Subject = input.Subject.Trim(),
