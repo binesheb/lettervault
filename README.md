@@ -42,7 +42,7 @@ Users with organization-management permission maintain each showroom's official 
 - Download generated PDF copies.
 - Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.
 - Audit events record creation, updates, PDF downloads and administrative archive actions.
-- Login and initial setup POST attempts are rate-limited to five requests per client IP per minute.
+- Login POST attempts are limited to five per client IP per minute; first-run setup POST attempts are limited to three per client IP per minute.
 
 ## Roles, permissions and Superadmin
 
