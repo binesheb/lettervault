@@ -30,6 +30,10 @@ The installer preserves existing database/admin secrets and persistent Docker vo
 
 Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The logo appears in the application navigation and in generated correspondence PDF headers. It is stored persistently in the `lettervault_branding` Docker volume. The same page contains HTML header/footer settings. Final stationery geometry, print fidelity and rich-text PDF rendering still require approval and validation against the company's official letterhead.
 
+## Showroom master data and letterheads
+
+Administrators maintain each showroom's official name, user-facing display name, shortcode, full postal address, state, GSTIN and individual phone number under **Administration → Organization setup**. The user-facing showroom selector displays the configured display name (falling back to the official name) and is limited to the active showrooms assigned to the signed-in user; Administrators can select all active showrooms. The creation form orders the fields as **Date → Showroom → Department**. The selected showroom's display name, address, state, GSTIN and phone are included in the letterhead preview and generated PDF. Existing showroom rows are upgraded with nullable fields, so current organization data and issued letters are retained.
+
 ## Correspondence workflow
 
 - Create letters with date, department, subject and rich-text content.
