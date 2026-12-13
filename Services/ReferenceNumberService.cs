@@ -29,8 +29,9 @@ public class ReferenceNumberService(AppDbContext db)
         // against concurrent requests for the same scope while allowing other scopes
         // and financial years to advance independently.
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var counter = await db.LetterReferenceCounters.SingleOrDefaultAsync(
-            x => x.ScopeKey == scopeKey && x.FinancialYearStart == financialYearStart, ct);
+        var counter = await db.LetterReferenceCounters
+            .FromSqlInterpolated($"SELECT * FROM dbo.LetterReferenceCounters WITH (UPDLOCK, HOLDLOCK) WHERE ScopeKey = {scopeKey} AND FinancialYearStart = {financialYearStart}")
+            .SingleOrDefaultAsync(ct);
 
         if (counter is null)
         {
@@ -53,10 +54,18 @@ public class ReferenceNumberService(AppDbContext db)
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
-        return $"JSPL/{showroomCode}/{departmentCode}/{financialYear}/{counter.LastNumber:D6}";
+        return FormatReference(showroomCode, departmentCode, financialYearStart, counter.LastNumber);
     }
 
     public static string BuildScopeKey(string showroom, string department) => $"{ToCode(showroom)}|{ToCode(department)}";
+
+    public static string FormatReference(string showroom, string department, int financialYearStart, int sequence)
+    {
+        if (sequence is < 1 or > 999999)
+            throw new ArgumentOutOfRangeException(nameof(sequence), "Reference sequence must be between 1 and 999999.");
+        var financialYear = $"{financialYearStart}-{(financialYearStart + 1) % 100:00}";
+        return $"JSPL/{ToCode(showroom)}/{ToCode(department)}/{financialYear}/{sequence:D6}";
+    }
 
     public static int GetFinancialYearStart(DateTime date) =>
         date.Month >= 4 ? date.Year : date.Year - 1;
