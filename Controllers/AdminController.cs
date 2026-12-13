@@ -71,6 +71,11 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "You cannot disable your own account.";
             return RedirectToAction(nameof(Users));
         }
+        if (user.IsSuperAdmin && !User.IsInRole("Superadmin"))
+        {
+            TempData["Error"] = "Only a Superadmin can change another Superadmin account.";
+            return RedirectToAction(nameof(Users));
+        }
         if (user.IsSuperAdmin && user.IsActive &&
             await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
         {
@@ -89,6 +94,11 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     {
         var user = await db.Users.FindAsync(id);
         if (user is null) return NotFound();
+        if (user.IsSuperAdmin && !User.IsInRole("Superadmin"))
+        {
+            TempData["Error"] = "Only a Superadmin can reset another Superadmin password.";
+            return RedirectToAction(nameof(Users));
+        }
         if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 12)
         {
             TempData["Error"] = "Password must contain at least 12 characters.";
@@ -107,6 +117,11 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var user = await db.Users.Include(x => x.DepartmentAssignments).Include(x => x.ShowroomAssignments)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (user is null) return NotFound();
+        if (user.IsSuperAdmin && !User.IsInRole("Superadmin"))
+        {
+            TempData["Error"] = "Only a Superadmin can change another Superadmin's role or assignments.";
+            return RedirectToAction(nameof(Users));
+        }
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         if (!await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
