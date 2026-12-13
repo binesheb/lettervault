@@ -68,6 +68,12 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "You cannot disable your own account.";
             return RedirectToAction(nameof(Users));
         }
+        if (user.IsSuperAdmin && user.IsActive &&
+            await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
+        {
+            TempData["Error"] = "The last active Superadmin cannot be disabled.";
+            return RedirectToAction(nameof(Users));
+        }
         user.IsActive = !user.IsActive;
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsActive ? "User enabled" : "User disabled", user.Id.ToString(), user.Username);
