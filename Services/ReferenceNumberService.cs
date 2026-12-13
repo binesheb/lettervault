@@ -27,7 +27,6 @@ public class ReferenceNumberService(AppDbContext db)
             throw new InvalidOperationException("The showroom and department codes exceed the supported reference scope length.");
 
         var financialYearStart = GetFinancialYearStart(letterDate);
-        var financialYear = $"{financialYearStart}-{(financialYearStart + 1) % 100:00}";
 
         // Serializable isolation plus the composite primary key protects the sequence
         // against concurrent requests for the same scope while allowing other scopes
