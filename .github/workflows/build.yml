@@ -274,7 +274,7 @@ jobs:
             --data-urlencode "departmentIds=1" \
             --data-urlencode "showroomIds=1" \
             "$BASE/Admin/CreateUser")"
-          grep -q "Only Superadmin can assign administrative permissions you do not hold" <<< "$ESCALATION_RESULT" || { echo "User manager was able to assign an elevated Administrator role."; exit 1; }
+          grep -q "You cannot assign permissions your account does not hold" <<< "$ESCALATION_RESULT" || { echo "User manager was able to assign an elevated Administrator role."; exit 1; }
           ! grep -q "ci-escalated" <<< "$ESCALATION_RESULT" || { echo "Privilege escalation account was unexpectedly created."; exit 1; }
 
           curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Create" -o "$DETAILS_HTML"
