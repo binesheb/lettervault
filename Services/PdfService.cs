@@ -19,6 +19,9 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
     {
         var head = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
         var company = config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
+        var showroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
+        var showroomTitle = showroom is null ? letter.Showroom : (string.IsNullOrWhiteSpace(showroom.DisplayName) ? showroom.Name : showroom.DisplayName);
+        var showroomDetails = showroom is null ? "" : string.Join(" | ", new[] { showroom.Address, showroom.State, string.IsNullOrWhiteSpace(showroom.GSTIN) ? null : "GSTIN: " + showroom.GSTIN, string.IsNullOrWhiteSpace(showroom.Phone) ? null : "Phone: " + showroom.Phone }.Where(x => !string.IsNullOrWhiteSpace(x)));
         var sanitizer = new HtmlSanitizer();
         sanitizer.AllowedSchemes.Add("data");
         var safeBody = sanitizer.Sanitize(letter.ContentHtml ?? "");
@@ -60,6 +63,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         row.RelativeItem().AlignMiddle().Column(text =>
                         {
                             text.Item().Text(company).FontSize(15).Bold();
+                            if (!string.IsNullOrWhiteSpace(showroomTitle)) text.Item().PaddingTop(2).Text(showroomTitle).FontSize(10).Bold();
+                            if (!string.IsNullOrWhiteSpace(showroomDetails)) text.Item().Text(showroomDetails).FontSize(8);
                             if (!string.IsNullOrWhiteSpace(header) && !header.Equals(company, StringComparison.OrdinalIgnoreCase))
                                 text.Item().PaddingTop(3).Text(header).FontSize(9);
                         });
