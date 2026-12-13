@@ -193,7 +193,7 @@ Priority definitions: **P0** = mandatory for safe Release 1; **P1** = required f
 | FR-LET-007 | The system retains correspondence content and associated PDF independently of a user's device. | P0 |
 | FR-LET-008 | Administrators can archive and restore correspondence; these actions are audited. | P1 |
 | FR-LET-009 | Archive status is visible and can be filtered in the correspondence register. | P1 |
-| FR-LET-010 | The system must not silently overwrite or delete an existing official reference or PDF during an edit. | P0 |
+| FR-LET-010 | When an eligible letter is edited, regenerate its current PDF from the saved content and keep the database record and PDF consistent; failed generation or file writes must not leave a misleading stale or partial PDF. Record the edit in the audit trail. Release 1 retains the latest saved version; immutable PDF revision history is not included unless separately approved. | P0 |
 
 ### 6.4 Reference-number policy
 
