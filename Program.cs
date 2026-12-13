@@ -37,7 +37,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.SlidingExpiration = true;
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(LetterVault.Services.PermissionCatalog.Register);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -93,6 +93,11 @@ using (var scope = app.Services.CreateScope())
                 IF COL_LENGTH('dbo.Users', 'IsSuperAdmin') IS NULL
                     ALTER TABLE dbo.Users ADD IsSuperAdmin bit NOT NULL
                         CONSTRAINT DF_Users_IsSuperAdmin DEFAULT 0;
+                """);
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.Roles', 'PermissionsJson') IS NULL
+                    ALTER TABLE dbo.Roles ADD PermissionsJson nvarchar(max) NOT NULL
+                        CONSTRAINT DF_Roles_PermissionsJson DEFAULT '[]';
                 """);
             await db.Database.ExecuteSqlRawAsync("""
                 -- Promote the first existing active Administrator on legacy installs.
