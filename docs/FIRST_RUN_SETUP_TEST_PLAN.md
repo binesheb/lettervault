@@ -13,7 +13,7 @@ Run only against a disposable database or isolated staging copy. Do not reset pr
 7. Sign in with the Superadmin credentials.
 8. Confirm the Superadmin can open Dashboard, Correspondence, Users, Organization, Letterhead and Audit.
 9. Confirm Superadmin can view letters outside ordinary department/showroom scope.
-10. Confirm the last active Superadmin cannot be disabled.
+10. Confirm the last active Superadmin cannot be disabled or demoted.\n11. As Superadmin, grant Superadmin to a second active account and revoke it again; confirm the second account's old session is invalidated.
 
 ## Concurrency and restart
 
