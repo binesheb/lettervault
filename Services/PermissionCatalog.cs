@@ -70,7 +70,6 @@ public static class PermissionCatalog
             var key = permission;
             options.AddPolicy(key, policy => policy.RequireAssertion(context =>
                 context.User.IsInRole("Superadmin") ||
-                context.User.IsInRole("Administrator") ||
                 context.User.HasClaim(ClaimType, key)));
         }
         options.AddPolicy(SuperadminPolicy, policy =>
