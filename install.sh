@@ -47,15 +47,18 @@ fi
 if [[ ! -f .env ]]; then
   info "Creating private environment configuration..."
   DB_PASS="Lv$(openssl rand -hex 24)aA1!"
+  SETUP_TOKEN="$(openssl rand -hex 24)"
   cat > .env <<EOF
 SA_PASSWORD=$DB_PASS
 LETTERVAULT_COMPANY_NAME=Jayalakshmi Silks Pvt Ltd
+LETTERVAULT_SETUP_TOKEN=$SETUP_TOKEN
 LETTERVAULT_PORT=$PORT
 EOF
   chmod 600 .env
   NEW_CREDENTIALS=1
+  NEW_SETUP_TOKEN=1
 else
-  info "Existing .env found. Preserving database and administrator credentials."
+  info "Existing .env found. Preserving database settings and persistent data."
   if grep -q '^LETTERVAULT_PORT=' .env; then
     sed -i "s/^LETTERVAULT_PORT=.*/LETTERVAULT_PORT=$PORT/" .env
   else
@@ -63,6 +66,15 @@ else
   fi
   chmod 600 .env
   NEW_CREDENTIALS=0
+  SETUP_TOKEN="$(sed -n 's/^LETTERVAULT_SETUP_TOKEN=//p' .env | tail -n1)"
+  if [[ -z "$SETUP_TOKEN" ]]; then
+    SETUP_TOKEN="$(openssl rand -hex 24)"
+    printf '\nLETTERVAULT_SETUP_TOKEN=%s\n' "$SETUP_TOKEN" >> .env
+    NEW_SETUP_TOKEN=1
+  else
+    NEW_SETUP_TOKEN=0
+  fi
+  chmod 600 .env
 fi
 
 if ! docker info >/dev/null 2>&1; then
@@ -109,7 +121,12 @@ if [[ "$NEW_CREDENTIALS" -eq 1 ]]; then
   echo
   info "Open the web address above and complete the first-run setup wizard."
   info "Create the company profile and initial Superadmin account in your browser."
-  warn "Keep .env private. It contains the SQL Server database secret."
+fi
+if [[ "$NEW_SETUP_TOKEN" -eq 1 ]]; then
+  echo
+  warn "Enter this one-time setup token in the browser. Save it securely; it is shown only when generated:"
+  echo "$SETUP_TOKEN"
+  warn "Keep .env private. It contains the SQL Server database secret and setup token."
 fi
 echo
 echo "Useful commands:"
