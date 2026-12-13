@@ -213,6 +213,22 @@ using (var scope = app.Services.CreateScope())
                     CREATE INDEX IX_Letters_LetterDate_Department_Showroom
                     ON dbo.Letters(LetterDate, Department, Showroom);
                 """);
+            // Additive, non-destructive table for showroom + department + financial-year sequences.
+            // Existing yearly Counters and issued Letter.ReferenceNo values remain untouched.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.LetterReferenceCounters', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.LetterReferenceCounters
+                    (
+                        ScopeKey nvarchar(300) NOT NULL,
+                        FinancialYearStart int NOT NULL,
+                        LastNumber int NOT NULL,
+                        UpdatedDate datetime2 NOT NULL CONSTRAINT DF_LetterReferenceCounters_UpdatedDate DEFAULT SYSUTCDATETIME(),
+                        CONSTRAINT PK_LetterReferenceCounters PRIMARY KEY (ScopeKey, FinancialYearStart)
+                    );
+                END;
+                """);
+
             await DbSeeder.SeedAsync(db, app.Configuration);
             ready = true;
         }
