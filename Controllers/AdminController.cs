@@ -41,7 +41,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
-            TempData["Error"] = "Check the username, password, permitted role and selected active departments/showrooms. Only Superadmin can assign administrative permissions you do not hold.";
+            TempData["Error"] = "Check the username, password, permitted role and selected active departments/showrooms. You cannot assign permissions your account does not hold.";
             return RedirectToAction(nameof(Users));
         }
         if (await db.Users.AnyAsync(x => x.Username == username))
@@ -407,12 +407,15 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     private bool CanAssignRole(AppRole role)
     {
         if (User.IsInRole("Superadmin")) return true;
+
+        var targetPermissions = PermissionCatalog.Parse(role.PermissionsJson).ToHashSet(StringComparer.Ordinal);
+        if (role.PermissionProfile is "User" or "ReadOnly" &&
+            targetPermissions.SetEquals(PermissionCatalog.Defaults(role.PermissionProfile)))
+            return true; // Preserve the standard non-admin onboarding roles.
+
         var callerPermissions = User.FindAll(PermissionCatalog.ClaimType)
             .Select(x => x.Value).ToHashSet(StringComparer.Ordinal);
-        var administrativePermissions = new[] { "users.manage", "organization.manage", "settings.manage", "audit.view" };
-        return PermissionCatalog.Parse(role.PermissionsJson)
-            .Where(administrativePermissions.Contains)
-            .All(callerPermissions.Contains);
+        return targetPermissions.All(callerPermissions.Contains);
     }
 
 
