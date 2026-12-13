@@ -24,8 +24,6 @@ jobs:
       - name: Compose and container smoke test
         env:
           SA_PASSWORD: "CiStrongPassword123!Aa"
-          LETTERVAULT_ADMIN_USERNAME: "ciadmin"
-          LETTERVAULT_ADMIN_PASSWORD: "CiAdminPassword123!Aa"
           LETTERVAULT_COMPANY_NAME: "LetterVault CI"
           LETTERVAULT_PORT: "31888"
         run: |
@@ -33,10 +31,12 @@ jobs:
           docker compose config -q
           trap 'docker compose down -v --remove-orphans' EXIT
           docker compose up -d --build
+          BASE=http://127.0.0.1:31888
+          READY=0
           for attempt in $(seq 1 90); do
-            if curl --silent --fail http://127.0.0.1:31888/Account/Login >/dev/null; then
-              echo "LetterVault login endpoint is responding."
-              exit 0
+            if [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE/Setup")" == "200" ]]; then
+              READY=1
+              break
             fi
             if ! docker compose ps --status running --services | grep -qx lettervault; then
               docker compose logs --tail=100 lettervault sqlserver
@@ -44,6 +44,44 @@ jobs:
             fi
             sleep 2
           done
-          docker compose logs --tail=100 lettervault sqlserver
-          echo "LetterVault failed to become ready within 180 seconds."
-          exit 1
+          if [[ "$READY" -ne 1 ]]; then
+            docker compose logs --tail=100 lettervault sqlserver
+            echo "LetterVault first-run setup endpoint did not become ready."
+            exit 1
+          fi
+
+          COOKIE_JAR="$(mktemp)"
+          SETUP_HTML="$(mktemp)"
+          LOGIN_HTML="$(mktemp)"
+          ORG_HTML="$(mktemp)"
+          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML"; docker compose down -v --remove-orphans' EXIT
+
+          curl --silent --show-error --fail --cookie-jar "$COOKIE_JAR" "$BASE/Setup" -o "$SETUP_HTML"
+          SETUP_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$SETUP_HTML" | head -n1)"
+          [[ -n "$SETUP_TOKEN" ]] || { echo "Setup anti-forgery token missing."; exit 1; }
+
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SETUP_TOKEN" \
+            --data-urlencode "companyName=LetterVault CI" \
+            --data-urlencode "username=ciadmin" \
+            --data-urlencode "password=CiAdminPassword123!Aa" \
+            --data-urlencode "confirmPassword=CiAdminPassword123!Aa" \
+            "$BASE/Setup" -o /dev/null
+
+          curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Account/Login" -o "$LOGIN_HTML"
+          LOGIN_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LOGIN_HTML" | head -n1)"
+          [[ -n "$LOGIN_TOKEN" ]] || { echo "Login anti-forgery token missing after setup."; exit 1; }
+
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$LOGIN_TOKEN" \
+            --data-urlencode "username=ciadmin" \
+            --data-urlencode "password=CiAdminPassword123!Aa" \
+            "$BASE/Account/Login" -o /dev/null
+
+          ORG_STATUS="$(curl --silent --output "$ORG_HTML" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Admin/Organization")"
+          [[ "$ORG_STATUS" == "200" ]] || { echo "Superadmin cannot access organization setup (HTTP $ORG_STATUS)."; cat "$ORG_HTML"; exit 1; }
+          grep -q "Roles &amp; module permissions" "$ORG_HTML" || { echo "Superadmin role permission editor missing."; exit 1; }
+
+          SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
+          [[ "$SETUP_STATUS" == "302" ]] || { echo "Setup endpoint was not closed after completion (HTTP $SETUP_STATUS)."; exit 1; }
+          echo "First-run setup, Superadmin sign-in, protected setup closure and admin authorization passed."
