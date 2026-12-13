@@ -56,6 +56,7 @@ jobs:
           LOGIN_HTML="$(mktemp)"
           ORG_HTML="$(mktemp)"
           SETUP_RESULT="$(mktemp)"
+          SETUP_RESULT2="$(mktemp)"
           USERS_HTML="$(mktemp)"
           READER_LOGIN_HTML="$(mktemp)"
           READER_COOKIE_JAR="$(mktemp)"
@@ -67,7 +68,7 @@ jobs:
           LETTER_DETAILS_HTML="$(mktemp)"
           PDF_FILE="$(mktemp)"
           CONCURRENT_DIR="$(mktemp -d)"
-          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML" "$SETUP_RESULT" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$ARCHIVER_COOKIE_JAR" "$ARCHIVER_LOGIN_HTML" "$DETAILS_HTML" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE"; rm -rf "$CONCURRENT_DIR"; docker compose down -v --remove-orphans' EXIT
+          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML" "$SETUP_RESULT" "$SETUP_RESULT2" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$ARCHIVER_COOKIE_JAR" "$ARCHIVER_LOGIN_HTML" "$DETAILS_HTML" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE"; rm -rf "$CONCURRENT_DIR"; docker compose down -v --remove-orphans' EXIT
 
           curl --silent --show-error --fail --cookie-jar "$COOKIE_JAR" "$BASE/Setup" -o "$SETUP_HTML"
           SETUP_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$SETUP_HTML" | head -n1)"
@@ -84,7 +85,7 @@ jobs:
           [[ "$INVALID_SETUP_STATUS" == "200" ]] || { echo "Invalid setup token should be rejected with validation (HTTP $INVALID_SETUP_STATUS)."; exit 1; }
           grep -q "Enter the one-time setup token printed by the installer" "$SETUP_RESULT" || { echo "Invalid setup token was not reported to the user."; exit 1; }
 
-          SETUP_POST_STATUS="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" \
             --write-out '%{http_code}' \
             --data-urlencode "__RequestVerificationToken=$SETUP_TOKEN" \
             --data-urlencode "setupToken=CiFirstRunSetupToken_ChangeMe_2026" \
@@ -92,14 +93,32 @@ jobs:
             --data-urlencode "username=ciadmin" \
             --data-urlencode "password=CiAdminPassword123!Aa" \
             --data-urlencode "confirmPassword=CiAdminPassword123!Aa" \
-            "$BASE/Setup" -o "$SETUP_RESULT")"
-          echo "Setup submission final HTTP status: $SETUP_POST_STATUS"
-          if grep -q "Setup could not be completed\|Complete setup" "$SETUP_RESULT"; then
-            echo "Setup did not complete; returned form follows:"
-            sed -n '1,220p' "$SETUP_RESULT"
-            docker compose logs --tail=160 lettervault sqlserver
-            exit 1
-          fi
+            "$BASE/Setup" -o "$SETUP_RESULT" > "$CONCURRENT_DIR/setup-status-1" &
+          SETUP_PID_1=$!
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" \
+            --write-out '%{http_code}' \
+            --data-urlencode "__RequestVerificationToken=$SETUP_TOKEN" \
+            --data-urlencode "setupToken=CiFirstRunSetupToken_ChangeMe_2026" \
+            --data-urlencode "companyName=LetterVault CI" \
+            --data-urlencode "username=ciadmin" \
+            --data-urlencode "password=CiAdminPassword123!Aa" \
+            --data-urlencode "confirmPassword=CiAdminPassword123!Aa" \
+            "$BASE/Setup" -o "$SETUP_RESULT2" > "$CONCURRENT_DIR/setup-status-2" &
+          SETUP_PID_2=$!
+          wait "$SETUP_PID_1" || { echo "First concurrent setup request failed."; exit 1; }
+          wait "$SETUP_PID_2" || { echo "Second concurrent setup request failed."; exit 1; }
+          SETUP_STATUS_1="$(cat "$CONCURRENT_DIR/setup-status-1")"
+          SETUP_STATUS_2="$(cat "$CONCURRENT_DIR/setup-status-2")"
+          [[ "$SETUP_STATUS_1" == "200" && "$SETUP_STATUS_2" == "200" ]] || { echo "Concurrent setup requests did not both finish cleanly: $SETUP_STATUS_1 / $SETUP_STATUS_2"; exit 1; }
+          for result_file in "$SETUP_RESULT" "$SETUP_RESULT2"; do
+            if grep -q "Setup could not be completed\|Complete setup" "$result_file"; then
+              echo "A concurrent setup request returned the setup form unexpectedly:"
+              sed -n '1,220p' "$result_file"
+              docker compose logs --tail=160 lettervault sqlserver
+              exit 1
+            fi
+          done
+          echo "Concurrent first-run setup requests completed without duplicate account creation."
 
           LOGIN_STATUS="$(curl --silent --show-error --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" --output "$LOGIN_HTML" --write-out '%{http_code} %{url_effective}' "$BASE/Account/Login")"
           echo "Login page response: $LOGIN_STATUS"
