@@ -18,7 +18,7 @@ public class ReferenceNumberService(AppDbContext db)
 
         var showroomCode = ToCode(showroom);
         var departmentCode = ToCode(department);
-        var scopeKey = $"{showroomCode}|{departmentCode}";
+        var scopeKey = BuildScopeKey(showroom, department);
         if (scopeKey.Length > 300)
             throw new InvalidOperationException("The showroom and department codes exceed the supported reference scope length.");
 
@@ -55,6 +55,8 @@ public class ReferenceNumberService(AppDbContext db)
 
         return $"JSPL/{showroomCode}/{departmentCode}/{financialYear}/{counter.LastNumber:D6}";
     }
+
+    public static string BuildScopeKey(string showroom, string department) => $"{ToCode(showroom)}|{ToCode(department)}";
 
     public static int GetFinancialYearStart(DateTime date) =>
         date.Month >= 4 ? date.Year : date.Year - 1;
