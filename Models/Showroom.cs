@@ -11,6 +11,8 @@ public class Showroom
     public string? GSTIN { get; set; }
     /// <summary>Showroom-specific telephone number.</summary>
     public string? Phone { get; set; }
+    /// <summary>Showroom-specific correspondence email printed in the letterhead.</summary>
+    public string? Email { get; set; }
     public string? Location { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
