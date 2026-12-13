@@ -12,8 +12,10 @@ namespace LetterVault.Controllers;
 public class AccountController(AppDbContext db) : Controller
 {
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
+    public async Task<IActionResult> Login(string? returnUrl = null)
     {
+        if (!await db.SetupStates.AnyAsync(x => x.Id == 1 && x.IsComplete))
+            return RedirectToAction("Index", "Setup");
         ViewBag.ReturnUrl = returnUrl;
         return View();
     }
@@ -21,6 +23,8 @@ public class AccountController(AppDbContext db) : Controller
     [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]
     public async Task<IActionResult> Login(string? username, string? password, string? returnUrl = null)
     {
+        if (!await db.SetupStates.AnyAsync(x => x.Id == 1 && x.IsComplete))
+            return RedirectToAction("Index", "Setup");
         username = username?.Trim();
         var user = string.IsNullOrWhiteSpace(username)
             ? null
@@ -41,7 +45,12 @@ public class AccountController(AppDbContext db) : Controller
             new Claim(ClaimTypes.Role, await db.Roles.Where(x => x.Name == user.Role && x.IsActive)
                 .Select(x => x.PermissionProfile).FirstOrDefaultAsync() ?? "ReadOnly"),
             new Claim("LetterVault.RoleName", user.Role)
-        };
+        }.ToList();
+        if (user.IsSuperAdmin)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, "Superadmin"));
+            claims.Add(new Claim("LetterVault.IsSuperAdmin", "true"));
+        }
         if (!await db.Roles.AnyAsync(x => x.Name == user.Role && x.IsActive))
         {
             ModelState.AddModelError("", "Your assigned role is inactive. Contact an administrator.");
