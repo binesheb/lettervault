@@ -16,9 +16,13 @@ public class ReferenceNumberService(AppDbContext db)
         if (string.IsNullOrWhiteSpace(department))
             throw new ArgumentException("A department is required to generate a letter reference.", nameof(department));
 
-        var showroomCode = ToCode(showroom);
-        var departmentCode = ToCode(department);
-        var scopeKey = BuildScopeKey(showroom, department);
+        var showroomRecord = await db.Showrooms.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Name == showroom, ct);
+        var departmentRecord = await db.Departments.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Name == department, ct);
+        var showroomCode = NormalizeConfiguredCode(showroomRecord?.ShortCode, showroom);
+        var departmentCode = NormalizeConfiguredCode(departmentRecord?.ShortCode, department);
+        var scopeKey = BuildScopeKeyFromCodes(showroomCode, departmentCode);
         if (scopeKey.Length > 300)
             throw new InvalidOperationException("The showroom and department codes exceed the supported reference scope length.");
 
@@ -58,6 +62,12 @@ public class ReferenceNumberService(AppDbContext db)
     }
 
     public static string BuildScopeKey(string showroom, string department) => $"{ToCode(showroom)}|{ToCode(department)}";
+
+    public static string BuildScopeKeyFromCodes(string showroomCode, string departmentCode) =>
+        $"{ToCode(showroomCode)}|{ToCode(departmentCode)}";
+
+    private static string NormalizeConfiguredCode(string? configuredCode, string fallbackName) =>
+        string.IsNullOrWhiteSpace(configuredCode) ? ToCode(fallbackName) : ToCode(configuredCode);
 
     public static string FormatReference(string showroom, string department, int financialYearStart, int sequence)
     {
