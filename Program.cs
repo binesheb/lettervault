@@ -77,6 +77,30 @@ using (var scope = app.Services.CreateScope())
         {
             await db.Database.EnsureCreatedAsync();
 
+            // First-run state and Superadmin flag are additive. Existing users are
+            // recognised as a legacy installation and are never redirected into setup.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.SetupStates', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.SetupStates (
+                        Id int NOT NULL CONSTRAINT PK_SetupStates PRIMARY KEY,
+                        IsComplete bit NOT NULL,
+                        CompletedDate datetime2 NULL
+                    );
+                END;
+                """);
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.Users', 'IsSuperAdmin') IS NULL
+                    ALTER TABLE dbo.Users ADD IsSuperAdmin bit NOT NULL
+                        CONSTRAINT DF_Users_IsSuperAdmin DEFAULT 0;
+                """);
+            await db.Database.ExecuteSqlRawAsync("""
+                IF NOT EXISTS (SELECT 1 FROM dbo.SetupStates WHERE Id = 1)
+                   AND EXISTS (SELECT 1 FROM dbo.Users)
+                    INSERT INTO dbo.SetupStates (Id, IsComplete, CompletedDate)
+                    VALUES (1, 1, SYSUTCDATETIME());
+                """);
+
             // Repair installations created by versions that incorrectly made Counters.Year
             // an IDENTITY column. Preserve existing counter values while rebuilding the table.
             await db.Database.ExecuteSqlRawAsync("""
