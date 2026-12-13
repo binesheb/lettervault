@@ -3,6 +3,7 @@ public class AppUser
 {
     public int Id { get; set; }
     public required string Username { get; set; }
+    public string DisplayName { get; set; } = "";
     public required string PasswordHash { get; set; }
     // Stores the selected role name. The permission profile is resolved at sign-in.
     public required string Role { get; set; } = "User";
