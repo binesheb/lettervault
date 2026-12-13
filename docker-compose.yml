@@ -13,6 +13,7 @@ services:
       ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=LetterVault;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=False"
       LETTERVAULT_COMPANY_NAME: "${LETTERVAULT_COMPANY_NAME:-Jayalakshmi Silks Pvt Ltd}"
       LETTERVAULT_SETUP_TOKEN: "${LETTERVAULT_SETUP_TOKEN:-}"
+      LETTERVAULT_SETUP_TOKEN: "${LETTERVAULT_SETUP_TOKEN:-}"
       LETTERVAULT_TRUSTED_PROXY: "${LETTERVAULT_TRUSTED_PROXY:-}"
       LETTERVAULT_STORAGE_PATH: /app/App_Data/letters
       LETTERVAULT_BRANDING_PATH: /app/App_Data/branding
