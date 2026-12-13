@@ -28,7 +28,9 @@ public static class DbSeeder
 
         var username = config["LETTERVAULT_ADMIN_USERNAME"];
         var password = config["LETTERVAULT_ADMIN_PASSWORD"];
-        if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password) &&
+        // A fresh install must be completed through the browser setup wizard.
+        // Existing installations already have a user and are preserved as-is.
+        if (await db.Users.AnyAsync() && !string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password) &&
             !await db.Users.AnyAsync(x => x.Username == username))
             db.Users.Add(new AppUser
             {
