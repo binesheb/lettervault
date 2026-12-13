@@ -118,7 +118,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id)
     {
-        var letter = await db.Letters.FindAsync(id);
+        var scopedLetters = await access.ApplyAsync(db.Letters, User);
+        var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (letter.Status != "Archived") { letter.Status = "Archived"; await db.SaveChangesAsync(); await audit.WriteAsync(CurrentUserId(), "Archived", id.ToString(), letter.ReferenceNo); }
         return RedirectToAction(nameof(Details), new { id });
@@ -127,7 +128,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Restore(int id)
     {
-        var letter = await db.Letters.FindAsync(id);
+        var scopedLetters = await access.ApplyAsync(db.Letters, User);
+        var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (letter.Status == "Archived") { letter.Status = "Draft"; await db.SaveChangesAsync(); await audit.WriteAsync(CurrentUserId(), "Restored", id.ToString(), letter.ReferenceNo); }
         return RedirectToAction(nameof(Details), new { id });
