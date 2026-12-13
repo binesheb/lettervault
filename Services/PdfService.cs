@@ -18,7 +18,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
     public async Task<byte[]> GenerateAsync(Letter letter)
     {
         var head = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
-        var company = config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
+        var company = string.IsNullOrWhiteSpace(head?.Name) ? (config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name;
         var showroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
         var showroomTitle = showroom is null ? letter.Showroom : (string.IsNullOrWhiteSpace(showroom.DisplayName) ? showroom.Name : showroom.DisplayName);
         var showroomDetails = showroom is null ? "" : string.Join(" | ", new[] { showroom.Address, showroom.State, string.IsNullOrWhiteSpace(showroom.GSTIN) ? null : "GSTIN: " + showroom.GSTIN, string.IsNullOrWhiteSpace(showroom.Phone) ? null : "Phone: " + showroom.Phone }.Where(x => !string.IsNullOrWhiteSpace(x)));
