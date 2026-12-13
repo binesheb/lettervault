@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace LetterVault.Controllers;
-[Authorize]
+[Authorize(Policy = "letters.view")]
 public class LettersController(AppDbContext db, ReferenceNumberService numbering, AuditService audit,
     PdfService pdf, LetterAccessService access, IWebHostEnvironment environment, IConfiguration configuration) : Controller
 {
@@ -38,7 +38,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync());
     }
 
-    [HttpGet, Authorize(Roles = "Administrator,User")]
+    [HttpGet, Authorize(Policy = "letters.create")]
     public async Task<IActionResult> Create()
     {
         await SetPreviewBrandingAsync();
@@ -48,7 +48,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             Showroom = showrooms.Count == 1 ? showrooms[0].Name : "", Subject = "", ContentHtml = "" });
     }
 
-    [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = "letters.create"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Letter input)
     {
         ModelState.Remove(nameof(input.ReferenceNo));
@@ -78,7 +78,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return letter is null ? NotFound() : View(letter);
     }
 
-    [HttpGet, Authorize(Roles = "Administrator,User")]
+    [HttpGet, Authorize(Policy = "letters.edit")]
     public async Task<IActionResult> Edit(int id)
     {
         var query = await access.ApplyAsync(db.Letters, User);
@@ -90,7 +90,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return View(letter);
     }
 
-    [HttpPost, Authorize(Roles = "Administrator,User"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = "letters.edit"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Letter input)
     {
         var query = await access.ApplyAsync(db.Letters, User);
@@ -115,7 +115,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [HttpPost, Authorize(Roles = "Administrator"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id)
     {
         var letter = await db.Letters.FindAsync(id);
@@ -133,7 +133,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [HttpGet]
+    [HttpGet, Authorize(Policy = "letters.pdf")]
     public async Task<IActionResult> Pdf(int id)
     {
         var query = await access.ApplyAsync(db.Letters, User);
@@ -147,7 +147,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     private async Task<List<Department>> GetAvailableDepartmentsAsync()
     {
         var query = db.Departments.AsNoTracking().Where(x => x.IsActive);
-        if (!User.IsInRole("Administrator"))
+        if (!User.IsInRole("Superadmin"))
         {
             var uid = CurrentUserId();
             query = query.Where(x => db.UserDepartments.Any(a => a.UserId == uid && a.DepartmentId == x.Id)
@@ -199,6 +199,5 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     }
 
     private int CurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-    private bool CanEdit(Letter letter) => User.IsInRole("Administrator") ||
-        (letter.Status != "Archived" && letter.CreatedById == CurrentUserId());
+    private bool CanEdit(Letter letter) => User.IsInRole("Superadmin") || letter.Status != "Archived";
 }
