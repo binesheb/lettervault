@@ -89,6 +89,28 @@ using (var scope = app.Services.CreateScope())
                     );
                 END;
                 """);
+            // A pre-release build briefly created SetupStates.Id as IDENTITY. Convert
+            // that singleton table to a fixed key while preserving any completion row.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF EXISTS (
+                    SELECT 1 FROM sys.identity_columns
+                    WHERE object_id = OBJECT_ID(N'dbo.SetupStates') AND name = N'Id'
+                )
+                BEGIN
+                    SET XACT_ABORT ON;
+                    BEGIN TRANSACTION;
+                    CREATE TABLE dbo.SetupStates_Replacement (
+                        Id int NOT NULL CONSTRAINT PK_SetupStates_Replacement PRIMARY KEY,
+                        IsComplete bit NOT NULL,
+                        CompletedDate datetime2 NULL
+                    );
+                    INSERT INTO dbo.SetupStates_Replacement (Id, IsComplete, CompletedDate)
+                    SELECT Id, IsComplete, CompletedDate FROM dbo.SetupStates;
+                    DROP TABLE dbo.SetupStates;
+                    EXEC sp_rename N'dbo.SetupStates_Replacement', N'SetupStates';
+                    COMMIT TRANSACTION;
+                END;
+                """);
             await db.Database.ExecuteSqlRawAsync("""
                 IF COL_LENGTH('dbo.Users', 'IsSuperAdmin') IS NULL
                     ALTER TABLE dbo.Users ADD IsSuperAdmin bit NOT NULL
