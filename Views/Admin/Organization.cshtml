@@ -29,30 +29,51 @@
     </div>
     <div class="col-12">
         <div class="card card-body">
-            <h2 class="h5">Roles &amp; permission profiles</h2>
-            <p class="small text-secondary">Each named role uses one of the current application permission profiles: Administrator (full administration), User (create and edit own letters), or ReadOnly (view and download only). A role assigned to users cannot be deactivated.</p>
-            <form asp-action="SaveRole" method="post" class="row g-2 align-items-end mb-3">@Html.AntiForgeryToken()<div class="col-md-5"><label class="form-label">Role name</label><input name="name" class="form-control" maxlength="80" placeholder="e.g. Accounts Manager" required /></div><div class="col-md-5"><label class="form-label">Permission profile</label><select name="permissionProfile" class="form-select"><option value="User">User — create/edit own letters</option><option value="ReadOnly">Read only — view/download</option><option value="Administrator">Administrator — full access</option></select></div><div class="col-md-2"><button class="btn btn-primary w-100">Add role</button></div></form>
-            <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Role</th><th>Permission profile</th><th>Status</th><th></th></tr></thead><tbody>
+            @if (User.IsInRole("Superadmin")) {
+            <h2 class="h5">Roles &amp; module permissions</h2>
+            <p class="small text-secondary">Create custom roles by selecting the exact modules and actions they may use. Permissions are enforced on server endpoints and take effect on the user's next request. Only Superadmin can configure roles.</p>
+            <form asp-action="SaveRole" method="post" class="row g-2 mb-3">@Html.AntiForgeryToken()
+                <div class="col-md-4"><label class="form-label">Role name</label><input name="name" class="form-control" maxlength="80" placeholder="e.g. Accounts Manager" required /></div>
+                <input type="hidden" name="permissionProfile" value="Custom" />
+                <div class="col-12"><div class="row g-2">
+                    @foreach (var permission in LetterVault.Services.PermissionCatalog.Labels) {
+                        <div class="col-md-6 col-lg-4"><label class="form-check"><input class="form-check-input" type="checkbox" name="permissions" value="@permission.Key" /><span class="form-check-label">@permission.Value</span></label></div>
+                    }
+                </div></div>
+                <div class="col-12"><button class="btn btn-primary">Create custom role</button></div>
+            </form>
+            <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Role</th><th>Permission profile &amp; actions</th><th>Status</th><th></th></tr></thead><tbody>
             @foreach (var role in roles) {
+                var currentPermissions = LetterVault.Services.PermissionCatalog.Parse(role.PermissionsJson);
                 <tr>
-                    <td colspan="2">
-                        <form id="role-@role.Id" asp-action="SaveRole" method="post" class="d-flex flex-wrap gap-2">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@role.Id" />
-                            <input name="name" value="@role.Name" class="form-control form-control-sm" style="max-width:220px" maxlength="80" required />
-                            <select name="permissionProfile" class="form-select form-select-sm" style="max-width:220px">
-                                <option value="User" selected="@(role.PermissionProfile == "User")">User</option>
-                                <option value="ReadOnly" selected="@(role.PermissionProfile == "ReadOnly")">Read only</option>
-                                <option value="Administrator" selected="@(role.PermissionProfile == "Administrator")">Administrator</option>
-                            </select>
-                            <button class="btn btn-sm btn-outline-primary">Save</button>
-                        </form>
+                    <td><form id="role-@role.Id" asp-action="SaveRole" method="post">@Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@role.Id" />
+                        <input name="name" value="@role.Name" class="form-control form-control-sm mb-2" maxlength="80" required />
+                        <select name="permissionProfile" class="form-select form-select-sm">
+                            <option value="User" selected="@(role.PermissionProfile == "User")">User profile</option>
+                            <option value="ReadOnly" selected="@(role.PermissionProfile == "ReadOnly")">Read only profile</option>
+                            <option value="Administrator" selected="@(role.PermissionProfile == "Administrator")">Administrator profile</option>
+                            <option value="Custom" selected="@(role.PermissionProfile == "Custom")">Custom permissions</option>
+                        </select>
+                    </form></td>
+                    <td>
+                        @if (role.PermissionProfile == "Custom") {
+                            <div class="row g-1">
+                                @foreach (var permission in LetterVault.Services.PermissionCatalog.Labels) {
+                                    <div class="col-md-6"><label class="form-check small"><input form="role-@role.Id" class="form-check-input" type="checkbox" name="permissions" value="@permission.Key" checked="@currentPermissions.Contains(permission.Key)" /><span class="form-check-label">@permission.Value</span></label></div>
+                                }
+                            </div>
+                        } else {
+                            <span class="small text-secondary">@currentPermissions.Length permissions</span>
+                        }
+                        <button form="role-@role.Id" class="btn btn-sm btn-outline-primary mt-2">Save role</button>
                     </td>
                     <td>@(role.IsActive ? "Active" : "Inactive")</td>
                     <td><form asp-action="ToggleRole" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@role.Id" /><button class="btn btn-sm btn-outline-secondary">@(role.IsActive ? "Deactivate" : "Activate")</button></form></td>
                 </tr>
             }
             </tbody></table></div>
+            }
         </div>
     </div>
 </div>
