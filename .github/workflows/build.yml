@@ -54,23 +54,45 @@ jobs:
           SETUP_HTML="$(mktemp)"
           LOGIN_HTML="$(mktemp)"
           ORG_HTML="$(mktemp)"
-          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML"; docker compose down -v --remove-orphans' EXIT
+          SETUP_RESULT="$(mktemp)"
+          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML" "$SETUP_RESULT"; docker compose down -v --remove-orphans' EXIT
 
           curl --silent --show-error --fail --cookie-jar "$COOKIE_JAR" "$BASE/Setup" -o "$SETUP_HTML"
           SETUP_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$SETUP_HTML" | head -n1)"
           [[ -n "$SETUP_TOKEN" ]] || { echo "Setup anti-forgery token missing."; exit 1; }
 
-          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+          SETUP_POST_STATUS="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --write-out '%{http_code}' \
             --data-urlencode "__RequestVerificationToken=$SETUP_TOKEN" \
             --data-urlencode "companyName=LetterVault CI" \
             --data-urlencode "username=ciadmin" \
             --data-urlencode "password=CiAdminPassword123!Aa" \
             --data-urlencode "confirmPassword=CiAdminPassword123!Aa" \
-            "$BASE/Setup" -o /dev/null
+            "$BASE/Setup" -o "$SETUP_RESULT")"
+          echo "Setup submission final HTTP status: $SETUP_POST_STATUS"
+          if grep -q "Setup could not be completed\|Complete setup" "$SETUP_RESULT"; then
+            echo "Setup did not complete; returned form follows:"
+            sed -n '1,220p' "$SETUP_RESULT"
+            exit 1
+          fi
 
-          curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Account/Login" -o "$LOGIN_HTML"
-          LOGIN_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LOGIN_HTML" | head -n1)"
-          [[ -n "$LOGIN_TOKEN" ]] || { echo "Login anti-forgery token missing after setup."; exit 1; }
+          LOGIN_STATUS="$(curl --silent --show-error --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" --output "$LOGIN_HTML" --write-out '%{http_code} %{url_effective}' "$BASE/Account/Login")"
+          echo "Login page response: $LOGIN_STATUS"
+          LOGIN_TOKEN="$(python3 - "$LOGIN_HTML" <<'PY'
+          import sys
+          from html.parser import HTMLParser
+          class TokenParser(HTMLParser):
+              token = ""
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == "input" and a.get("name") == "__RequestVerificationToken":
+                      self.token = a.get("value", "")
+          parser = TokenParser()
+          parser.feed(open(sys.argv[1], encoding="utf-8").read())
+          print(parser.token)
+          PY
+          )"
+          [[ -n "$LOGIN_TOKEN" ]] || { echo "Login anti-forgery token missing after setup."; sed -n '1,160p' "$LOGIN_HTML"; exit 1; }
 
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$LOGIN_TOKEN" \
