@@ -205,6 +205,11 @@ using (var scope = app.Services.CreateScope())
                 IF COL_LENGTH('dbo.LetterHeads', 'ReferenceSequencePadding') IS NULL
                     ALTER TABLE dbo.LetterHeads ADD ReferenceSequencePadding int NOT NULL
                         CONSTRAINT DF_LetterHeads_ReferenceSequencePadding DEFAULT 6;
+                UPDATE dbo.LetterHeads
+                SET ReferenceFormat = '{{PREFIX}}/{{SHOWROOM}}/{{DEPARTMENT}}/{{YEAR}}/{{SEQ}}',
+                    ReferencePrefix = 'JSPL',
+                    ReferenceSequencePadding = 6
+                WHERE ReferenceFormat IN ('{{PREFIX}}/{{YEAR}}/{{SEQ}}', 'JS/{{PREFIX}}/{{YEAR}}/{{SEQ}}');
                 """);
 
             // Additive organization-management upgrade. Existing users and letters are retained.
