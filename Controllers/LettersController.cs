@@ -150,7 +150,9 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var query = await access.ApplyAsync(db.Letters, User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
-        var bytes = await StorePdfAsync(letter);
+        var printer = await db.Users.AsNoTracking().Where(x => x.Id == CurrentUserId())
+            .Select(x => x.DisplayName).SingleOrDefaultAsync();
+        var bytes = await pdf.GenerateAsync(letter, printer);
         await audit.WriteAsync(CurrentUserId(), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
     }
