@@ -64,7 +64,14 @@ public class AccountController(AppDbContext db) : Controller
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
 
-        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/");
+        var defaultPath = claims.Any(x => x.Type == PermissionCatalog.ClaimType && x.Value == "dashboard.view") ? "/"
+            : claims.Any(x => x.Type == PermissionCatalog.ClaimType && x.Value == "letters.view") ? "/Letters"
+            : claims.Any(x => x.Type == PermissionCatalog.ClaimType && x.Value == "users.manage") ? "/Admin/Users"
+            : claims.Any(x => x.Type == PermissionCatalog.ClaimType && x.Value == "organization.manage") ? "/Admin/Organization"
+            : claims.Any(x => x.Type == PermissionCatalog.ClaimType && x.Value == "settings.manage") ? "/Admin/Letterhead"
+            : claims.Any(x => x.Type == PermissionCatalog.ClaimType && x.Value == "audit.view") ? "/Admin/Audit"
+            : "/Account/Denied";
+        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : defaultPath);
     }
 
     [HttpPost, Authorize, ValidateAntiForgeryToken]
