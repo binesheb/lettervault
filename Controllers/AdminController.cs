@@ -42,7 +42,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
-            TempData["Error"] = "Check the username, password, permitted role and selected active departments/showrooms. You cannot assign permissions your account does not hold.";
+            TempData["Error"] = "Check the display name, username, password, permitted role and selected active departments/showrooms. You cannot assign permissions your account does not hold.";
             return RedirectToAction(nameof(Users));
         }
         if (await db.Users.AnyAsync(x => x.Username == username))
