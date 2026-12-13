@@ -82,6 +82,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
             var user = new AppUser
             {
                 Username = username,
+                DisplayName = username,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
                 Role = adminRole.Name,
                 IsSuperAdmin = true,
