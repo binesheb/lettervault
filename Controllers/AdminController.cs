@@ -183,7 +183,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         item.Name = name; item.ShortCode = shortCode; item.DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName; item.Location = string.IsNullOrWhiteSpace(location) ? null : location; item.Address = string.IsNullOrWhiteSpace(address) ? null : address; item.State = string.IsNullOrWhiteSpace(state) ? null : state; item.GSTIN = string.IsNullOrWhiteSpace(gstin) ? null : gstin; item.Phone = string.IsNullOrWhiteSpace(phone) ? null : phone;
         if (!id.HasValue) db.Showrooms.Add(item);
         await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Showroom updated" : "Showroom created", item.Id.ToString(), $"{name} ({shortCode})");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Showroom updated" : "Showroom created", item.Id.ToString(),
+            $"{name} ({shortCode}); display={item.DisplayName}; address={item.Address}; state={item.State}; GSTIN={item.GSTIN}; phone={item.Phone}");
         TempData["Success"] = $"Showroom saved with shortcode {shortCode}.";
         return RedirectToAction(nameof(Organization));
     }
