@@ -15,12 +15,15 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
 {
     private sealed record TextPart(string Value, bool Bold = false, bool Italic = false, bool Underline = false);
 
-    public async Task<byte[]> GenerateAsync(Letter letter)
+    public async Task<byte[]> GenerateAsync(Letter letter, string? printedByDisplayName = null)
     {
         var head = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
         var company = string.IsNullOrWhiteSpace(head?.Name) ? (config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name;
         var showroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
-        var showroomTitle = showroom is null ? letter.Showroom : (string.IsNullOrWhiteSpace(showroom.DisplayName) ? showroom.Name : showroom.DisplayName);
+        var showroomTitle = showroom?.Name ?? letter.Showroom;
+        var creator = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == letter.CreatedById);
+        var preparedBy = string.IsNullOrWhiteSpace(creator?.DisplayName) ? (creator?.Username ?? "Unknown") : creator.DisplayName.Trim();
+        var printedBy = string.IsNullOrWhiteSpace(printedByDisplayName) ? null : printedByDisplayName.Trim();
         var showroomDetails = showroom is null ? "" : string.Join(" | ", new[] { showroom.Address, showroom.State, string.IsNullOrWhiteSpace(showroom.GSTIN) ? null : "GSTIN: " + showroom.GSTIN, string.IsNullOrWhiteSpace(showroom.Phone) ? null : "Phone: " + showroom.Phone }.Where(x => !string.IsNullOrWhiteSpace(x)));
         var sanitizer = new HtmlSanitizer();
         sanitizer.AllowedSchemes.Add("data");
@@ -98,6 +101,12 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
 
             page.Footer().Column(column =>
             {
+                column.Item().PaddingTop(14).Row(row =>
+                {
+                    row.RelativeItem().Text($"Prepared by : {preparedBy}").FontSize(9).Bold();
+                    if (!string.IsNullOrWhiteSpace(printedBy))
+                        row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontSize(9).Bold();
+                });
                 if (!string.IsNullOrWhiteSpace(footer))
                     column.Item().AlignCenter().Text(footer).FontSize(8);
                 column.Item().PaddingTop(5).AlignCenter().Text(text =>
