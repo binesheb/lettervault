@@ -29,8 +29,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<UserShowroom>().HasOne(x => x.User).WithMany(x => x.ShowroomAssignments).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<UserShowroom>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Department>().Property(x => x.Name).HasMaxLength(100);
+        b.Entity<Department>().Property(x => x.ShortCode).HasMaxLength(12);
+        b.Entity<Department>().HasIndex(x => x.ShortCode).IsUnique().HasFilter("[ShortCode] IS NOT NULL");
         b.Entity<Department>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Showroom>().Property(x => x.Name).HasMaxLength(150);
+        b.Entity<Showroom>().Property(x => x.ShortCode).HasMaxLength(12);
+        b.Entity<Showroom>().HasIndex(x => x.ShortCode).IsUnique().HasFilter("[ShortCode] IS NOT NULL");
         b.Entity<Showroom>().Property(x => x.Location).HasMaxLength(200);
         b.Entity<Showroom>().HasIndex(x => x.Name).IsUnique();
         b.Entity<AppRole>().Property(x => x.Name).HasMaxLength(80);
