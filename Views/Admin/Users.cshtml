@@ -50,7 +50,7 @@
 <div class="d-flex flex-column gap-3">
 @foreach (var u in users)
 {
-    <div class="card card-body">
+    <div class="card card-body" data-username="@u.Username" data-user-id="@u.Id">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div><strong>@u.Username</strong><span class="badge ms-2 @(u.IsActive ? "text-bg-success" : "text-bg-secondary")">@(u.IsActive ? "Active" : "Disabled")</span>@if(u.IsSuperAdmin){<span class="badge ms-2 text-bg-primary">Superadmin</span>}</div>
             <div class="small text-secondary">User ID: @u.Id</div>
