@@ -28,26 +28,31 @@
                         <div class="mb-3">
                             <label class="form-label" for="setupToken">One-time setup token</label>
                             <input class="form-control" id="setupToken" name="setupToken" type="password" autocomplete="off" required />
+                            <span asp-validation-for="setupToken" class="text-danger small"></span>
                             <div class="form-text">Use the one-time token printed by install.sh. It is not your Superadmin password.</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="companyName">Company name</label>
                             <input class="form-control" id="companyName" name="companyName" maxlength="150" required value="@(Context.Request.HasFormContentType ? Context.Request.Form["companyName"].ToString() : "")" />
+                            <span asp-validation-for="companyName" class="text-danger small"></span>
                         </div>
                         <hr />
                         <h2 class="h6 fw-semibold">Initial Superadmin</h2>
                         <div class="mb-3">
                             <label class="form-label" for="username">Username</label>
                             <input class="form-control" id="username" name="username" autocomplete="username" minlength="3" maxlength="50" required value="@(Context.Request.HasFormContentType ? Context.Request.Form["username"].ToString() : "")" />
+                            <span asp-validation-for="username" class="text-danger small"></span>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="password">Password</label>
                             <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="12" required />
+                            <span asp-validation-for="password" class="text-danger small"></span>
                             <div class="form-text">At least 12 characters, including uppercase, lowercase, number and symbol.</div>
                         </div>
                         <div class="mb-4">
                             <label class="form-label" for="confirmPassword">Confirm password</label>
                             <input class="form-control" id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required />
+                            <span asp-validation-for="confirmPassword" class="text-danger small"></span>
                         </div>
                         <button class="btn btn-primary w-100" type="submit">Complete setup</button>
                     </form>
