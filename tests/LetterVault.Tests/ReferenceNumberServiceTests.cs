@@ -51,6 +51,37 @@ public class ReferenceNumberServiceTests
             ReferenceNumberService.FormatReference("TSR", "Accounts", 2026, 1000000));
     }
 
+    [Theory]
+    [InlineData("Human Resources", "HR")]
+    [InlineData("Accounts", "ACC")]
+    [InlineData("Palarivattom", "PAL")]
+    public void Shortcode_suggestion_uses_initials_or_first_three_letters(string name, string expected)
+    {
+        Assert.Equal(expected, OrganizationShortCode.Suggest(name));
+    }
+
+    [Fact]
+    public void Configured_shortcodes_form_independent_sequence_scopes()
+    {
+        var showroomCode = OrganizationShortCode.Suggest("Palarivattom");
+        var departmentCode = OrganizationShortCode.Suggest("Human Resources");
+        Assert.Equal("PAL|HR", ReferenceNumberService.BuildScopeKeyFromCodes(showroomCode, departmentCode));
+        Assert.NotEqual("PAL|HR", ReferenceNumberService.BuildScopeKeyFromCodes("THR", "HR"));
+        Assert.NotEqual("PAL|HR", ReferenceNumberService.BuildScopeKeyFromCodes("PAL", "ACC"));
+    }
+
+    [Theory]
+    [InlineData("HR", true)]
+    [InlineData("A1", true)]
+    [InlineData("Human Resources", false)]
+    [InlineData("H", false)]
+    [InlineData("ABCDEFGHIJKLM", false)]
+    [InlineData("", false)]
+    public void Shortcode_validation_accepts_only_two_to_twelve_alphanumeric_characters(string code, bool expected)
+    {
+        Assert.Equal(expected, OrganizationShortCode.IsValid(code));
+    }
+
     [Fact]
     public void Empty_name_segment_is_rejected()
     {
