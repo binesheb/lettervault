@@ -14,7 +14,7 @@ cd lettervault
 sudo bash install.sh
 ```
 
-The interactive installer asks for the Web GUI port (default: `3000`), creates private database settings and a one-time setup token, builds the application, starts the containers and waits for the web application to respond. On a fresh install, the browser presents a first-run wizard to configure the company identity and create the initial Superadmin account. The one-time token printed by the installer is required to claim the initial Superadmin account; do not expose it or paste it into a URL.
+The interactive installer asks for the Web GUI port (default: `3000`), creates private database settings and a one-time setup token, builds the application, starts the containers and waits for the web application to respond. For a manual Compose deployment, set `LETTERVAULT_SETUP_TOKEN` in `.env` to the output of `openssl rand -hex 24` and protect the file with `chmod 600 .env`. On a fresh install, the browser presents a first-run wizard to configure the company identity and create the initial Superadmin account. The one-time token printed by the installer is required to claim the initial Superadmin account; do not expose it or paste it into a URL.
 
 Open `http://SERVER-IP:PORT` from your internal network and complete the first-run setup. The Superadmin password is set in the browser and only its hash is stored in SQL Server.
 
