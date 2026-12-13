@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // SetupStates is a singleton keyed by the fixed value 1, not an identity sequence.
         b.Entity<SetupState>().Property(x => x.Id).ValueGeneratedNever();
         b.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
+        b.Entity<AppUser>().Property(x => x.DisplayName).HasMaxLength(150);
         b.Entity<AppUser>().HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<AppUser>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<UserDepartment>().HasKey(x => new { x.UserId, x.DepartmentId });
