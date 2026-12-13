@@ -5,8 +5,6 @@ public class Showroom
     public required string Name { get; set; }
     /// <summary>Short identifier used in newly issued letter references. Existing references are immutable.</summary>
     public string? ShortCode { get; set; }
-    /// <summary>Friendly label shown to users and on generated letterheads.</summary>
-    public string? DisplayName { get; set; }
     /// <summary>Postal address printed on the showroom letterhead.</summary>
     public string? Address { get; set; }
     public string? State { get; set; }
