@@ -34,13 +34,14 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         username = (username ?? "").Trim();
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
+        var targetRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == role && x.IsActive);
         if (username.Length < 3 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
-            !await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
+            targetRole is null || !CanAssignRole(targetRole) ||
             (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
-            TempData["Error"] = "Check the username, password, role and selected active departments/showrooms.";
+            TempData["Error"] = "Check the username, password, permitted role and selected active departments/showrooms. Only Superadmin can assign administrative permissions you do not hold.";
             return RedirectToAction(nameof(Users));
         }
         if (await db.Users.AnyAsync(x => x.Username == username))
@@ -150,12 +151,13 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         }
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
-        if (!await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
+        var targetRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == role && x.IsActive);
+        if (targetRole is null || !CanAssignRole(targetRole) ||
             (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
-            TempData["Error"] = "Select a valid active role and only active departments/showrooms.";
+            TempData["Error"] = "Select a permitted active role and only active departments/showrooms. Only Superadmin can assign administrative permissions you do not hold.";
             return RedirectToAction(nameof(Users));
         }
         user.Role = role!;
@@ -402,4 +404,16 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     {
         return View(await db.AuditLogs.OrderByDescending(x => x.PerformedDate).Take(500).ToListAsync());
     }
+    private bool CanAssignRole(AppRole role)
+    {
+        if (User.IsInRole("Superadmin")) return true;
+        var callerPermissions = User.FindAll(PermissionCatalog.ClaimType)
+            .Select(x => x.Value).ToHashSet(StringComparer.Ordinal);
+        var administrativePermissions = new[] { "users.manage", "organization.manage", "settings.manage", "audit.view" };
+        return PermissionCatalog.Parse(role.PermissionsJson)
+            .Where(administrativePermissions.Contains)
+            .All(callerPermissions.Contains);
+    }
+
+
 }
