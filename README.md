@@ -45,7 +45,7 @@ Administrators maintain each showroom's official name, user-facing display name,
 
 ## Roles, permissions and Superadmin
 
-The first-run browser wizard creates the initial Superadmin account and company identity. Superadmin has global access and is the only role that can create or change role permission sets. Existing databases with users are treated as already configured; the first active Administrator is promoted to Superadmin by an additive upgrade. The last active Superadmin cannot be disabled.
+The first-run browser wizard creates the initial Superadmin account and company identity. Superadmin has global access and is the only role that can create or change role permission sets. Existing databases with users are treated as already configured; the first active Administrator is promoted to Superadmin by an additive upgrade. Only a Superadmin can promote or demote other Superadmins; the last active Superadmin cannot be disabled or demoted.
 
 Superadmin can create custom roles with explicit module/action permissions: dashboard view; correspondence view, create, edit, PDF download and archive/restore; user administration; organization administration; company settings; and audit viewing. Permissions are stored against the role, issued as claims at sign-in, enforced by controller policies, and refreshed by invalidating stale sessions when a role's permissions change. Correspondence permissions require the base correspondence-view permission.
 
