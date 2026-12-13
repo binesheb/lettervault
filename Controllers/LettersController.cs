@@ -81,7 +81,10 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     {
         var query = await access.ApplyAsync(db.Letters.Include(x => x.CreatedBy).Include(x => x.ModifiedBy), User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
-        return letter is null ? NotFound() : View(letter);
+        if (letter is null) return NotFound();
+        // Legacy records may predate write-time sanitization; sanitize again before Html.Raw rendering.
+        letter.ContentHtml = new HtmlSanitizer().Sanitize(letter.ContentHtml);
+        return View(letter);
     }
 
     [HttpGet, Authorize(Policy = "letters.edit")]
