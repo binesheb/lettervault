@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LetterVault.Controllers;
 
 [AllowAnonymous]
-public sealed class SetupController(AppDbContext db) : Controller
+public sealed class SetupController(AppDbContext db, ILogger<SetupController> logger) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -109,9 +109,10 @@ public sealed class SetupController(AppDbContext db) : Controller
             await transaction.CommitAsync();
             return RedirectToAction("Login", "Account");
         }
-        catch
+        catch (Exception ex)
         {
-            await transaction.RollbackAsync();
+            logger.LogError(ex, "LetterVault first-run setup transaction failed.");
+            try { await transaction.RollbackAsync(); } catch (Exception rollbackError) { logger.LogError(rollbackError, "First-run setup rollback failed."); }
             ModelState.AddModelError("", "Setup could not be completed. No account was created. Please retry.");
             return View();
         }
