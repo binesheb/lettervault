@@ -9,12 +9,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LetterVault.Controllers;
 
-[Authorize(Roles = "Administrator")]
+[Authorize]
 public class AdminController(AppDbContext db, AuditService audit, IWebHostEnvironment env, IConfiguration config) : Controller
 {
     private string BrandingPath => Path.Combine(config["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(env.ContentRootPath, "App_Data", "branding"), "company-logo");
 
-    public async Task<IActionResult> Users()
+    [Authorize(Policy = "users.manage")]
+    public async Task<IActionResult Users()
     {
         ViewBag.Users = await db.Users.Include(x => x.Department).Include(x => x.Showroom)
             .Include(x => x.DepartmentAssignments).ThenInclude(x => x.Department)
@@ -27,7 +28,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateUser(string? username, string? password, string? role, int[]? departmentIds, int[]? showroomIds)
+    [Authorize(Policy = "users.manage")]
+    public async Task<IActionResult CreateUser(string? username, string? password, string? role, int[]? departmentIds, int[]? showroomIds)
     {
         username = (username ?? "").Trim();
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
@@ -59,7 +61,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleActive(int id)
+    [Authorize(Policy = "users.manage")]
+    public async Task<IActionResult ToggleActive(int id)
     {
         var user = await db.Users.FindAsync(id);
         if (user is null) return NotFound();
@@ -81,7 +84,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResetPassword(int id, string? newPassword)
+    [Authorize(Policy = "users.manage")]
+    public async Task<IActionResult ResetPassword(int id, string? newPassword)
     {
         var user = await db.Users.FindAsync(id);
         if (user is null) return NotFound();
@@ -97,7 +101,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateUserAssignment(int id, string? role, int[]? departmentIds, int[]? showroomIds)
+    [Authorize(Policy = "users.manage")]
+    public async Task<IActionResult UpdateUserAssignment(int id, string? role, int[]? departmentIds, int[]? showroomIds)
     {
         var user = await db.Users.Include(x => x.DepartmentAssignments).Include(x => x.ShowroomAssignments)
             .FirstOrDefaultAsync(x => x.Id == id);
@@ -131,7 +136,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         return RedirectToAction(nameof(Users));
     }
 
-    public async Task<IActionResult> Organization()
+    [Authorize(Policy = "organization.manage")]
+    public async Task<IActionResult Organization()
     {
         ViewBag.Departments = await db.Departments.OrderBy(x => x.Name).ToListAsync();
         ViewBag.Showrooms = await db.Showrooms.OrderBy(x => x.Name).ToListAsync();
@@ -140,7 +146,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveDepartment(int? id, string? name, string? shortCode)
+    [Authorize(Policy = "organization.manage")]
+    public async Task<IActionResult SaveDepartment(int? id, string? name, string? shortCode)
     {
         name = (name ?? "").Trim();
         shortCode = string.IsNullOrWhiteSpace(shortCode) ? OrganizationShortCode.Suggest(name) : shortCode.Trim().ToUpperInvariant();
@@ -162,7 +169,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleDepartment(int id)
+    [Authorize(Policy = "organization.manage")]
+    public async Task<IActionResult ToggleDepartment(int id)
     {
         var item = await db.Departments.FindAsync(id); if (item is null) return NotFound();
         if (item.IsActive && (await db.Users.AnyAsync(x => x.DepartmentId == id) || await db.UserDepartments.AnyAsync(x => x.DepartmentId == id)))
@@ -173,7 +181,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveShowroom(int? id, string? name, string? displayName, string? location, string? shortCode, string? address, string? state, string? gstin, string? phone)
+    [Authorize(Policy = "organization.manage")]
+    public async Task<IActionResult SaveShowroom(int? id, string? name, string? displayName, string? location, string? shortCode, string? address, string? state, string? gstin, string? phone)
     {
         name = (name ?? "").Trim(); displayName = (displayName ?? "").Trim(); location = (location ?? "").Trim();
         address = (address ?? "").Trim(); state = (state ?? "").Trim(); gstin = (gstin ?? "").Trim().ToUpperInvariant(); phone = (phone ?? "").Trim();
@@ -196,7 +205,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleShowroom(int id)
+    [Authorize(Policy = "organization.manage")]
+    public async Task<IActionResult ToggleShowroom(int id)
     {
         var item = await db.Showrooms.FindAsync(id); if (item is null) return NotFound();
         if (item.IsActive && (await db.Users.AnyAsync(x => x.ShowroomId == id) || await db.UserShowrooms.AnyAsync(x => x.ShowroomId == id)))
@@ -207,7 +217,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveRole(int? id, string? name, string? permissionProfile)
+    [Authorize(Policy = "superadmin")]
+    public async Task<IActionResult SaveRole(int? id, string? name, string? permissionProfile)
     {
         name = (name ?? "").Trim();
         if (name.Length is < 2 or > 80 || !new[] { "Administrator", "User", "ReadOnly" }.Contains(permissionProfile ?? ""))
@@ -235,7 +246,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleRole(int id)
+    [Authorize(Policy = "superadmin")]
+    public async Task<IActionResult ToggleRole(int id)
     {
         var item = await db.Roles.FindAsync(id); if (item is null) return NotFound();
         if (await db.Users.AnyAsync(x => x.Role == item.Name))
@@ -248,7 +260,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpGet]
-    public async Task<IActionResult> Letterhead()
+    [Authorize(Policy = "settings.manage")]
+    public async Task<IActionResult Letterhead()
     {
         var model = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive)
             ?? new LetterHead { Name = "Default", HeaderHtml = "", FooterHtml = "" };
@@ -258,7 +271,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     [HttpPost, ValidateAntiForgeryToken]
     [RequestSizeLimit(2 * 1024 * 1024)]
-    public async Task<IActionResult> UploadCompanyLogo(IFormFile? logo)
+    [Authorize(Policy = "settings.manage")]
+    public async Task<IActionResult UploadCompanyLogo(IFormFile? logo)
     {
         if (logo is null || logo.Length == 0 || logo.Length > 2 * 1024 * 1024)
         {
@@ -291,7 +305,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> RemoveCompanyLogo()
+    [Authorize(Policy = "settings.manage")]
+    public async Task<IActionResult RemoveCompanyLogo()
     {
         if (LogoExists()) System.IO.File.Delete(BrandingPath);
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Company logo removed", "branding");
@@ -331,7 +346,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         return RedirectToAction(nameof(Letterhead));
     }
 
-    public async Task<IActionResult> Audit()
+    [Authorize(Policy = "audit.view")]
+    public async Task<IActionResult Audit()
     {
         return View(await db.AuditLogs.OrderByDescending(x => x.PerformedDate).Take(500).ToListAsync());
     }
