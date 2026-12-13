@@ -4,6 +4,7 @@ using LetterVault.Data;
 using LetterVault.Models;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
+using QuestPDF.Drawing;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System.Net;
@@ -20,6 +21,9 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
     public async Task<byte[]> GenerateAsync(Letter letter, string? printedByDisplayName = null)
     {
         RegisterBrandFonts();
+        var webRootForFonts = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+        var bodyFont = File.Exists(Path.Combine(webRootForFonts, "fonts", "Satoshi-Regular.otf")) ? "Satoshi" : "Arial";
+        var headingFont = File.Exists(Path.Combine(webRootForFonts, "fonts", "ClashGrotesk-Semibold.ttf")) ? "Clash Grotesk" : "Arial";
         var head = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
         var company = string.IsNullOrWhiteSpace(head?.Name)
             ? (config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Private Limited")
@@ -64,7 +68,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             page.MarginHorizontal(10, Unit.Millimetre);
             page.MarginTop(10, Unit.Millimetre);
             page.MarginBottom(27, Unit.Millimetre);
-            page.DefaultTextStyle(x => x.FontFamily("Satoshi").FontSize(10).FontColor(Colors.Grey.Darken3));
+            page.DefaultTextStyle(x => x.FontFamily(bodyFont).FontSize(10).FontColor(Colors.Grey.Darken3));
 
             if (watermark is { Length: > 0 })
                 page.Background().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
@@ -109,7 +113,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 column.Spacing(8);
                 column.Item().Row(row =>
                 {
-                    row.RelativeItem().Text($"Ref: {letter.ReferenceNo}").FontFamily("Clash Grotesk").SemiBold();
+                    row.RelativeItem().Text($"Ref: {letter.ReferenceNo}").FontFamily(headingFont).SemiBold();
                     row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy")).FontFamily("Satoshi");
                 });
                 column.Item().PaddingTop(8).Text(letter.Subject).FontFamily("Clash Grotesk").SemiBold().FontSize(12);
