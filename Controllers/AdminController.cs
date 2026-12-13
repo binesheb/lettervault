@@ -36,7 +36,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         if (username.Length < 3 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
             !await db.Roles.AnyAsync(x => x.Name == role && x.IsActive) ||
-            (role != "Administrator" && (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0)) ||
+            (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
@@ -218,22 +218,30 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Policy = "superadmin")]
-    public async Task<IActionResult SaveRole(int? id, string? name, string? permissionProfile)
+    public async Task<IActionResult> SaveRole(int? id, string? name, string? permissionProfile, string[]? permissions)
     {
         name = (name ?? "").Trim();
-        if (name.Length is < 2 or > 80 || !new[] { "Administrator", "User", "ReadOnly" }.Contains(permissionProfile ?? ""))
-        { TempData["Error"] = "Role name must be 2–80 characters and permission profile must be valid."; return RedirectToAction(nameof(Organization)); }
-        var item = id.HasValue ? await db.Roles.FindAsync(id.Value) : new AppRole { Name = name, PermissionProfile = permissionProfile! };
+        var isCustom = permissionProfile == "Custom";
+        var selectedPermissions = (permissions ?? []).Distinct(StringComparer.Ordinal).ToArray();
+        var validProfile = new[] { "Administrator", "User", "ReadOnly", "Custom" }.Contains(permissionProfile ?? "");
+        if (name.Length is < 2 or > 80 || !validProfile ||
+            (isCustom && !PermissionCatalog.IsValid(selectedPermissions)))
+        { TempData["Error"] = "Enter a valid role name and select at least one valid module/action permission for a custom role."; return RedirectToAction(nameof(Organization)); }
+        var item = id.HasValue ? await db.Roles.FindAsync(id.Value) : new AppRole { Name = name, PermissionProfile = permissionProfile!, PermissionsJson = "[]" };
         if (item is null) return NotFound();
         if (await db.Roles.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A role with that name already exists."; return RedirectToAction(nameof(Organization)); }
         if (id.HasValue && new[] { "Administrator", "User", "ReadOnly" }.Contains(item.Name) && item.Name != name)
         { TempData["Error"] = "Built-in role names cannot be renamed."; return RedirectToAction(nameof(Organization)); }
+        if (new[] { "Administrator", "User", "ReadOnly" }.Contains(item.Name) && permissionProfile != item.Name)
+        { TempData["Error"] = "Built-in roles must retain their matching permission profile."; return RedirectToAction(nameof(Organization)); }
         if (item.PermissionProfile == "Administrator" && permissionProfile != "Administrator" &&
             await db.Roles.CountAsync(x => x.IsActive && x.PermissionProfile == "Administrator") <= 1)
         { TempData["Error"] = "At least one active Administrator permission profile must remain."; return RedirectToAction(nameof(Organization)); }
         var previousName = item.Name;
-        item.Name = name; item.PermissionProfile = permissionProfile!;
+        item.Name = name;
+        item.PermissionProfile = permissionProfile!;
+        item.PermissionsJson = PermissionCatalog.Serialize(isCustom ? selectedPermissions : PermissionCatalog.Defaults(permissionProfile!));
         if (!id.HasValue) db.Roles.Add(item);
         else if (previousName != name)
         {
@@ -241,7 +249,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             foreach (var assignedUser in assignedUsers) assignedUser.Role = name;
         }
         await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Role updated" : "Role created", item.Id.ToString(), $"{name} ({permissionProfile})");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Role updated" : "Role created", item.Id.ToString(), $"{name} ({permissionProfile}) permissions={item.PermissionsJson}");
+        TempData["Success"] = "Role and permissions saved. Changes take effect on the user's next request.";
         return RedirectToAction(nameof(Organization));
     }
 
