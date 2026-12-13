@@ -124,7 +124,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [HttpPost, Authorize(Roles = "Administrator"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Restore(int id)
     {
         var letter = await db.Letters.FindAsync(id);
@@ -159,7 +159,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     private async Task<List<Showroom>> GetAvailableShowroomsAsync()
     {
         var query = db.Showrooms.AsNoTracking().Where(x => x.IsActive);
-        if (!User.IsInRole("Administrator"))
+        if (!User.IsInRole("Superadmin"))
         {
             var uid = CurrentUserId();
             query = query.Where(x => db.UserShowrooms.Any(a => a.UserId == uid && a.ShowroomId == x.Id)
