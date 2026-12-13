@@ -59,11 +59,14 @@ jobs:
           USERS_HTML="$(mktemp)"
           READER_LOGIN_HTML="$(mktemp)"
           READER_COOKIE_JAR="$(mktemp)"
+          ARCHIVER_COOKIE_JAR="$(mktemp)"
+          ARCHIVER_LOGIN_HTML="$(mktemp)"
+          DETAILS_HTML="$(mktemp)"
           LETTERS_HTML="$(mktemp)"
           LETTER_CREATE_HTML="$(mktemp)"
           LETTER_DETAILS_HTML="$(mktemp)"
           PDF_FILE="$(mktemp)"
-          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML" "$SETUP_RESULT" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE"; docker compose down -v --remove-orphans' EXIT
+          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$ORG_HTML" "$SETUP_RESULT" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$ARCHIVER_COOKIE_JAR" "$ARCHIVER_LOGIN_HTML" "$DETAILS_HTML" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE"; docker compose down -v --remove-orphans' EXIT
 
           curl --silent --show-error --fail --cookie-jar "$COOKIE_JAR" "$BASE/Setup" -o "$SETUP_HTML"
           SETUP_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$SETUP_HTML" | head -n1)"
@@ -138,6 +141,13 @@ jobs:
             "$BASE/Admin/SaveRole" -o /dev/null
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$ORG_TOKEN" \
+            --data-urlencode "name=CI Scoped Archivist" \
+            --data-urlencode "permissionProfile=Custom" \
+            --data-urlencode "permissions=letters.view" \
+            --data-urlencode "permissions=letters.archive" \
+            "$BASE/Admin/SaveRole" -o /dev/null
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$ORG_TOKEN" \
             --data-urlencode "name=CI Test Showroom" \
             --data-urlencode "displayName=CI Test Showroom" \
             --data-urlencode "location=CI" \
@@ -200,6 +210,14 @@ jobs:
             --data-urlencode "departmentIds=1" \
             --data-urlencode "showroomIds=1" \
             "$BASE/Admin/CreateUser" -o /dev/null
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$USERS_TOKEN" \
+            --data-urlencode "username=ciarchiver" \
+            --data-urlencode "password=CiArchiverPassword123!Aa" \
+            --data-urlencode "role=CI Scoped Archivist" \
+            --data-urlencode "departmentIds=1" \
+            --data-urlencode "showroomIds=1" \
+            "$BASE/Admin/CreateUser" -o /dev/null
 
           curl --silent --show-error --fail --cookie-jar "$READER_COOKIE_JAR" "$BASE/Account/Login" -o "$READER_LOGIN_HTML"
           READER_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$READER_LOGIN_HTML" | head -n1)"
@@ -230,6 +248,31 @@ jobs:
             [[ "$RESTRICTED_STATUS" == "302" && "$RESTRICTED_REDIRECT" == *"/Account/Denied"* ]] || { echo "Expected access-denied redirect for $restricted_path, got $RESTRICTED_RESULT."; exit 1; }
           done
 
+          curl --silent --show-error --fail --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Account/Login" -o "$ARCHIVER_LOGIN_HTML"
+          ARCHIVER_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$ARCHIVER_LOGIN_HTML" | head -n1)"
+          [[ -n "$ARCHIVER_TOKEN" ]] || { echo "Archivist login token missing."; exit 1; }
+          curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$ARCHIVER_TOKEN" \
+            --data-urlencode "username=ciarchiver" \
+            --data-urlencode "password=CiArchiverPassword123!Aa" \
+            "$BASE/Account/Login" -o /dev/null
+
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$LETTER_ID" -o "$DETAILS_HTML"
+          DETAILS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          [[ -n "$DETAILS_TOKEN" ]] || { echo "Archivist details anti-forgery token missing."; exit 1; }
+          OUT_OF_SCOPE_ARCHIVE="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$DETAILS_TOKEN" --data-urlencode "id=$SECOND_LETTER_ID" "$BASE/Letters/Archive")"
+          [[ "$OUT_OF_SCOPE_ARCHIVE" == "404" ]] || { echo "Out-of-scope Archive should return 404, got $OUT_OF_SCOPE_ARCHIVE."; exit 1; }
+          OUT_OF_SCOPE_RESTORE="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$DETAILS_TOKEN" --data-urlencode "id=$SECOND_LETTER_ID" "$BASE/Letters/Restore")"
+          [[ "$OUT_OF_SCOPE_RESTORE" == "404" ]] || { echo "Out-of-scope Restore should return 404, got $OUT_OF_SCOPE_RESTORE."; exit 1; }
+          IN_SCOPE_ARCHIVE="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$DETAILS_TOKEN" --data-urlencode "id=$LETTER_ID" "$BASE/Letters/Archive")"
+          [[ "$IN_SCOPE_ARCHIVE" == "302" ]] || { echo "In-scope Archive should succeed, got $IN_SCOPE_ARCHIVE."; exit 1; }
+          IN_SCOPE_RESTORE="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$DETAILS_TOKEN" --data-urlencode "id=$LETTER_ID" "$BASE/Letters/Restore")"
+          [[ "$IN_SCOPE_RESTORE" == "302" ]] || { echo "In-scope Restore should succeed, got $IN_SCOPE_RESTORE."; exit 1; }
+
           SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
           [[ "$SETUP_STATUS" == "302" ]] || { echo "Setup endpoint was not closed after completion (HTTP $SETUP_STATUS)."; exit 1; }
-          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions and department/showroom intersection passed."
+          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions, department/showroom intersection and archive/restore scope passed."
