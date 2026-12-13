@@ -23,29 +23,19 @@
     }
 </div>
 <form asp-action="Letterhead" method="post" class="card card-body mb-4">@Html.AntiForgeryToken()<input type="hidden" asp-for="Id"/><input type="hidden" asp-for="Name"/>
-    <h2 class="h5">Correspondence reference numbering</h2>
-    <p class="text-secondary">Configure the reference assigned when a new letter is created. Existing references are never changed.</p>
-    <div class="row g-3">
-        <div class="col-md-4"><label asp-for="ReferencePrefix" class="form-label">Prefix</label><input asp-for="ReferencePrefix" class="form-control" maxlength="20"/><span class="form-text">Example: JS</span></div>
-        <div class="col-md-8"><label asp-for="ReferenceFormat" class="form-label">Reference format</label><input asp-for="ReferenceFormat" class="form-control font-monospace" maxlength="100"/><span class="form-text">Use {PREFIX}, {YEAR} and {SEQ} exactly once each. Separators and token order are configurable.</span></div>
-        <div class="col-md-4"><label asp-for="ReferenceSequencePadding" class="form-label">Sequence digits</label><input asp-for="ReferenceSequencePadding" type="number" min="1" max="12" class="form-control"/><span class="form-text">6 produces 000001.</span></div>
-        <div class="col-12"><div class="alert alert-light border mb-0"><strong>Preview:</strong> <code id="referencePreview">JS/2026/000001</code></div></div>
+    <h2 class="h5">Correspondence letterhead</h2>
+    <p class="text-secondary mb-3">Reference numbering is fixed by company policy and cannot be changed here.</p>
+    <div class="alert alert-light border mb-3">
+        <div><strong>Reference format</strong></div>
+        <code>JSPL/SHOWROOM/DEPARTMENT/YYYY-YY/000001</code>
+        <ul class="small mb-0 mt-2">
+            <li>One independent sequence per showroom and department.</li>
+            <li>Financial year: 1 April to 31 March, determined by the letter date.</li>
+            <li>Six-digit sequence resets to 000001 for each combination every financial year.</li>
+            <li>Showroom and department names are converted to uppercase codes with spaces and punctuation removed.</li>
+        </ul>
     </div>
-    <button class="btn btn-primary align-self-start mt-3">Save numbering &amp; letterhead settings</button>
+    <div class="mb-3"><label asp-for="HeaderHtml" class="form-label">Letterhead header (HTML)</label><textarea asp-for="HeaderHtml" class="form-control" rows="5"></textarea></div>
+    <div class="mb-3"><label asp-for="FooterHtml" class="form-label">Letterhead footer (HTML)</label><textarea asp-for="FooterHtml" class="form-control" rows="3"></textarea></div>
+    <button class="btn btn-primary align-self-start">Save letterhead settings</button>
 </form>
-<script>
-(() => {
-    const prefix = document.getElementById('ReferencePrefix');
-    const format = document.getElementById('ReferenceFormat');
-    const padding = document.getElementById('ReferenceSequencePadding');
-    const preview = document.getElementById('referencePreview');
-    const update = () => {
-        const digits = Math.min(12, Math.max(1, Number(padding.value) || 6));
-        preview.textContent = format.value.replaceAll('{PREFIX}', prefix.value || 'JS')
-            .replaceAll('{YEAR}', new Date().getFullYear())
-            .replaceAll('{SEQ}', String(1).padStart(digits, '0'));
-    };
-    [prefix, format, padding].forEach(x => x.addEventListener('input', update));
-    update();
-})();
-</script>
