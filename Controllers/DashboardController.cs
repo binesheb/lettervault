@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace LetterVault.Controllers;
-[Authorize]
+[Authorize(Policy = "dashboard.view")]
 public class DashboardController(AppDbContext db, LetterAccessService access) : Controller
 {
     public async Task<IActionResult> Index()
