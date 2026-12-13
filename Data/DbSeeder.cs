@@ -37,5 +37,39 @@ public static class DbSeeder
             });
 
         await db.SaveChangesAsync();
+
+        // Backfill suggested shortcodes for existing organization rows. Codes are
+        // unique within their own entity type; suffix collisions deterministically.
+        var departmentsInDb = await db.Departments.OrderBy(x => x.Id).ToListAsync();
+        var usedDepartmentCodes = departmentsInDb.Where(x => !string.IsNullOrWhiteSpace(x.ShortCode))
+            .Select(x => x.ShortCode!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in departmentsInDb.Where(x => string.IsNullOrWhiteSpace(x.ShortCode)))
+        {
+            item.ShortCode = MakeUniqueCode(OrganizationShortCode.Suggest(item.Name), usedDepartmentCodes);
+            usedDepartmentCodes.Add(item.ShortCode);
+        }
+
+        var showroomsInDb = await db.Showrooms.OrderBy(x => x.Id).ToListAsync();
+        var usedShowroomCodes = showroomsInDb.Where(x => !string.IsNullOrWhiteSpace(x.ShortCode))
+            .Select(x => x.ShortCode!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in showroomsInDb.Where(x => string.IsNullOrWhiteSpace(x.ShortCode)))
+        {
+            item.ShortCode = MakeUniqueCode(OrganizationShortCode.Suggest(item.Name), usedShowroomCodes);
+            usedShowroomCodes.Add(item.ShortCode);
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private static string MakeUniqueCode(string suggested, HashSet<string> used)
+    {
+        var candidate = suggested;
+        var suffix = 2;
+        while (used.Contains(candidate))
+        {
+            var digits = suffix.ToString();
+            candidate = suggested[..Math.Min(suggested.Length, 12 - digits.Length)] + digits;
+            suffix++;
+        }
+        return candidate;
     }
 }
