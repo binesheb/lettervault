@@ -14,9 +14,9 @@ cd lettervault
 sudo bash install.sh
 ```
 
-The interactive installer asks for the Web GUI port (default: `3000`), creates private environment settings and secure initial credentials, builds the application, starts the containers and waits for the login page to respond.
+The interactive installer asks for the Web GUI port (default: `3000`), creates private database settings, builds the application, starts the containers and waits for the web application to respond. On a fresh install, the browser presents a first-run wizard to configure the company identity and create the initial Superadmin account.
 
-Open `http://SERVER-IP:PORT` from your internal network. The installer prints the initial administrator password once; save it securely.
+Open `http://SERVER-IP:PORT` from your internal network and complete the first-run setup. The Superadmin password is set in the browser and only its hash is stored in SQL Server.
 
 To change the port or rerun deployment later:
 
@@ -24,7 +24,7 @@ To change the port or rerun deployment later:
 sudo bash install.sh
 ```
 
-The installer preserves existing database/admin secrets and persistent Docker volumes.
+The installer preserves existing database secrets and persistent Docker volumes. Existing installations with user accounts are recognised as already configured; the first active Administrator is safely promoted to Superadmin during the additive upgrade.
 
 ## Company branding
 
