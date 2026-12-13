@@ -65,26 +65,36 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "users.manage")]
     public async Task<IActionResult> ToggleActive(int id)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await AcquireSuperadminGovernanceLockAsync();
         var user = await db.Users.FindAsync(id);
-        if (user is null) return NotFound();
+        if (user is null)
+        {
+            await transaction.RollbackAsync();
+            return NotFound();
+        }
         if (user.Id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!))
         {
+            await transaction.RollbackAsync();
             TempData["Error"] = "You cannot disable your own account.";
             return RedirectToAction(nameof(Users));
         }
         if (user.IsSuperAdmin && !User.IsInRole("Superadmin"))
         {
+            await transaction.RollbackAsync();
             TempData["Error"] = "Only a Superadmin can change another Superadmin account.";
             return RedirectToAction(nameof(Users));
         }
         if (user.IsSuperAdmin && user.IsActive &&
             await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
         {
+            await transaction.RollbackAsync();
             TempData["Error"] = "The last active Superadmin cannot be disabled.";
             return RedirectToAction(nameof(Users));
         }
         user.IsActive = !user.IsActive;
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsActive ? "User enabled" : "User disabled", user.Id.ToString(), user.Username);
         return RedirectToAction(nameof(Users));
     }
@@ -93,21 +103,30 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "superadmin")]
     public async Task<IActionResult> ToggleSuperAdmin(int id)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await AcquireSuperadminGovernanceLockAsync();
         var user = await db.Users.FindAsync(id);
-        if (user is null) return NotFound();
+        if (user is null)
+        {
+            await transaction.RollbackAsync();
+            return NotFound();
+        }
         if (!user.IsSuperAdmin && !user.IsActive)
         {
+            await transaction.RollbackAsync();
             TempData["Error"] = "Enable the account before promoting it to Superadmin.";
             return RedirectToAction(nameof(Users));
         }
         if (user.IsSuperAdmin && user.IsActive &&
             await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
         {
+            await transaction.RollbackAsync();
             TempData["Error"] = "The last active Superadmin cannot be demoted.";
             return RedirectToAction(nameof(Users));
         }
         user.IsSuperAdmin = !user.IsSuperAdmin;
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsSuperAdmin ? "Superadmin granted" : "Superadmin revoked", user.Id.ToString(), user.Username);
         TempData["Success"] = user.IsSuperAdmin
             ? $"Superadmin access granted to {user.Username}. Their next request will refresh their session."
@@ -404,6 +423,22 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     {
         return View(await db.AuditLogs.OrderByDescending(x => x.PerformedDate).Take(500).ToListAsync());
     }
+    private async Task AcquireSuperadminGovernanceLockAsync()
+    {
+        await db.Database.ExecuteSqlRawAsync("""
+            DECLARE @lockResult int;
+            EXEC @lockResult = sp_getapplock
+                @Resource = N'LetterVault.Superadmin.Governance',
+                @LockMode = N'Exclusive',
+                @LockOwner = N'Transaction',
+                @LockTimeout = 10000;
+            IF @lockResult < 0
+            BEGIN
+                THROW 51000, 'Unable to acquire Superadmin governance lock.', 1;
+            END;
+            """);
+    }
+
     private bool CanAssignRole(AppRole role)
     {
         if (User.IsInRole("Superadmin")) return true;
