@@ -27,6 +27,7 @@ public class ReferenceNumberService(AppDbContext db)
             throw new InvalidOperationException("The showroom and department codes exceed the supported reference scope length.");
 
         var financialYearStart = GetFinancialYearStart(letterDate);
+        var financialYear = $"{financialYearStart}-{(financialYearStart + 1) % 100:00}";
 
         // Serializable isolation plus the composite primary key protects the sequence
         // against concurrent requests for the same scope while allowing other scopes
@@ -62,7 +63,6 @@ public class ReferenceNumberService(AppDbContext db)
             ? "{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}" : letterhead.ReferenceFormat;
         var prefix = string.IsNullOrWhiteSpace(letterhead?.ReferencePrefix) ? "JSPL" : letterhead.ReferencePrefix.Trim();
         var padding = letterhead?.ReferenceSequencePadding is >= 1 and <= 12 ? letterhead.ReferenceSequencePadding : 6;
-        var financialYear = $"{financialYearStart}-{(financialYearStart + 1) % 100:00}";
         return FormatConfiguredReference(format, prefix, showroomCode, departmentCode, financialYear, counter.LastNumber, padding);
     }
 
