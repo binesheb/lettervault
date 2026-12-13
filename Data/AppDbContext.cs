@@ -36,6 +36,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Showroom>().Property(x => x.ShortCode).HasMaxLength(12);
         b.Entity<Showroom>().HasIndex(x => x.ShortCode).IsUnique().HasFilter("[ShortCode] IS NOT NULL");
         b.Entity<Showroom>().Property(x => x.Location).HasMaxLength(200);
+        b.Entity<Showroom>().Property(x => x.DisplayName).HasMaxLength(150);
+        b.Entity<Showroom>().Property(x => x.Address).HasMaxLength(500);
+        b.Entity<Showroom>().Property(x => x.State).HasMaxLength(100);
+        b.Entity<Showroom>().Property(x => x.GSTIN).HasMaxLength(15);
+        b.Entity<Showroom>().Property(x => x.Phone).HasMaxLength(30);
         b.Entity<Showroom>().HasIndex(x => x.Name).IsUnique();
         b.Entity<AppRole>().Property(x => x.Name).HasMaxLength(80);
         b.Entity<AppRole>().Property(x => x.PermissionProfile).HasMaxLength(30);
