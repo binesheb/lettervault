@@ -8,7 +8,7 @@ LetterVault is an active development build. The first-run setup, Superadmin gove
 
 | Area | Status | Notes |
 |---|---|---|
-| First-run setup | Implemented in source; CI smoke test added | Fresh database routes to Setup. Company identity and initial Superadmin are committed atomically under a SQL application lock. Setup closes after completion. |
+| First-run setup | Implemented in source; CI smoke test added | Fresh database routes to Setup. Company identity and initial Superadmin are committed atomically under a SQL application lock. A 192-bit one-time installer token is required, setup POST is rate-limited, and setup closes after completion. |
 | Superadmin | Implemented in source | Global module and record access; server-side bypass; legacy upgrade promotes the first active Administrator; last active Superadmin cannot be disabled or demoted; additional Superadmins can be explicitly granted/revoked by an existing Superadmin. |
 | Custom roles and permissions | Implemented in source; unit tests added | Explicit module/action permission list stored with each role; controller policies enforce permissions; role changes invalidate stale sessions. |
 | User organization scope | Implemented, needs acceptance test | Non-Superadmin accounts remain limited to own letters or matching department AND showroom assignments. |
