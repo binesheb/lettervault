@@ -1,4 +1,5 @@
 using LetterVault.Models;
+using LetterVault.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace LetterVault.Data;
