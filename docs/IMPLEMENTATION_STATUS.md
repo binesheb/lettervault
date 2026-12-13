@@ -1,38 +1,85 @@
-# Implementation status — verified CI build
+# Implementation status — LetterVault
 
-Last updated: 2026-12-11
+Last reviewed: 2026-12-13  
+PRD: [PRD.md](PRD.md) v2.0  
+Traceability: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md)  
+Reviewed main commit: `f2deab1db3a4c7856c471726bfd2291f56aec810`
 
-LetterVault remains an active development build, not a production release. GitHub Actions run 51 passed for the current code: .NET 8 restore, Release build (0 warnings / 0 errors), installer syntax validation, Docker Compose configuration, container startup against SQL Server, and HTTP login-endpoint smoke test all succeeded. The application has not yet been deployed and acceptance-tested on jsplserver.
+> This is an evidence-based engineering snapshot, not a production certification. A feature can be implemented in source and still require integration, business acceptance or production verification.
 
-| Area | Current status | Notes |
+## Current assessment
+
+LetterVault has a working ASP.NET Core MVC application foundation with local authentication, user/organisation administration, correspondence CRUD, scoped access, annual reference numbering, PDF generation, search, archive controls, audit events and Docker packaging.
+
+The repository is still an active development baseline. Production rollout is blocked until the critical database lifecycle, production licensing, security, PDF acceptance and backup/restore work is completed.
+
+## Feature status
+
+| Area | Status | Evidence / qualification |
 |---|---|---|
-| Local authentication | Implemented, basic | Cookie auth; BCrypt password hashes; initial admin seeded from environment variables; local-only post-login redirects. |
-| Login protection | Implemented, basic | Five POST attempts per client IP per minute. No persistent account lockout or alerting. |
-| Reverse proxy support | Implemented, configurable | Forwarded headers are accepted only from known proxies; configure one trusted proxy IP using `LETTERVAULT_TRUSTED_PROXY`. |
-| Roles and scoped authorization | Implemented on security branch; CI pending | Administrator global access; other users: own letters OR matching assigned department AND showroom. Strict 404 for out-of-scope letter IDs. Requires integration acceptance tests before production. |
-| User administration | Implemented, basic | Create, disable/enable and reset password. |
-| Dashboard | Implemented | Total, today, month, year and latest 20. |
-| Letter creation/edit | Implemented, basic | Required fields, rich-text editor integration, creator/admin edit permission. |
-| Reference numbering | Implemented, configurable | Administrator configures prefix, format template and sequence padding in Administration → Company branding & letterhead. Default JS/YYYY/000001. Yearly SQL counter, serializable transaction and unique index; existing references remain unchanged when the format changes; failed saves may leave a sequence gap. |
-| Search | Implemented with server-side scope filter | Reference/subject/department/showroom/creator and date range; counts and pagination are scoped. No body-text indexing. |
-| Letter archive management | Implemented, basic | Administrator archive/restore actions, Active/Archived/All filter and audit entries. |
-| Company logo upload | Implemented | Administrator upload/remove, PNG/JPEG/WebP signature checks, 2 MB limit, persistent Docker volume; runtime/image-format acceptance testing remains. |
-| Letterhead administration | Partially implemented | HTML header/footer fields; exact approved stationery geometry is not yet configured. |
-| PDF generation | Partially implemented | Generated on save and stored in a private Docker volume; uploaded company logo and company heading are included. Body is sanitised and rendered as text; rich formatting and print fidelity need work. |
-| PDF archive | Implemented, basic | PDF stored outside the web root and path recorded in SQL. Backup/restore still needs testing. |
-| Audit | Partially implemented | Create/update/PDF download and admin user/letterhead/archive events; login, view, search and other events are not yet covered. |
-| Docker deployment | Implemented, not production-certified | Interactive port-selecting installer, Compose stack, persistent SQL/PDF/branding volumes. SQL Server Developer edition is for development/testing only. |
-| CI | Verified | Current GitHub Actions run passed .NET 8 restore/build, `bash -n install.sh` and Docker image build. |
-| Database schema lifecycle | Not production-ready | Startup currently uses EnsureCreated. A controlled EF Core migration/adoption plan is required before schema evolution on an existing database. |
-| HTTPS/security hardening | Not production-ready | Configure HTTPS, trusted proxy, secure cookie policy, network restrictions, secrets handling and monitoring. Validate rate-limit behaviour through the actual proxy path. |
-| Performance/capacity | Not tested | 100 concurrent users / 100,000 documents targets require load testing. |
-| Licensing | Needs review | Confirm SQL Server production licensing and CKEditor 5 / QuestPDF licence eligibility. |
+| Local authentication | Implemented, basic | Cookie authentication and BCrypt password hashing |
+| Login abuse protection | Partial | Five POST attempts per client IP per minute; proxy-path and operational monitoring need validation |
+| Roles / permission profiles | Implemented, basic | Administrator, User and ReadOnly profiles; named roles map to permission profiles |
+| User administration | Implemented, basic | Create, activate/deactivate and password reset |
+| Multiple department assignments | Implemented | UserDepartment assignments and legacy single assignment support |
+| Multiple showroom assignments | Implemented | UserShowroom assignments and legacy single assignment support |
+| Combined access scope | Implemented in main; acceptance pending | Own letter OR department AND showroom; shared access uses active assignments |
+| Stale account/role revalidation | Implemented in main | Active account/role revalidated by cookie event service; end-to-end test remains required |
+| Department/showroom administration | Implemented, basic | Admin-managed active entities |
+| Letter creation/editing | Implemented, basic | Required date, department, showroom, subject and HTML body |
+| Reference numbering | Implemented for current policy | Calendar-year shared counter; configurable prefix, format and padding; serializable transaction |
+| Financial-year / per-showroom / per-department numbering | Not approved / not implemented in main | Treat PR #12 as a proposal until product owner decision and merge |
+| Search and pagination | Implemented, basic | Server-side filters and pagination; no body full-text search |
+| Archive and restore | Implemented, basic | Administrator actions; archive records remain in database |
+| Rich-text authoring | Partial | Editor integration exists; Word paste and complex content require acceptance |
+| A4 preview | Implemented, visual validation pending | Browser preview must be compared to generated output |
+| Letterhead/logo administration | Partial | Header/footer settings and logo upload exist; approved stationery geometry not signed off |
+| PDF generation | Partial | QuestPDF; rich formatting, tables, images, fonts and page breaks need validation |
+| Private PDF storage | Implemented in application design | App_Data path mounted in persistent volume outside wwwroot; verify deployed mount and access |
+| Audit trail | Partial | Several letter and admin events recorded; full authentication/security audit and retention policy remain |
+| Docker installer | Implemented, not production-certified | Compose stack and persistent SQL/PDF/branding volumes |
+| SQL edition/licensing | Production blocker | Compose currently selects SQL Server Developer; production edition/licence required |
+| Database schema lifecycle | Production blocker | EnsureCreated plus startup SQL; migration/adoption strategy required |
+| HTTPS / reverse proxy | Partial | Forwarded-header trust configuration and HSTS; production TLS/cookie path must be validated |
+| CI | Implemented, limited coverage | Build/container checks and policy tests exist; verify latest workflow run before release |
+| Deployment automation | Not production-accepted | Review open deployment PR/workflow, credentials, rollback and jsplserver test |
+| Backup/restore | Not verified | SQL, PDF and branding volumes need consistent backup and successful restore rehearsal |
+| Capacity/performance | Not verified | 100 concurrent users and 100k records remain untested |
+| Third-party licensing | Decision required | Confirm CKEditor and QuestPDF terms for intended company use |
 
-## Immediate next engineering steps
-1. Run the access-control tests and deploy to an isolated test environment on jsplserver; complete docs/ACCESS_CONTROL_TEST_PLAN.md.
-2. Create a safe EF Core migrations and existing-database adoption plan.
-3. Improve PDF rich-text rendering and validate against the approved company letterhead.
-4. Complete audit coverage, security hardening and monitoring.
-5. Test database and all file-volume backup/restore.
-6. Load-test search, numbering and PDF generation.
-7. Select a production SQL Server edition/licence before staff rollout.
+## Release blockers (P0)
+
+1. Design and test EF Core migrations/adoption for existing installations; remove dependence on ad-hoc startup schema changes as the long-term upgrade strategy.
+2. Select and configure a production-licensed SQL Server edition.
+3. Implement and test password-reset session invalidation.
+4. Complete access-control integration tests against SQL Server and the deployed application, including direct PDF URLs, counts, pagination and assignment revocation.
+5. Approve the official letterhead and validate PDF output for normal, long, table-heavy and image-containing letters.
+6. Implement and rehearse backups/restores for SQL data, generated PDFs and branding assets.
+7. Enforce and verify HTTPS, secure cookies, trusted proxy configuration and secret handling.
+8. Confirm production licence eligibility for all relevant third-party components.
+
+## P1 operational completion
+
+- Complete audit coverage for login events, user/role/assignment/letterhead/numbering administration and relevant document access.
+- Define audit retention, export and review ownership.
+- Add integration tests for CRUD, archive/restore, reference concurrency and PDF access.
+- Add health checks, monitoring and operational alerting.
+- Load-test search, reference allocation and PDF generation.
+- Reconcile deployment automation with the production host and prove safe rollback/forward recovery.
+- Update operational documentation with tested commands and recovery evidence.
+
+## Verification log
+
+| Date | Commit / environment | Verification | Result |
+|---|---|---|---|
+| 2026-12-13 | `f2deab1`, GitHub main | Repository source/document review for PRD baseline | Completed; not a runtime test |
+| Pending | PR CI run | Build, unit tests, container smoke test | To be recorded after PR checks |
+| Pending | Isolated jsplserver test environment | Access, PDF, migrations, backup/restore and proxy acceptance | Not run in this documentation change |
+
+## Maintenance rules
+
+- Update this file only when new code/test/deployment evidence exists.
+- Record the exact commit SHA and environment for each verification.
+- Keep requirement-level details in REQUIREMENTS_TRACEABILITY.md.
+- Do not claim production acceptance from compilation, unit tests or container startup alone.
+- Update this file and the traceability matrix alongside significant feature pull requests.
