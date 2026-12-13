@@ -415,9 +415,25 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
         current.HeaderHtml = sanitizer.Sanitize(input.HeaderHtml ?? "");
         current.FooterHtml = sanitizer.Sanitize(input.FooterHtml ?? "");
+        if (User.IsInRole("Superadmin"))
+        {
+            if (!ReferenceNumberService.IsValidFormat(input.ReferenceFormat) ||
+                string.IsNullOrWhiteSpace(input.ReferencePrefix) || input.ReferencePrefix.Trim().Length > 20 ||
+                input.ReferenceSequencePadding is < 1 or > 12)
+            {
+                TempData["Error"] = "Reference format must include {PREFIX}, {SHOWROOM}, {DEPARTMENT}, {YEAR} and {SEQ}. Prefix and sequence padding are also required.";
+                return RedirectToAction(nameof(Letterhead));
+            }
+            current.ReferenceFormat = input.ReferenceFormat.Trim();
+            current.ReferencePrefix = input.ReferencePrefix.Trim();
+            current.ReferenceSequencePadding = input.ReferenceSequencePadding;
+        }
         await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead updated", current.Id.ToString());
-        TempData["Success"] = "Letterhead settings saved. Reference numbering is fixed to the JSPL showroom/department/financial-year format.";
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead updated", current.Id.ToString(),
+            User.IsInRole("Superadmin") ? $"reference={current.ReferenceFormat}; prefix={current.ReferencePrefix}; padding={current.ReferenceSequencePadding}" : "header/footer");
+        TempData["Success"] = User.IsInRole("Superadmin")
+            ? "Letterhead settings and permitted reference numbering settings saved."
+            : "Letterhead settings saved. Reference numbering remains controlled by Superadmin.";
         return RedirectToAction(nameof(Letterhead));
     }
 
