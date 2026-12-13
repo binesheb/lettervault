@@ -33,7 +33,7 @@ Sign in as an Administrator and open **Administration → Company branding & let
 ## Correspondence workflow
 
 - Create letters with date, department, subject and rich-text content.
-- Assign yearly references using the administrator-configurable format (default: `JS/YYYY/000001`). In **Administration → Company branding & letterhead**, configure the prefix, token order/separators and sequence padding. Supported tokens: `{PREFIX}`, `{YEAR}` and `{SEQ}`; each must appear exactly once. Existing references are never rewritten, and the annual sequence remains independent for each year.
+- Generate references in the fixed format `JSPL/SHOWROOM/DEPARTMENT/YYYY-YY/000001`. Showroom and department segments are generated from their names by removing spaces/punctuation and converting letters to uppercase (for example, `Palarivattom` → `PALARIVATTOM`, `Human Resources` → `HUMANRESOURCES`). Each showroom + department pair has its own six-digit sequence for each financial year (1 April–31 March), based on the letter date. The sequence resets to `000001` on 1 April for every pair. Existing references are never rewritten; issued numbers are not reused.
 - Search by reference, subject, department, creator and date range, with server-side pagination (25 records per page).
 - Download generated PDF copies.
 - Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.
