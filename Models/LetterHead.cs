@@ -17,4 +17,11 @@ public class LetterHead
     public string ReferencePrefix { get; set; } = "JSPL";
     [Range(1, 12)]
     public int ReferenceSequencePadding { get; set; } = 6;
+
+    [StringLength(250)]
+    public string FooterLocations { get; set; } = "KOCHI | TRIVANDRUM | THRISSUR | CALICUT | MANGALORE";
+    [StringLength(30)]
+    public string CompanyGSTIN { get; set; } = "32AABCJ9829N1Z3";
+    [StringLength(30)]
+    public string CompanyCIN { get; set; } = "U52321KL1994PTC007763";
 }
