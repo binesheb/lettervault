@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Encodings.Web;
 using LetterVault.Data;
 using LetterVault.Models;
+using LetterVault.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -61,9 +62,13 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
             var adminRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == "Administrator");
             if (adminRole is null)
             {
-                adminRole = new AppRole { Name = "Administrator", PermissionProfile = "Administrator", IsActive = true };
+                adminRole = new AppRole { Name = "Administrator", PermissionProfile = "Administrator", PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults("Administrator")), IsActive = true };
                 db.Roles.Add(adminRole);
             }
+            adminRole.IsActive = true;
+            adminRole.PermissionProfile = "Administrator";
+            adminRole.PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults("Administrator"));
+
             var user = new AppUser
             {
                 Username = username,
