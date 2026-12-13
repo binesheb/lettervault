@@ -33,7 +33,7 @@ Sign in as an Administrator and open **Administration → Company branding & let
 ## Correspondence workflow
 
 - Create letters with date, department, subject and rich-text content.
-- Generate references in the fixed format `JSPL/SHOWROOM/DEPARTMENT/YYYY-YY/000001`. Showroom and department segments are generated from their names by removing spaces/punctuation and converting letters to uppercase (for example, `Palarivattom` → `PALARIVATTOM`, `Human Resources` → `HUMANRESOURCES`). Each showroom + department pair has its own six-digit sequence for each financial year (1 April–31 March), based on the letter date. The sequence resets to `000001` on 1 April for every pair. Existing references are never rewritten; issued numbers are not reused.
+- Generate references in the fixed format `JSPL/SHOWROOM-CODE/DEPARTMENT-CODE/YYYY-YY/000001`. Administrators can set a 2–12 character alphanumeric shortcode for every showroom and department in **Administration → Organization setup**. Blank codes are suggested automatically (e.g. `Palarivattom` → `PAL`, `Human Resources` → `HR`, `Accounts` → `ACC`); codes must be unique within the showroom or department list. Each showroom-code + department-code pair has its own six-digit sequence for each financial year (1 April–31 March), based on the letter date. The sequence resets to `000001` on 1 April for every pair. Changing a shortcode affects new references only; existing references are never rewritten.
 - Search by reference, subject, department, creator and date range, with server-side pagination (25 records per page).
 - Download generated PDF copies.
 - Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.
