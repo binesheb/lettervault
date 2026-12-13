@@ -145,6 +145,7 @@ jobs:
             --data-urlencode "permissionProfile=Custom" \
             --data-urlencode "permissions=letters.view" \
             --data-urlencode "permissions=letters.create" \
+            --data-urlencode "permissions=letters.edit" \
             --data-urlencode "permissions=letters.archive" \
             "$BASE/Admin/SaveRole" -o /dev/null
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
@@ -275,7 +276,22 @@ jobs:
           [[ "$OUT_OF_SCOPE_CREATE_STATUS" == "200" ]] || { echo "Out-of-scope create should return validation view, got $OUT_OF_SCOPE_CREATE_STATUS."; exit 1; }
           grep -q "Select a department assigned to your account" "$DETAILS_HTML" || { echo "Out-of-scope create was not rejected by server-side scope validation."; exit 1; }
 
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Edit/$LETTER_ID" -o "$DETAILS_HTML"
+          EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          [[ -n "$EDIT_TOKEN" ]] || { echo "Scoped edit form token missing."; exit 1; }
+          OUT_OF_SCOPE_EDIT_STATUS="$(curl --silent --output "$DETAILS_HTML" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$EDIT_TOKEN" \
+            --data-urlencode "LetterDate=2026-12-13" \
+            --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=CI Other Department" \
+            --data-urlencode "Subject=Tampered out of scope edit" \
+            --data-urlencode "ContentHtml=<p>Must not be saved</p>" \
+            "$BASE/Letters/Edit/$LETTER_ID")"
+          [[ "$OUT_OF_SCOPE_EDIT_STATUS" == "200" ]] || { echo "Out-of-scope edit should return validation view, got $OUT_OF_SCOPE_EDIT_STATUS."; exit 1; }
+          grep -q "Select a department assigned to your account" "$DETAILS_HTML" || { echo "Out-of-scope edit was not rejected by server-side scope validation."; exit 1; }
+
           curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$LETTER_ID" -o "$DETAILS_HTML"
+          DETAILS_TOKEN=
           DETAILS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
           [[ -n "$DETAILS_TOKEN" ]] || { echo "Archivist details anti-forgery token missing."; exit 1; }
           OUT_OF_SCOPE_ARCHIVE="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
@@ -293,4 +309,4 @@ jobs:
 
           SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
           [[ "$SETUP_STATUS" == "302" ]] || { echo "Setup endpoint was not closed after completion (HTTP $SETUP_STATUS)."; exit 1; }
-          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions, department/showroom intersection, server-side create scope and archive/restore scope passed."
+          echo "First-run setup, Superadmin sign-in, reference numbering, PDF generation, custom role permissions, department/showroom intersection, server-side create/edit scope and archive/restore scope passed."
