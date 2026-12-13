@@ -73,6 +73,7 @@ jobs:
           if grep -q "Setup could not be completed\|Complete setup" "$SETUP_RESULT"; then
             echo "Setup did not complete; returned form follows:"
             sed -n '1,220p' "$SETUP_RESULT"
+            docker compose logs --tail=160 lettervault sqlserver
             exit 1
           fi
 
