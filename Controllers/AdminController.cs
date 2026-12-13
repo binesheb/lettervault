@@ -29,13 +29,14 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Policy = "users.manage")]
-    public async Task<IActionResult> CreateUser(string? username, string? password, string? role, int[]? departmentIds, int[]? showroomIds)
+    public async Task<IActionResult> CreateUser(string? username, string? displayName, string? password, string? role, int[]? departmentIds, int[]? showroomIds)
     {
         username = (username ?? "").Trim();
+        displayName = (displayName ?? "").Trim();
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         var targetRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == role && x.IsActive);
-        if (username.Length < 3 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
+        if (username.Length < 3 || displayName.Length is < 2 or > 150 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
             targetRole is null || !CanAssignRole(targetRole) ||
             (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
@@ -49,7 +50,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "That username already exists.";
             return RedirectToAction(nameof(Users));
         }
-        var user = new AppUser { Username = username, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role!,
+        var user = new AppUser { Username = username, DisplayName = displayName, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role!,
             DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null,
             ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null };
         foreach (var departmentId in selectedDepartments) user.DepartmentAssignments.Add(new UserDepartment { User = user, DepartmentId = departmentId });
@@ -158,7 +159,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Policy = "users.manage")]
-    public async Task<IActionResult> UpdateUserAssignment(int id, string? role, int[]? departmentIds, int[]? showroomIds)
+    public async Task<IActionResult> UpdateUserAssignment(int id, string? displayName, string? role, int[]? departmentIds, int[]? showroomIds)
     {
         var user = await db.Users.Include(x => x.DepartmentAssignments).Include(x => x.ShowroomAssignments)
             .FirstOrDefaultAsync(x => x.Id == id);
@@ -168,10 +169,11 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Only a Superadmin can change another Superadmin's role or assignments.";
             return RedirectToAction(nameof(Users));
         }
+        displayName = (displayName ?? "").Trim();
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         var targetRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == role && x.IsActive);
-        if (targetRole is null || !CanAssignRole(targetRole) ||
+        if (displayName.Length is < 2 or > 150 || targetRole is null || !CanAssignRole(targetRole) ||
             (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
@@ -179,6 +181,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Select a permitted active role and only active departments/showrooms. Only Superadmin can assign administrative permissions you do not hold.";
             return RedirectToAction(nameof(Users));
         }
+        user.DisplayName = displayName;
         user.Role = role!;
         var removedDepartments = user.DepartmentAssignments.Where(x => !selectedDepartments.Contains(x.DepartmentId)).ToList();
         var removedShowrooms = user.ShowroomAssignments.Where(x => !selectedShowrooms.Contains(x.ShowroomId)).ToList();
@@ -244,20 +247,20 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Policy = "organization.manage")]
-    public async Task<IActionResult> SaveShowroom(int? id, string? name, string? displayName, string? location, string? shortCode, string? address, string? state, string? gstin, string? phone)
+    public async Task<IActionResult> SaveShowroom(int? id, string? name, string? location, string? shortCode, string? address, string? state, string? gstin, string? phone)
     {
-        name = (name ?? "").Trim(); displayName = (displayName ?? "").Trim(); location = (location ?? "").Trim();
+        name = (name ?? "").Trim(); location = (location ?? "").Trim();
         address = (address ?? "").Trim(); state = (state ?? "").Trim(); gstin = (gstin ?? "").Trim().ToUpperInvariant(); phone = (phone ?? "").Trim();
         shortCode = string.IsNullOrWhiteSpace(shortCode) ? OrganizationShortCode.Suggest(name) : shortCode.Trim().ToUpperInvariant();
-        if (name.Length is < 2 or > 150 || displayName.Length > 150 || location.Length > 200 || address.Length > 500 || state.Length > 100 || gstin.Length > 15 || phone.Length > 30 || !OrganizationShortCode.IsValid(shortCode))
-        { TempData["Error"] = "Check showroom name, display name, address, state, GSTIN, phone and shortcode lengths."; return RedirectToAction(nameof(Organization)); }
+        if (name.Length is < 2 or > 150 || location.Length > 200 || address.Length > 500 || state.Length > 100 || gstin.Length > 15 || phone.Length > 30 || !OrganizationShortCode.IsValid(shortCode))
+        { TempData["Error"] = "Check showroom name, address, state, GSTIN, phone and shortcode lengths."; return RedirectToAction(nameof(Organization)); }
         var item = id.HasValue ? await db.Showrooms.FindAsync(id.Value) : new Showroom { Name = name };
         if (item is null) return NotFound();
         if (await db.Showrooms.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A showroom with that name already exists."; return RedirectToAction(nameof(Organization)); }
         if (await db.Showrooms.AnyAsync(x => x.ShortCode == shortCode && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = $"The showroom shortcode '{shortCode}' is already in use."; return RedirectToAction(nameof(Organization)); }
-        item.Name = name; item.ShortCode = shortCode; item.DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName; item.Location = string.IsNullOrWhiteSpace(location) ? null : location; item.Address = string.IsNullOrWhiteSpace(address) ? null : address; item.State = string.IsNullOrWhiteSpace(state) ? null : state; item.GSTIN = string.IsNullOrWhiteSpace(gstin) ? null : gstin; item.Phone = string.IsNullOrWhiteSpace(phone) ? null : phone;
+        item.Name = name; item.ShortCode = shortCode; item.Location = string.IsNullOrWhiteSpace(location) ? null : location; item.Address = string.IsNullOrWhiteSpace(address) ? null : address; item.State = string.IsNullOrWhiteSpace(state) ? null : state; item.GSTIN = string.IsNullOrWhiteSpace(gstin) ? null : gstin; item.Phone = string.IsNullOrWhiteSpace(phone) ? null : phone;
         if (!id.HasValue) db.Showrooms.Add(item);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Showroom updated" : "Showroom created", item.Id.ToString(),
