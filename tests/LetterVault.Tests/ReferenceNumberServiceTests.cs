@@ -83,6 +83,35 @@ public class ReferenceNumberServiceTests
     }
 
     [Fact]
+    public void Default_company_reference_template_formats_expected_reference()
+    {
+        Assert.True(ReferenceNumberService.IsValidFormat("{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}"));
+        Assert.Equal("JSPL/PALARIVATTOM/HUMANRESOURCES/2026-27/000001",
+            ReferenceNumberService.FormatConfiguredReference(
+                "{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}", "JSPL",
+                "Palarivattom", "Human Resources", "2026-27", 1, 6));
+    }
+
+    [Fact]
+    public void Superadmin_custom_template_can_change_prefix_and_sequence_width()
+    {
+        Assert.Equal("JLS/PLV/HR/2026-27/00042",
+            ReferenceNumberService.FormatConfiguredReference(
+                "{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}", "JLS",
+                "PLV", "HR", "2026-27", 42, 5));
+    }
+
+    [Theory]
+    [InlineData("{PREFIX}/{SHOWROOM}/{YEAR}/{SEQ}")]
+    [InlineData("{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}")]
+    [InlineData("{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}/{UNKNOWN}")]
+    [InlineData("")]
+    public void Invalid_reference_templates_are_rejected(string format)
+    {
+        Assert.False(ReferenceNumberService.IsValidFormat(format));
+    }
+
+    [Fact]
     public void Empty_name_segment_is_rejected()
     {
         Assert.Throws<ArgumentException>(() => ReferenceNumberService.ToCode(" /- "));
