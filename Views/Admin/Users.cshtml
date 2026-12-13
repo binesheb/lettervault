@@ -8,9 +8,9 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0">Administration</h1>
     <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-primary" asp-action="Organization">Departments · Showrooms · Roles</a>
-        <a class="btn btn-outline-secondary" asp-action="Letterhead">Branding &amp; letterhead</a>
-        <a class="btn btn-outline-secondary" asp-action="Audit">Audit log</a>
+        @if(User.HasClaim("LetterVault.Permission","organization.manage")||User.IsInRole("Superadmin")){<a class="btn btn-outline-primary" asp-action="Organization">Departments · Showrooms · Roles</a>}
+        @if(User.HasClaim("LetterVault.Permission","settings.manage")||User.IsInRole("Superadmin")){<a class="btn btn-outline-secondary" asp-action="Letterhead">Branding &amp; letterhead</a>}
+        @if(User.HasClaim("LetterVault.Permission","audit.view")||User.IsInRole("Superadmin")){<a class="btn btn-outline-secondary" asp-action="Audit">Audit log</a>}
     </div>
 </div>
 @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
@@ -52,7 +52,7 @@
 {
     <div class="card card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div><strong>@u.Username</strong><span class="badge ms-2 @(u.IsActive ? "text-bg-success" : "text-bg-secondary")">@(u.IsActive ? "Active" : "Disabled")</span></div>
+            <div><strong>@u.Username</strong><span class="badge ms-2 @(u.IsActive ? "text-bg-success" : "text-bg-secondary")">@(u.IsActive ? "Active" : "Disabled")</span>@if(u.IsSuperAdmin){<span class="badge ms-2 text-bg-primary">Superadmin</span>}</div>
             <div class="small text-secondary">User ID: @u.Id</div>
         </div>
         <form asp-action="UpdateUserAssignment" method="post">
@@ -86,6 +86,7 @@
         </form>
         <div class="d-flex flex-wrap gap-3 mt-3 pt-3 border-top">
             <form asp-action="ResetPassword" method="post" class="d-flex gap-2 flex-grow-1">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@u.Id" /><input type="password" name="newPassword" class="form-control form-control-sm" placeholder="New password (minimum 12 characters)" minlength="12" required /><button class="btn btn-sm btn-outline-primary">Reset password</button></form>
+            @if(User.IsInRole("Superadmin")){<form asp-action="ToggleSuperAdmin" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@u.Id" /><button class="btn btn-sm btn-outline-primary">@(u.IsSuperAdmin ? "Revoke Superadmin" : "Grant Superadmin")</button></form>}
             <form asp-action="ToggleActive" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@u.Id" /><button class="btn btn-sm btn-outline-secondary">@(u.IsActive ? "Disable account" : "Enable account")</button></form>
         </div>
     </div>
