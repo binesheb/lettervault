@@ -6,14 +6,16 @@ Run only against a disposable database or isolated staging copy. Do not reset pr
 
 1. Start LetterVault with an empty SQL database and no seeded administrator environment variables.
 2. Open / and confirm the browser is routed to /Setup.
-3. Confirm the setup form requests company name, Superadmin username, password and confirmation.
-4. Submit a weak password and confirm validation rejects it without creating a user or completing setup.
-5. Submit valid values and confirm the browser redirects to /Account/Login.
-6. Refresh /Setup and confirm it redirects to Login; no setup reset route is exposed.
-7. Sign in with the Superadmin credentials.
-8. Confirm the Superadmin can open Dashboard, Correspondence, Users, Organization, Letterhead and Audit.
-9. Confirm Superadmin can view letters outside ordinary department/showroom scope.
-10. Confirm the last active Superadmin cannot be disabled or demoted.\n11. As Superadmin, grant Superadmin to a second active account and revoke it again; confirm the second account's old session is invalidated.
+3. Confirm the setup form requests the one-time installer token, company name, Superadmin username, password and confirmation.
+4. Submit an incorrect setup token and confirm it is rejected without creating a user.
+5. Submit a weak password with the correct token and confirm password validation rejects it.
+6. Submit valid values and confirm the browser redirects to /Account/Login.
+7. Refresh /Setup and confirm it redirects to Login; no setup reset route is exposed.
+8. Sign in with the Superadmin credentials.
+9. Confirm the Superadmin can open Dashboard, Correspondence, Users, Organization, Letterhead and Audit.
+10. Confirm Superadmin can view letters outside ordinary department/showroom scope.
+11. Confirm the last active Superadmin cannot be disabled or demoted.
+12. As Superadmin, grant Superadmin to a second active account and revoke it again; confirm the second account's old session is invalidated.
 
 ## Concurrency and restart
 
