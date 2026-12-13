@@ -172,7 +172,6 @@ jobs:
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$ORG_TOKEN" \
             --data-urlencode "name=CI Test Showroom" \
-            --data-urlencode "displayName=CI Test Showroom" \
             --data-urlencode "location=CI" \
             --data-urlencode "shortCode=CITEST" \
             --data-urlencode "address=CI Test Address" \
@@ -268,6 +267,7 @@ jobs:
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$USERS_TOKEN" \
             --data-urlencode "username=cireader" \
+            --data-urlencode "displayName=CI Reader" \
             --data-urlencode "password=CiReaderPassword123!Aa" \
             --data-urlencode "role=CI Scoped Viewer" \
             --data-urlencode "departmentIds=1" \
@@ -276,6 +276,7 @@ jobs:
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$USERS_TOKEN" \
             --data-urlencode "username=ciarchiver" \
+            --data-urlencode "displayName=CI Archiver" \
             --data-urlencode "password=CiArchiverPassword123!Aa" \
             --data-urlencode "role=CI Scoped Creator Archivist" \
             --data-urlencode "departmentIds=1" \
@@ -327,6 +328,7 @@ jobs:
           ESCALATION_RESULT="$(curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$ARCHIVER_USERS_TOKEN" \
             --data-urlencode "username=ci-escalated" \
+            --data-urlencode "displayName=CI Escalated" \
             --data-urlencode "password=CiEscalatedPassword123!Aa" \
             --data-urlencode "role=Administrator" \
             --data-urlencode "departmentIds=1" \
@@ -337,6 +339,7 @@ jobs:
           BASIC_CREATE_RESULT="$(curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$ARCHIVER_USERS_TOKEN" \
             --data-urlencode "username=ci-basic" \
+            --data-urlencode "displayName=CI Basic" \
             --data-urlencode "password=CiBasicPassword123!Aa" \
             --data-urlencode "role=User" \
             --data-urlencode "departmentIds=1" \
