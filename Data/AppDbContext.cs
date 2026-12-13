@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<Letter> Letters => Set<Letter>();
     public DbSet<LetterCounter> Counters => Set<LetterCounter>();
+    public DbSet<LetterReferenceCounter> LetterReferenceCounters => Set<LetterReferenceCounter>();
     public DbSet<LetterHead> LetterHeads => Set<LetterHead>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Department> Departments => Set<Department>();
@@ -43,6 +44,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasForeignKey(x => x.ModifiedById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<LetterCounter>().HasKey(x => x.Year);
         b.Entity<LetterCounter>().Property(x => x.Year).ValueGeneratedNever();
+        b.Entity<LetterReferenceCounter>().HasKey(x => new { x.ScopeKey, x.FinancialYearStart });
+        b.Entity<LetterReferenceCounter>().Property(x => x.ScopeKey).HasMaxLength(300);
+        b.Entity<LetterReferenceCounter>().Property(x => x.FinancialYearStart).ValueGeneratedNever();
         b.Entity<AuditLog>().HasIndex(x => x.PerformedDate);
     }
 }
