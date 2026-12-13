@@ -22,9 +22,12 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 builder.Services.AddScoped<ReferenceNumberService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<PdfService>();
+builder.Services.AddScoped<LetterAccessService>();
+builder.Services.AddScoped<ActiveUserCookieEvents>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
+        o.EventsType = typeof(ActiveUserCookieEvents);
         o.LoginPath = "/Account/Login";
         o.AccessDeniedPath = "/Account/Denied";
         o.Cookie.Name = "LetterVault.Auth";
@@ -199,6 +202,16 @@ using (var scope = app.Services.CreateScope())
                 SELECT u.Id, u.ShowroomId FROM dbo.Users u
                 WHERE u.ShowroomId IS NOT NULL
                   AND NOT EXISTS (SELECT 1 FROM dbo.UserShowrooms us WHERE us.UserId = u.Id AND us.ShowroomId = u.ShowroomId);
+                """);
+            // Existing letters are not assigned a guessed showroom. They remain visible
+            // only to their creator and Administrators until reviewed and classified.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.Letters', 'Showroom') IS NULL
+                    ALTER TABLE dbo.Letters ADD Showroom nvarchar(150) NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters')
+                    AND name = N'IX_Letters_LetterDate_Department_Showroom')
+                    CREATE INDEX IX_Letters_LetterDate_Department_Showroom
+                    ON dbo.Letters(LetterDate, Department, Showroom);
                 """);
             await DbSeeder.SeedAsync(db, app.Configuration);
             ready = true;

@@ -17,6 +17,8 @@ jobs:
         run: dotnet restore LetterVault.csproj
       - name: Build
         run: dotnet build LetterVault.csproj --configuration Release --no-restore
+      - name: Run authorization policy tests
+        run: dotnet test tests/LetterVault.Tests/LetterVault.Tests.csproj --configuration Release
       - name: Validate installer syntax
         run: bash -n install.sh
       - name: Compose and container smoke test
