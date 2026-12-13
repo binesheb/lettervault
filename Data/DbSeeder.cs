@@ -6,7 +6,7 @@ namespace LetterVault.Data;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(AppDbContext db, IConfiguration config)
+    public static async Task SeedAsync(AppDbContext db)
     {
         if (!await db.LetterHeads.AnyAsync())
             db.LetterHeads.Add(new LetterHead
@@ -31,19 +31,8 @@ public static class DbSeeder
             if (!await db.Departments.AnyAsync(x => x.Name == name))
                 db.Departments.Add(new Department { Name = name });
 
-        var username = config["LETTERVAULT_ADMIN_USERNAME"];
-        var password = config["LETTERVAULT_ADMIN_PASSWORD"];
-        // A fresh install must be completed through the browser setup wizard.
-        // Existing installations already have a user and are preserved as-is.
-        if (await db.Users.AnyAsync() && !string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password) &&
-            !await db.Users.AnyAsync(x => x.Username == username))
-            db.Users.Add(new AppUser
-            {
-                Username = username.Trim(),
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
-                Role = "Administrator"
-            });
-
+        // Administrator accounts are no longer seeded from environment variables.
+        // Fresh installs use the browser setup wizard; existing accounts are preserved.
         await db.SaveChangesAsync();
 
         // Backfill suggested shortcodes for existing organization rows. Codes are
