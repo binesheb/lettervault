@@ -25,6 +25,7 @@ jobs:
         env:
           SA_PASSWORD: "CiStrongPassword123!Aa"
           LETTERVAULT_COMPANY_NAME: "LetterVault CI"
+          LETTERVAULT_SETUP_TOKEN: "CiFirstRunSetupToken_ChangeMe_2026"
           LETTERVAULT_PORT: "31888"
         run: |
           set -euo pipefail
@@ -68,6 +69,7 @@ jobs:
           SETUP_POST_STATUS="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --write-out '%{http_code}' \
             --data-urlencode "__RequestVerificationToken=$SETUP_TOKEN" \
+            --data-urlencode "setupToken=CiFirstRunSetupToken_ChangeMe_2026" \
             --data-urlencode "companyName=LetterVault CI" \
             --data-urlencode "username=ciadmin" \
             --data-urlencode "password=CiAdminPassword123!Aa" \
