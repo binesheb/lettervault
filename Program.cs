@@ -225,6 +225,20 @@ using (var scope = app.Services.CreateScope())
                     CREATE UNIQUE INDEX IX_Showrooms_ShortCode ON dbo.Showrooms(ShortCode) WHERE ShortCode IS NOT NULL;
                 """);
 
+            // Add showroom-specific letterhead metadata. Nullable additions preserve existing records.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.Showrooms', 'DisplayName') IS NULL
+                    ALTER TABLE dbo.Showrooms ADD DisplayName nvarchar(150) NULL;
+                IF COL_LENGTH('dbo.Showrooms', 'Address') IS NULL
+                    ALTER TABLE dbo.Showrooms ADD Address nvarchar(500) NULL;
+                IF COL_LENGTH('dbo.Showrooms', 'State') IS NULL
+                    ALTER TABLE dbo.Showrooms ADD State nvarchar(100) NULL;
+                IF COL_LENGTH('dbo.Showrooms', 'GSTIN') IS NULL
+                    ALTER TABLE dbo.Showrooms ADD GSTIN nvarchar(15) NULL;
+                IF COL_LENGTH('dbo.Showrooms', 'Phone') IS NULL
+                    ALTER TABLE dbo.Showrooms ADD Phone nvarchar(30) NULL;
+                """);
+
             // Additive, non-destructive table for showroom + department + financial-year sequences.
             // Existing yearly Counters and issued Letter.ReferenceNo values remain untouched.
             await db.Database.ExecuteSqlRawAsync("""
