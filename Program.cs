@@ -214,11 +214,16 @@ using (var scope = app.Services.CreateScope())
                     ON dbo.Letters(LetterDate, Department, Showroom);
                 """);
             // Add optional shortcodes to existing organization records without rewriting old letters.
+            // Keep column additions and index creation in separate SQL commands.
+            // SQL Server may compile CREATE INDEX against the pre-ALTER schema when both
+            // statements are submitted in one batch, producing "Invalid column name".
             await db.Database.ExecuteSqlRawAsync("""
                 IF COL_LENGTH('dbo.Departments', 'ShortCode') IS NULL
                     ALTER TABLE dbo.Departments ADD ShortCode nvarchar(12) NULL;
                 IF COL_LENGTH('dbo.Showrooms', 'ShortCode') IS NULL
                     ALTER TABLE dbo.Showrooms ADD ShortCode nvarchar(12) NULL;
+                """);
+            await db.Database.ExecuteSqlRawAsync("""
                 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Departments') AND name = N'IX_Departments_ShortCode')
                     CREATE UNIQUE INDEX IX_Departments_ShortCode ON dbo.Departments(ShortCode) WHERE ShortCode IS NOT NULL;
                 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Showrooms') AND name = N'IX_Showrooms_ShortCode')
