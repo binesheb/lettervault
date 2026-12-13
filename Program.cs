@@ -86,6 +86,25 @@ using (var scope = app.Services.CreateScope())
         try
         {
             await db.Database.EnsureCreatedAsync();
+            // Additive branding-profile fields for dynamic showroom letterheads and the
+            // company-wide CDR-approved footer. Existing showroom and letterhead data is preserved.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.Showrooms', N'U') IS NOT NULL
+                   AND COL_LENGTH('dbo.Showrooms', 'Email') IS NULL
+                    ALTER TABLE dbo.Showrooms ADD Email nvarchar(254) NULL;
+                IF OBJECT_ID(N'dbo.LetterHeads', N'U') IS NOT NULL
+                BEGIN
+                    IF COL_LENGTH('dbo.LetterHeads', 'FooterLocations') IS NULL
+                        ALTER TABLE dbo.LetterHeads ADD FooterLocations nvarchar(250) NOT NULL
+                            CONSTRAINT DF_LetterHeads_FooterLocations DEFAULT N'KOCHI | TRIVANDRUM | THRISSUR | CALICUT | MANGALORE';
+                    IF COL_LENGTH('dbo.LetterHeads', 'CompanyGSTIN') IS NULL
+                        ALTER TABLE dbo.LetterHeads ADD CompanyGSTIN nvarchar(30) NOT NULL
+                            CONSTRAINT DF_LetterHeads_CompanyGSTIN DEFAULT N'32AABCJ9829N1Z3';
+                    IF COL_LENGTH('dbo.LetterHeads', 'CompanyCIN') IS NULL
+                        ALTER TABLE dbo.LetterHeads ADD CompanyCIN nvarchar(30) NOT NULL
+                            CONSTRAINT DF_LetterHeads_CompanyCIN DEFAULT N'U52321KL1994PTC007763';
+                END;
+                """);
 
             // First-run state and Superadmin flag are additive. Existing users are
             // recognised as a legacy installation and are never redirected into setup.
