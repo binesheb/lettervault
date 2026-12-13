@@ -27,13 +27,13 @@
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
                         <div class="mb-3">
                             <label class="form-label" for="companyName">Company name</label>
-                            <input class="form-control" id="companyName" name="companyName" maxlength="150" required value="@Context.Request.Form["companyName"]" />
+                            <input class="form-control" id="companyName" name="companyName" maxlength="150" required value="@(Context.Request.HasFormContentType ? Context.Request.Form["companyName"].ToString() : "")" />
                         </div>
                         <hr />
                         <h2 class="h6 fw-semibold">Initial Superadmin</h2>
                         <div class="mb-3">
                             <label class="form-label" for="username">Username</label>
-                            <input class="form-control" id="username" name="username" autocomplete="username" minlength="3" maxlength="50" required value="@Context.Request.Form["username"]" />
+                            <input class="form-control" id="username" name="username" autocomplete="username" minlength="3" maxlength="50" required value="@(Context.Request.HasFormContentType ? Context.Request.Form["username"].ToString() : "")" />
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="password">Password</label>
