@@ -2,14 +2,14 @@
 
 Last updated: 2026-12-13
 
-LetterVault is an active development build. The requested first-run setup, Superadmin governance, custom role permissions, showroom master data, scoped correspondence access and reference numbering are implemented in source. The GitHub workflow exercises these features against a disposable SQL Server container, including PDF generation and concurrent reference allocation. **The production instance on jsplserver has not been updated or acceptance-tested.**
+LetterVault is an active development build. The requested first-run setup, Superadmin governance, custom role permissions, showroom master data, scoped correspondence access and reference numbering are implemented in source. The GitHub workflow exercises these features against a disposable SQL Server container, including PDF generation, concurrent setup submission and concurrent reference allocation. CI run #282 passed the full smoke-test suite for this code checkpoint. **The production instance on jsplserver has not been updated or acceptance-tested.**
 
 ## Feature status
 
 | Area | Status | Notes |
 |---|---|---|
-| First-run setup | Implemented; CI smoke-tested | Fresh database routes to Setup. Company identity and initial Superadmin are committed atomically under a SQL application lock. A 192-bit one-time installer token is required, setup POST is rate-limited, invalid tokens are rejected, and setup closes after completion. CI exercises the full wizard. |
-| Superadmin | Implemented; CI smoke-tested | Global module and record access; server-side bypass; legacy upgrade promotes the first active Administrator; last active Superadmin cannot be disabled or demoted; additional Superadmins can be granted/revoked by an existing Superadmin; stale sessions are invalidated. |
+| First-run setup | Implemented; CI smoke-tested | Fresh database routes to Setup. Company identity and initial Superadmin are committed atomically under a SQL application lock. A 192-bit one-time installer token is required, setup POST is rate-limited, invalid tokens are rejected, and setup closes after completion. CI exercises invalid-token rejection and concurrent valid setup submissions; only one initial account is created. |
+| Superadmin | Implemented; CI smoke-tested | Global module and record access; server-side bypass; legacy upgrade promotes the first active Administrator; last active Superadmin cannot be disabled or demoted; additional Superadmins can be granted/revoked by an existing Superadmin; stale sessions are invalidated; last-admin protection is serialized with a SQL application lock. |
 | Custom roles and permissions | Implemented; unit-tested and CI smoke-tested | Explicit module/action permission list stored with each role; controller policies enforce permissions; role changes invalidate stale sessions; delegated user managers cannot assign permissions they do not hold. |
 | User organization scope | Implemented; CI smoke-tested | Non-Superadmin accounts remain limited to own letters or matching department AND showroom assignments. CI verifies list/details/PDF scope, server-side Create/Edit validation and Archive/Restore scope. |
 | Authentication | Implemented, basic | Cookie auth and BCrypt password hashing; role and permission claims are checked against current database state on each request. |
