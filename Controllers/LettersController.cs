@@ -173,7 +173,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
         ViewBag.Departments = await GetAvailableDepartmentsAsync();
         ViewBag.Showrooms = await GetAvailableShowroomsAsync();
-        ViewBag.PreviewCompanyName = configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd";
+        ViewBag.PreviewCompanyName = string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name;
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
     }
