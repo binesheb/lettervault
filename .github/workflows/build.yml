@@ -69,6 +69,17 @@ jobs:
           SETUP_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$SETUP_HTML" | head -n1)"
           [[ -n "$SETUP_TOKEN" ]] || { echo "Setup anti-forgery token missing."; exit 1; }
 
+          INVALID_SETUP_STATUS="$(curl --silent --show-error --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" --output "$SETUP_RESULT" --write-out '%{http_code}' \
+            --data-urlencode "__RequestVerificationToken=$SETUP_TOKEN" \
+            --data-urlencode "setupToken=incorrect-token" \
+            --data-urlencode "companyName=LetterVault CI" \
+            --data-urlencode "username=ciadmin" \
+            --data-urlencode "password=CiAdminPassword123!Aa" \
+            --data-urlencode "confirmPassword=CiAdminPassword123!Aa" \
+            "$BASE/Setup")"
+          [[ "$INVALID_SETUP_STATUS" == "200" ]] || { echo "Invalid setup token should be rejected with validation (HTTP $INVALID_SETUP_STATUS)."; exit 1; }
+          grep -q "Enter the one-time setup token printed by the installer" "$SETUP_RESULT" || { echo "Invalid setup token was not reported to the user."; exit 1; }
+
           SETUP_POST_STATUS="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --write-out '%{http_code}' \
             --data-urlencode "__RequestVerificationToken=$SETUP_TOKEN" \
