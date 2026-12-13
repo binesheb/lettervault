@@ -41,6 +41,11 @@
     <form asp-action="CreateUser" method="post" class="row g-3">
         @Html.AntiForgeryToken()
         <div class="col-lg-3">
+            <label for="new-display-name" class="form-label">Display name</label>
+            <input id="new-display-name" name="displayName" class="form-control" maxlength="150" placeholder="Full name for documents" required />
+            <div class="form-text">This name appears in PDF sign-off details; it is separate from the login username.</div>
+        </div>
+        <div class="col-lg-3">
             <label for="new-username" class="form-label">Username</label>
             <input id="new-username" name="username" class="form-control" minlength="3" autocomplete="off" required />
             <div class="form-text">Used to sign in. Must contain at least 3 characters and must be unique.</div>
@@ -115,7 +120,7 @@
         <article class="card card-body" aria-label="Account for @u.Username">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                 <div>
-                    <h3 class="h6 mb-1">@u.Username</h3>
+                    <h3 class="h6 mb-1">@u.DisplayName <span class="text-secondary fw-normal">(@u.Username)</span></h3>
                     <span class="badge @(u.IsActive ? "text-bg-success" : "text-bg-secondary")">@(u.IsActive ? "Account enabled" : "Account disabled")</span>
                     @if (u.IsSuperAdmin) { <span class="badge text-bg-primary ms-1">Superadmin</span> }
                     @if (isOwnAccount) { <span class="badge text-bg-light border ms-1">Your account</span> }
@@ -132,6 +137,11 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@u.Id" />
                     <div class="row g-3">
+                        <div class="col-lg-3">
+                            <label for="display-name-@u.Id" class="form-label">Display name</label>
+                            <input id="display-name-@u.Id" name="displayName" value="@u.DisplayName" class="form-control" maxlength="150" required />
+                            <div class="form-text">Name printed on PDFs for this staff member.</div>
+                        </div>
                         <div class="col-lg-3">
                             <label for="role-@u.Id" class="form-label">Access role</label>
                             <select id="role-@u.Id" name="role" class="form-select" required>
