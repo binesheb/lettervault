@@ -1,38 +1,46 @@
-# Implementation status — verified CI build
+# Implementation status — active development
 
-Last updated: 2026-12-11
+Last updated: 2026-12-13
 
-LetterVault remains an active development build, not a production release. GitHub Actions run 51 passed for the current code: .NET 8 restore, Release build (0 warnings / 0 errors), installer syntax validation, Docker Compose configuration, container startup against SQL Server, and HTTP login-endpoint smoke test all succeeded. The application has not yet been deployed and acceptance-tested on jsplserver.
+LetterVault is an active development build. The first-run setup, Superadmin governance and role permission model are now implemented in source. The GitHub workflow is being expanded to exercise first-run setup, Superadmin login and admin authorization against a disposable SQL Server container. **The production instance on jsplserver has not been updated or acceptance-tested.**
 
-| Area | Current status | Notes |
+## Feature status
+
+| Area | Status | Notes |
 |---|---|---|
-| Local authentication | Implemented, basic | Cookie auth; BCrypt password hashes; initial admin seeded from environment variables; local-only post-login redirects. |
-| Login protection | Implemented, basic | Five POST attempts per client IP per minute. No persistent account lockout or alerting. |
-| Reverse proxy support | Implemented, configurable | Forwarded headers are accepted only from known proxies; configure one trusted proxy IP using `LETTERVAULT_TRUSTED_PROXY`. |
-| Roles and scoped authorization | Implemented on security branch; CI pending | Administrator global access; other users: own letters OR matching assigned department AND showroom. Strict 404 for out-of-scope letter IDs. Requires integration acceptance tests before production. |
-| User administration | Implemented, basic | Create, disable/enable and reset password. |
-| Dashboard | Implemented | Total, today, month, year and latest 20. |
-| Letter creation/edit | Implemented, basic | Required fields, rich-text editor integration, creator/admin edit permission. |
-| Reference numbering | Implemented, configurable | Administrator configures prefix, format template and sequence padding in Administration → Company branding & letterhead. Default JS/YYYY/000001. Yearly SQL counter, serializable transaction and unique index; existing references remain unchanged when the format changes; failed saves may leave a sequence gap. |
-| Search | Implemented with server-side scope filter | Reference/subject/department/showroom/creator and date range; counts and pagination are scoped. No body-text indexing. |
-| Letter archive management | Implemented, basic | Administrator archive/restore actions, Active/Archived/All filter and audit entries. |
-| Company logo upload | Implemented | Administrator upload/remove, PNG/JPEG/WebP signature checks, 2 MB limit, persistent Docker volume; runtime/image-format acceptance testing remains. |
-| Letterhead administration | Partially implemented | HTML header/footer fields; exact approved stationery geometry is not yet configured. |
-| PDF generation | Partially implemented | Generated on save and stored in a private Docker volume; uploaded company logo and company heading are included. Body is sanitised and rendered as text; rich formatting and print fidelity need work. |
-| PDF archive | Implemented, basic | PDF stored outside the web root and path recorded in SQL. Backup/restore still needs testing. |
-| Audit | Partially implemented | Create/update/PDF download and admin user/letterhead/archive events; login, view, search and other events are not yet covered. |
-| Docker deployment | Implemented, not production-certified | Interactive port-selecting installer, Compose stack, persistent SQL/PDF/branding volumes. SQL Server Developer edition is for development/testing only. |
-| CI | Verified | Current GitHub Actions run passed .NET 8 restore/build, `bash -n install.sh` and Docker image build. |
-| Database schema lifecycle | Not production-ready | Startup currently uses EnsureCreated. A controlled EF Core migration/adoption plan is required before schema evolution on an existing database. |
-| HTTPS/security hardening | Not production-ready | Configure HTTPS, trusted proxy, secure cookie policy, network restrictions, secrets handling and monitoring. Validate rate-limit behaviour through the actual proxy path. |
-| Performance/capacity | Not tested | 100 concurrent users / 100,000 documents targets require load testing. |
-| Licensing | Needs review | Confirm SQL Server production licensing and CKEditor 5 / QuestPDF licence eligibility. |
+| First-run setup | Implemented in source; CI smoke test added | Fresh database routes to Setup. Company identity and initial Superadmin are committed atomically under a SQL application lock. Setup closes after completion. |
+| Superadmin | Implemented in source | Global module and record access; server-side bypass; legacy upgrade promotes the first active Administrator; last active Superadmin cannot be disabled. |
+| Custom roles and permissions | Implemented in source; unit tests added | Explicit module/action permission list stored with each role; controller policies enforce permissions; role changes invalidate stale sessions. |
+| User organization scope | Implemented, needs acceptance test | Non-Superadmin accounts remain limited to own letters or matching department AND showroom assignments. |
+| Authentication | Implemented, basic | Cookie auth and BCrypt password hashing; role and permission claims are checked against current database state on each request. |
+| Login protection | Implemented, basic | Five POST attempts per client IP per minute; no persistent account lockout or alerting. |
+| Reverse proxy support | Implemented, configurable | Only explicitly trusted proxy IP is accepted through LETTERVAULT_TRUSTED_PROXY. |
+| User administration | Implemented, basic | Create, disable/enable, reset password and update role/organization assignments. |
+| Department/showroom master | Implemented | Unique shortcodes, display name, address, state, GSTIN and individual phone fields. |
+| Letter creation/edit | Implemented, basic | Date → Showroom → Department; options filtered by active user assignments; sanitized HTML. |
+| Reference numbering | Implemented in source | JSPL/SHOWROOM-CODE/DEPARTMENT-CODE/YYYY-YY/000001; per showroom/department/FY counter; SQL locking; old references unchanged. |
+| Search and archive | Implemented, basic | Server-side scope, filters, pagination, archive/restore. |
+| Company branding | Implemented | Logo stored in persistent volume; file-signature checks and 2 MB limit. |
+| Letterhead | Partially implemented | Showroom-specific details render in preview/PDF; final approved stationery geometry and print fidelity still require business approval. |
+| PDF generation | Partially implemented | Private PDF storage and sanitised content; rich-text rendering and print acceptance still need work. |
+| Audit | Partially implemented | Correspondence creation/update/download, archive and selected admin events; full login/view/search and permission-change coverage remains. |
+| Database schema lifecycle | Not production-ready | Existing schema is upgraded with additive SQL and EnsureCreated; a formal EF Core migration/adoption process is still required. |
+| Docker deployment | Implemented, not production-certified | Compose stack and installer preserve persistent volumes; CI uses disposable containers only. |
+| CI | Active validation | .NET 8 restore/build, unit tests, installer syntax and disposable SQL Server smoke tests. Latest workflow result must be checked before release. |
 
-## Immediate next engineering steps
-1. Run the access-control tests and deploy to an isolated test environment on jsplserver; complete docs/ACCESS_CONTROL_TEST_PLAN.md.
-2. Create a safe EF Core migrations and existing-database adoption plan.
-3. Improve PDF rich-text rendering and validate against the approved company letterhead.
-4. Complete audit coverage, security hardening and monitoring.
-5. Test database and all file-volume backup/restore.
-6. Load-test search, numbering and PDF generation.
-7. Select a production SQL Server edition/licence before staff rollout.
+## Required before production rollout
+
+1. Confirm the latest CI run passes, including first-run wizard submission, Superadmin login, admin access and setup closure.
+2. Run the first-run and existing-database upgrade test plan in an isolated environment with a copy of the current SQL database.
+3. Deploy to a staging instance on jsplserver and complete the access-control acceptance matrix, including direct URL tests and showroom/department scope.
+4. Adopt a controlled EF Core migration strategy for future schema changes.
+5. Configure HTTPS/reverse proxy and secure cookie settings; review firewall and network exposure.
+6. Confirm SQL Server production edition/licensing; CI and current Compose use Developer edition for development/testing.
+7. Validate PDF output and letterhead geometry against the approved company stationery.
+8. Complete audit coverage and operational monitoring.
+9. Back up SQL, PDF and branding volumes; test restoration.
+10. Load-test expected concurrent users, document volumes, search, numbering and PDF generation.
+
+## Data safety
+
+Never use docker compose down -v, volume pruning, database recreation or reset commands against production. The SQL database, PDF archive and branding are separate persistent volumes and must be backed up and restored together.
