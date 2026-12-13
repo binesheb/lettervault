@@ -206,8 +206,12 @@ jobs:
           grep -q "$EXPECTED_REFERENCE" "$LETTERS_HTML" || { echo "Scoped viewer cannot see the letter in its assigned department and showroom."; exit 1; }
           grep -q "$SECOND_EXPECTED_REFERENCE" "$LETTERS_HTML" && { echo "Scoped viewer can see a letter outside its assigned department/showroom intersection."; exit 1; }
           grep -q "New letter" "$LETTERS_HTML" && { echo "Read-only custom role incorrectly sees Create action."; exit 1; }
+          READER_PDF_STATUS="$(curl --silent --output "$PDF_FILE" --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID")"
+          [[ "$READER_PDF_STATUS" == "200" && "$(head -c 4 "$PDF_FILE")" == "%PDF" ]] || { echo "Scoped viewer cannot download its permitted PDF (HTTP $READER_PDF_STATUS)."; exit 1; }
           SECOND_DETAILS_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$SECOND_LETTER_ID")"
           [[ "$SECOND_DETAILS_STATUS" == "404" ]] || { echo "Out-of-scope letter detail should return 404, got $SECOND_DETAILS_STATUS."; exit 1; }
+          SECOND_PDF_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Pdf/$SECOND_LETTER_ID")"
+          [[ "$SECOND_PDF_STATUS" == "404" ]] || { echo "Out-of-scope PDF should return 404, got $SECOND_PDF_STATUS."; exit 1; }
           for restricted_path in "/Letters/Create" "/Admin/Users" "/Admin/Organization" "/Admin/Letterhead" "/Dashboard"; do
             RESTRICTED_RESULT="$(curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}' --cookie "$READER_COOKIE_JAR" "$BASE$restricted_path")"
             RESTRICTED_STATUS="${RESTRICTED_RESULT%% *}"
