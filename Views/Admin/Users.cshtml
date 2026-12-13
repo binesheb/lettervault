@@ -1,94 +1,208 @@
+@using System.Security.Claims
 @{
-    ViewData["Title"] = "User administration";
+    ViewData["Title"] = "Users and access";
     var users = (IEnumerable<LetterVault.Models.AppUser>)ViewBag.Users;
     var roles = (IEnumerable<LetterVault.Models.AppRole>)ViewBag.Roles;
     var departments = (IEnumerable<LetterVault.Models.Department>)ViewBag.Departments;
     var showrooms = (IEnumerable<LetterVault.Models.Showroom>)ViewBag.Showrooms;
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var isSuperadmin = User.IsInRole("Superadmin");
 }
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">Administration</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Users and access</h1>
+        <p class="text-secondary mb-0">Create staff accounts, choose what each account can do, and limit which departments and showrooms it can access.</p>
+    </div>
     <div class="d-flex flex-wrap gap-2">
-        @if(User.HasClaim("LetterVault.Permission","organization.manage")||User.IsInRole("Superadmin")){<a class="btn btn-outline-primary" asp-action="Organization">Departments · Showrooms · Roles</a>}
-        @if(User.HasClaim("LetterVault.Permission","settings.manage")||User.IsInRole("Superadmin")){<a class="btn btn-outline-secondary" asp-action="Letterhead">Branding &amp; letterhead</a>}
-        @if(User.HasClaim("LetterVault.Permission","audit.view")||User.IsInRole("Superadmin")){<a class="btn btn-outline-secondary" asp-action="Audit">Audit log</a>}
+        @if (User.HasClaim("LetterVault.Permission","organization.manage") || isSuperadmin) {
+            <a class="btn btn-outline-primary" asp-action="Organization">Set up departments, showrooms and roles</a>
+        }
+        @if (User.HasClaim("LetterVault.Permission","settings.manage") || isSuperadmin) {
+            <a class="btn btn-outline-secondary" asp-action="Letterhead">Manage company logo and letterhead</a>
+        }
+        @if (User.HasClaim("LetterVault.Permission","audit.view") || isSuperadmin) {
+            <a class="btn btn-outline-secondary" asp-action="Audit">Review account activity log</a>
+        }
     </div>
 </div>
-@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
-@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 
-<div class="card card-body mb-4">
-    <h2 class="h5">Create user</h2>
-    <p class="small text-secondary mb-0">For all non-Superadmin users, shared letters are visible only when both the letter department and showroom match their assignments. Users can also view letters they created.</p>
+<div class="alert alert-info">
+    <strong>How access works:</strong> A role controls the features a person can use. Department and showroom assignments control which shared letters they can see. A person can see a shared letter only when both its department and showroom are assigned to them. They can always see letters they created themselves.
+</div>
+
+@if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+
+<section class="card card-body mb-4" aria-labelledby="create-account-heading">
+    <div class="mb-3">
+        <h2 class="h5 mb-1" id="create-account-heading">Create a staff account</h2>
+        <p class="text-secondary small mb-0">Create a sign-in for a staff member. Give them a role and at least one department and showroom assignment. Share the temporary password securely and ask them to change it after signing in.</p>
+    </div>
     <form asp-action="CreateUser" method="post" class="row g-3">
         @Html.AntiForgeryToken()
-        <div class="col-lg-3"><label class="form-label">Username</label><input name="username" class="form-control" minlength="3" required /></div>
-        <div class="col-lg-3"><label class="form-label">Temporary password</label><input name="password" type="password" class="form-control" minlength="12" required /></div>
-        <div class="col-lg-3"><label class="form-label">Role</label><select name="role" class="form-select" required><option value="">Select role</option>@foreach (var role in roles) { <option value="@role.Name">@role.Name</option> }</select></div>
-        <div class="col-lg-3 d-flex align-items-end"><button class="btn btn-primary w-100">Create account</button></div>
-        <div class="col-md-6">
-            <div class="border rounded p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2"><strong>Departments</strong><span class="small text-secondary">Tick all that apply</span></div>
-                @if (!departments.Any()) { <div class="small text-secondary">Add departments in Organization Setup first.</div> }
-                <div class="row row-cols-1 row-cols-sm-2 g-2">
-                @foreach (var d in departments) { <div class="col"><label class="form-check"><input class="form-check-input" type="checkbox" name="departmentIds" value="@d.Id" /><span class="form-check-label">@d.Name</span></label></div> }
-                </div>
-            </div>
+        <div class="col-lg-3">
+            <label for="new-username" class="form-label">Username</label>
+            <input id="new-username" name="username" class="form-control" minlength="3" autocomplete="off" required />
+            <div class="form-text">Used to sign in. Must contain at least 3 characters and must be unique.</div>
+        </div>
+        <div class="col-lg-3">
+            <label for="new-password" class="form-label">Temporary password</label>
+            <input id="new-password" name="password" type="password" class="form-control" minlength="12" autocomplete="new-password" required />
+            <div class="form-text">At least 12 characters. Share it privately, not in a group message.</div>
+        </div>
+        <div class="col-lg-3">
+            <label for="new-role" class="form-label">Access role</label>
+            <select id="new-role" name="role" class="form-select" required>
+                <option value="">Choose what this person can do</option>
+                @foreach (var role in roles) {
+                    <option value="@role.Name">@role.Name (@role.PermissionProfile access)</option>
+                }
+            </select>
+            <div class="form-text">The role sets feature permissions. Assignments below set the data they can access.</div>
+        </div>
+        <div class="col-lg-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Create staff account</button>
         </div>
         <div class="col-md-6">
-            <div class="border rounded p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2"><strong>Showrooms</strong><span class="small text-secondary">Tick all that apply</span></div>
-                @if (!showrooms.Any()) { <div class="small text-secondary">Add showrooms in Organization Setup first.</div> }
+            <fieldset class="border rounded p-3 h-100">
+                <legend class="float-none w-auto px-1 fs-6 fw-semibold">Department access</legend>
+                <p class="small text-secondary">Select every department whose shared correspondence this person needs to view.</p>
+                @if (!departments.Any()) {
+                    <div class="small text-secondary">No active departments are available. Add departments in Organization setup first.</div>
+                }
                 <div class="row row-cols-1 row-cols-sm-2 g-2">
-                @foreach (var s in showrooms) { <div class="col"><label class="form-check"><input class="form-check-input" type="checkbox" name="showroomIds" value="@s.Id" /><span class="form-check-label">@s.Name</span></label></div> }
+                    @foreach (var d in departments) {
+                        <div class="col"><label class="form-check"><input class="form-check-input" type="checkbox" name="departmentIds" value="@d.Id" /><span class="form-check-label">@d.Name</span></label></div>
+                    }
                 </div>
-            </div>
+            </fieldset>
         </div>
+        <div class="col-md-6">
+            <fieldset class="border rounded p-3 h-100">
+                <legend class="float-none w-auto px-1 fs-6 fw-semibold">Showroom access</legend>
+                <p class="small text-secondary">Select every showroom whose shared correspondence this person needs to view.</p>
+                @if (!showrooms.Any()) {
+                    <div class="small text-secondary">No active showrooms are available. Add showrooms in Organization setup first.</div>
+                }
+                <div class="row row-cols-1 row-cols-sm-2 g-2">
+                    @foreach (var s in showrooms) {
+                        <div class="col"><label class="form-check"><input class="form-check-input" type="checkbox" name="showroomIds" value="@s.Id" /><span class="form-check-label">@s.Name</span></label></div>
+                    }
+                </div>
+            </fieldset>
+        </div>
+        <div class="col-12"><p class="small text-secondary mb-0">Both department access and showroom access are required. Shared letters are visible only where the two assignments overlap.</p></div>
     </form>
-</div>
+</section>
 
-<h2 class="h5 mb-3">Existing users</h2>
-<div class="d-flex flex-column gap-3">
-@foreach (var u in users)
-{
-    <div class="card card-body" data-username="@u.Username" data-user-id="@u.Id">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div><strong>@u.Username</strong><span class="badge ms-2 @(u.IsActive ? "text-bg-success" : "text-bg-secondary")">@(u.IsActive ? "Active" : "Disabled")</span>@if(u.IsSuperAdmin){<span class="badge ms-2 text-bg-primary">Superadmin</span>}</div>
-            <div class="small text-secondary">User ID: @u.Id</div>
+<section aria-labelledby="existing-accounts-heading">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <h2 class="h5 mb-1" id="existing-accounts-heading">Existing staff accounts</h2>
+            <p class="text-secondary small mb-0">Review each account's status, role and access assignments. Save changes on that account's card.</p>
         </div>
-        <form asp-action="UpdateUserAssignment" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="id" value="@u.Id" />
-            <div class="row g-3">
-                <div class="col-lg-3">
-                    <label class="form-label">Role</label>
-                    <select name="role" class="form-select" required>
-                        @foreach (var role in roles) { <option value="@role.Name" selected="@(u.Role == role.Name)">@role.Name</option> }
-                    </select>
-                </div>
-                <div class="col-lg-4">
-                    <div class="border rounded p-3 h-100">
-                        <strong class="d-block mb-2">Departments</strong>
-                        <div class="row row-cols-1 row-cols-sm-2 g-2">
-                        @foreach (var d in departments) { <div class="col"><label class="form-check"><input class="form-check-input" type="checkbox" name="departmentIds" value="@d.Id" checked="@(u.DepartmentAssignments.Any(a => a.DepartmentId == d.Id) || u.DepartmentId == d.Id)" /><span class="form-check-label">@d.Name</span></label></div> }
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-4">
-                    <div class="border rounded p-3 h-100">
-                        <strong class="d-block mb-2">Showrooms</strong>
-                        <div class="row row-cols-1 row-cols-sm-2 g-2">
-                        @foreach (var s in showrooms) { <div class="col"><label class="form-check"><input class="form-check-input" type="checkbox" name="showroomIds" value="@s.Id" checked="@(u.ShowroomAssignments.Any(a => a.ShowroomId == s.Id) || u.ShowroomId == s.Id)" /><span class="form-check-label">@s.Name</span></label></div> }
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-1 d-flex align-items-end"><button class="btn btn-outline-primary w-100">Save</button></div>
-            </div>
-        </form>
-        <div class="d-flex flex-wrap gap-3 mt-3 pt-3 border-top">
-            <form asp-action="ResetPassword" method="post" class="d-flex gap-2 flex-grow-1">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@u.Id" /><input type="password" name="newPassword" class="form-control form-control-sm" placeholder="New password (minimum 12 characters)" minlength="12" required /><button class="btn btn-sm btn-outline-primary">Reset password</button></form>
-            @if(User.IsInRole("Superadmin")){<form asp-action="ToggleSuperAdmin" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@u.Id" /><button class="btn btn-sm btn-outline-primary">@(u.IsSuperAdmin ? "Revoke Superadmin" : "Grant Superadmin")</button></form>}
-            <form asp-action="ToggleActive" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@u.Id" /><button class="btn btn-sm btn-outline-secondary">@(u.IsActive ? "Disable account" : "Enable account")</button></form>
-        </div>
+        <span class="small text-secondary">@users.Count() account(s)</span>
     </div>
-}
-</div>
+    @if (!users.Any()) {
+        <div class="card card-body text-center text-secondary py-4">No staff accounts have been created yet.</div>
+    }
+    <div class="d-flex flex-column gap-3">
+    @foreach (var u in users)
+    {
+        var isOwnAccount = u.Id.ToString() == currentUserId;
+        var canManageThisSuperadmin = !u.IsSuperAdmin || isSuperadmin;
+        <article class="card card-body" aria-label="Account for @u.Username">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <h3 class="h6 mb-1">@u.Username</h3>
+                    <span class="badge @(u.IsActive ? "text-bg-success" : "text-bg-secondary")">@(u.IsActive ? "Account enabled" : "Account disabled")</span>
+                    @if (u.IsSuperAdmin) { <span class="badge text-bg-primary ms-1">Superadmin</span> }
+                    @if (isOwnAccount) { <span class="badge text-bg-light border ms-1">Your account</span> }
+                </div>
+                <div class="small text-secondary">Created @u.CreatedDate.ToLocalTime().ToString("dd MMM yyyy")</div>
+            </div>
+
+            @if (!canManageThisSuperadmin) {
+                <div class="alert alert-warning small">This is a Superadmin account. Only a Superadmin can change its role, department/showroom access, password or enabled status.</div>
+            }
+
+            @if (canManageThisSuperadmin) {
+                <form asp-action="UpdateUserAssignment" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@u.Id" />
+                    <div class="row g-3">
+                        <div class="col-lg-3">
+                            <label for="role-@u.Id" class="form-label">Access role</label>
+                            <select id="role-@u.Id" name="role" class="form-select" required>
+                                @foreach (var role in roles) {
+                                    <option value="@role.Name" selected="@(u.Role == role.Name)">@role.Name (@role.PermissionProfile)</option>
+                                }
+                            </select>
+                            <div class="form-text">Controls the features available to this account.</div>
+                        </div>
+                        <div class="col-lg-4">
+                            <fieldset class="border rounded p-3 h-100">
+                                <legend class="float-none w-auto px-1 fs-6 fw-semibold">Department access</legend>
+                                <p class="small text-secondary">Shared letters must belong to one of these departments.</p>
+                                <div class="row row-cols-1 row-cols-sm-2 g-2">
+                                @foreach (var d in departments) {
+                                    <div class="col"><label class="form-check"><input class="form-check-input" type="checkbox" name="departmentIds" value="@d.Id" checked="@(u.DepartmentAssignments.Any(a => a.DepartmentId == d.Id) || u.DepartmentId == d.Id)" /><span class="form-check-label">@d.Name</span></label></div>
+                                }
+                                </div>
+                            </fieldset>
+                        </div>
+                        <div class="col-lg-4">
+                            <fieldset class="border rounded p-3 h-100">
+                                <legend class="float-none w-auto px-1 fs-6 fw-semibold">Showroom access</legend>
+                                <p class="small text-secondary">Shared letters must also belong to one of these showrooms.</p>
+                                <div class="row row-cols-1 row-cols-sm-2 g-2">
+                                @foreach (var s in showrooms) {
+                                    <div class="col"><label class="form-check"><input class="form-check-input" type="checkbox" name="showroomIds" value="@s.Id" checked="@(u.ShowroomAssignments.Any(a => a.ShowroomId == s.Id) || u.ShowroomId == s.Id)" /><span class="form-check-label">@s.Name</span></label></div>
+                                }
+                                </div>
+                            </fieldset>
+                        </div>
+                        <div class="col-lg-1 d-flex align-items-end"><button type="submit" class="btn btn-outline-primary w-100">Save access</button></div>
+                    </div>
+                </form>
+            }
+
+            <div class="mt-3 pt-3 border-top">
+                <h4 class="small fw-semibold mb-2">Account actions</h4>
+                <div class="d-flex flex-wrap align-items-end gap-3">
+                    @if (canManageThisSuperadmin) {
+                        <form asp-action="ResetPassword" method="post" class="d-flex flex-wrap gap-2 flex-grow-1">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <div class="flex-grow-1">
+                                <label for="password-@u.Id" class="form-label small">Set a new password</label>
+                                <input id="password-@u.Id" type="password" name="newPassword" class="form-control form-control-sm" placeholder="Enter a new password" minlength="12" autocomplete="new-password" required />
+                                <div class="form-text">At least 12 characters. The new password takes effect immediately.</div>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-outline-primary align-self-end">Reset password</button>
+                        </form>
+                    }
+                    @if (isSuperadmin) {
+                        <form asp-action="ToggleSuperAdmin" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary" onclick="return confirm('@(u.IsSuperAdmin ? "Remove Superadmin privileges from" : "Grant full Superadmin privileges to") @u.Username?')">@(u.IsSuperAdmin ? "Remove Superadmin access" : "Grant Superadmin access")</button>
+                            <div class="form-text">Superadmin has unrestricted access to every module and showroom.</div>
+                        </form>
+                    }
+                    @if (!isOwnAccount && canManageThisSuperadmin) {
+                        <form asp-action="ToggleActive" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" onclick="return confirm('@(u.IsActive ? "Disable" : "Enable") the account for @u.Username?')">@(u.IsActive ? "Disable sign-in" : "Enable sign-in")</button>
+                            <div class="form-text">@(u.IsActive ? "Prevents this person from signing in. Their account and letters remain stored." : "Allows this person to sign in again.")</div>
+                        </form>
+                    } else if (isOwnAccount) {
+                        <p class="small text-secondary mb-0">You cannot disable your own account here.</p>
+                    }
+                </div>
+            </div>
+        </article>
+    }
+    </div>
+</section>
