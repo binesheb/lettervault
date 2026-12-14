@@ -25,7 +25,7 @@ services:
     restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_PID: Developer
+      MSSQL_PID: "${MSSQL_PID:-Developer}"
       MSSQL_SA_PASSWORD: "${SA_PASSWORD}"
     volumes:
       - lettervault_sql:/var/opt/mssql
