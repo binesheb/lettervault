@@ -1,0 +1,197 @@
+# LetterVault / JCMS — Architecture
+
+**Status:** Current-state architecture, evidence-based  
+**Last reviewed:** 2026-12-14  
+**Repository:** `binesheb/lettervault`
+
+This document describes the architecture visible in the repository. It is not a claim that the production host, network, SQL licensing, backup process or deployed runtime has been inspected. Desired production controls are marked separately from current implementation.
+
+## 1. System context
+
+LetterVault (formal product name: Jayalakshmi Correspondence Management System, JCMS) is an internal correspondence application for Jayalakshmi Silks Pvt Ltd.
+
+Primary capabilities:
+- Create, edit, number, search, view, archive and restore correspondence.
+- Generate and retain PDFs.
+- Maintain showroom, department, role, user and letterhead configuration.
+- Enforce user permissions and department/showroom access scope.
+- Record selected business and administrative audit events.
+
+Primary actors:
+- Superadmin — global access and role-permission governance.
+- Administrator — administrative capabilities granted by role; not automatically a global-scope bypass.
+- User — correspondence actions granted by role and limited by own-record/assigned scope.
+- ReadOnly — view/download permissions within assigned scope.
+- Infrastructure operator — deploys and maintains containers, SQL, reverse proxy, backups and host security.
+
+## 2. Logical architecture
+
+```text
+Staff browser
+    |
+    | HTTPS (required production edge)
+    v
+Trusted reverse proxy / TLS termination
+    |
+    | HTTP on private host/container network
+    | X-Forwarded-For / X-Forwarded-Proto from trusted proxy only
+    v
+LetterVault ASP.NET Core 10 MVC container
+    |-- Cookie authentication + active-user/session validation
+    |-- Permission policies and letter access scope
+    |-- MVC controllers and Razor views
+    |-- ReferenceNumberService
+    |-- AuditService
+    |-- PdfService + HTML sanitization
+    |
+    +---- SQL Server 2022 container
+    |       Users, roles, assignments, letters, counters,
+    |       setup state, organization, letterheads, audit data
+    |
+    +---- Persistent PDF volume
+    |
+    +---- Persistent branding volume
+```
+
+The diagram shows the intended production edge. The repository Compose file currently publishes the web container port to a host port; the actual reverse-proxy path and firewall policy must be verified on the target host.
+
+## 3. Technology and deployment
+
+| Layer | Current repository implementation |
+|---|---|
+| Application | ASP.NET Core 10 MVC, Razor views |
+| Runtime | .NET 10 ASP.NET runtime image |
+| Data access | Entity Framework Core 10 SQL Server provider |
+| Database | SQL Server 2022 container image |
+| Authentication | ASP.NET Core cookie authentication; BCrypt password hashing |
+| Authorization | Permission catalog, authorization policies, server-side letter access query |
+| Correspondence HTML | HtmlSanitizer on create/edit and before Details view rendering |
+| PDF | QuestPDF service; Community licence is configured and legal eligibility remains to be approved |
+| Packaging | Docker Compose; interactive Bash installer |
+| CI | GitHub Actions restore, build, authorization-policy tests, installer syntax and Compose/container smoke test |
+
+Compose declares three named persistent volumes:
+- `lettervault_sql` — SQL Server data.
+- `lettervault_files` — generated correspondence PDFs.
+- `lettervault_branding` — uploaded company/showroom branding assets.
+
+SQL Server port 1433 is not published to the host in the repository Compose file. The application port is published using `${LETTERVAULT_PORT:-3000}:8080`; without an explicit host address this binds to host interfaces. Production exposure must be narrowed to the approved reverse-proxy topology.
+
+Compose currently sets `MSSQL_PID=Developer`. SQL Server Developer is for development/test use, not production licensing. The production edition and licensing must be selected before rollout.
+
+## 4. Authentication and authorization
+
+### Authentication
+- Cookie name: `LetterVault.Auth`.
+- HttpOnly: enabled.
+- SameSite: Lax.
+- Secure: `CookieSecurePolicy.Always` (committed 2026-12-14 and CI-verified in run #346).
+- Sliding expiration: enabled; eight-hour expiry.
+- Password hashing: BCrypt.
+- Active-user cookie events revalidate account state and permissions against the database.
+
+Production must be accessed through HTTPS. The application expects a trusted TLS-terminating reverse proxy when TLS is not terminated in the app container. Configure `LETTERVAULT_TRUSTED_PROXY` with the actual proxy IP; forwarded headers from untrusted sources must not be trusted.
+
+### Authorization
+- Controller actions use named permission policies.
+- Permission claims are refreshed/invalidated when user or role state changes.
+- Superadmin is the global-scope bypass.
+- Every non-Superadmin, including Administrator-profile users, remains restricted to their own letters or letters whose department AND showroom both match active assignments.
+- Details and PDF access must apply the same server-side scope as list/search.
+
+The automated CI smoke test exercises important setup, role, scope, numbering and PDF flows. Full authenticated MVC integration coverage and dedicated HTTP tests for forwarded-header spoofing and cookie attributes remain required.
+
+## 5. First-run setup
+
+The installer creates a private `.env` file, generates SQL credentials and a one-time setup token, starts the stack and displays the token when newly generated. It does not create or print the initial Superadmin password.
+
+The browser setup wizard accepts the one-time token, configures company identity and creates the initial Superadmin account. The password is entered in the browser; only its hash is stored. Setup is rate-limited and designed to close after completion. Existing databases with user accounts are treated as configured; the legacy upgrade promotes the first active Administrator to Superadmin.
+
+Never submit the token or credentials over plaintext HTTP. Use the HTTPS reverse-proxy URL for setup.
+
+## 6. Data model overview
+
+The source defines entities for:
+- Users and roles, including explicit permission payloads and Superadmin state.
+- Departments and showrooms, including shortcodes and organization metadata.
+- Many-to-many user-to-department and user-to-showroom assignments.
+- Letters, creator/modifier relationships, archive state and stored correspondence HTML.
+- Letter numbering counters and reference-format settings.
+- Letterhead/branding profiles.
+- Audit events and first-run setup state.
+
+The authoritative schema is represented by EF Core model configuration plus the existing database bootstrap SQL. A formal versioned migration history and a safe baseline/adoption procedure for existing databases have not yet been implemented.
+
+## 7. Key request/data flows
+
+### Create correspondence
+1. Authenticated user requests the create form.
+2. Server filters department/showroom choices to active assignments.
+3. POST is authorized by the create policy and validated server-side.
+4. ReferenceNumberService allocates a sequence under SQL locking.
+5. Submitted HTML is sanitized before persistence.
+6. Letter is saved; PDF is generated/stored; audit event is written.
+7. User is redirected to the scoped Details page.
+
+The audit write is currently a separate service call after the letter save; transactional consistency/outbox behavior remains an improvement item.
+
+### View/download correspondence
+1. Controller applies the access service to the database query.
+2. Details sanitizes stored HTML before rendering into the Razor view.
+3. PDF download uses the same letter access scope and private storage.
+4. Selected view/download events are recorded; audit coverage is not yet complete.
+
+### First-run setup
+1. Installer provisions secrets and starts Compose.
+2. Browser obtains the setup page and anti-forgery token.
+3. One-time token is validated; setup operations are serialized.
+4. Initial Superadmin and organization setup are persisted.
+5. Setup state prevents subsequent first-run account creation.
+
+## 8. Security boundaries and operational requirements
+
+Trust boundaries:
+- Browser ↔ public HTTPS edge.
+- Reverse proxy ↔ application container.
+- Application container ↔ SQL Server container.
+- Application container ↔ persistent PDF/branding volumes.
+- CI runner ↔ source/dependencies/container registry.
+
+Required controls:
+- TLS at the public edge; secure cookies; strict trusted-proxy allowlist.
+- Application host port inaccessible except through the approved edge or a restricted admin network.
+- SQL Server not publicly exposed; production credentials kept in a mode-0600 secret file or a suitable secret manager.
+- Non-root application runtime, minimal container capabilities, controlled image updates and image/dependency scanning.
+- Consistent backup of SQL, PDF and branding data, with restore rehearsal.
+- Structured logs, safe exception responses, correlation IDs and security-relevant audit coverage.
+- Versioned EF Core migrations with pre-deployment backup and rollback/forward-recovery plan.
+
+## 9. Architecture decisions and current constraints
+
+| ID | Decision / constraint | Status |
+|---|---|---|
+| ADR-001 | Use a modular ASP.NET Core MVC monolith for the internal correspondence workflow. | Current implementation |
+| ADR-002 | Use SQL Server as the authoritative relational store. | Current implementation; production edition/licence unresolved |
+| ADR-003 | Keep generated PDFs and branding files outside the web root in persistent volumes. | Current implementation |
+| ADR-004 | Enforce server-side permission policies and combined department + showroom scope. | Current implementation; broader integration tests required |
+| ADR-005 | Use a trusted HTTPS reverse proxy in production and always-secure auth cookies. | Cookie policy CI-verified; live edge/network validation pending |
+| ADR-006 | Replace startup EnsureCreated/manual schema mutation with versioned EF migrations. | Required; not implemented |
+| ADR-007 | Use production-licensed SQL Server edition. | Required; not selected |
+| ADR-008 | Harden containers and validate QuestPDF licensing for the intended proprietary internal use. | Required; not complete |
+
+## 10. Known release blockers
+
+1. SQL Server Developer edition is configured in Compose; production edition/licensing must be approved.
+2. Startup uses `EnsureCreated` plus hand-written SQL schema changes; no formal EF migration/adoption path exists.
+3. Reverse-proxy IP, HTTPS edge enforcement, host port binding and firewall have not been validated on jsplserver.
+4. Container runs without an explicit non-root user and needs a full hardening review.
+5. QuestPDF Community licence eligibility for the intended deployment and final PDF/letterhead fidelity require approval.
+6. Audit coverage/transaction consistency, backup/restore, load/resilience and staging acceptance remain incomplete.
+7. Legacy HTML output sanitization is present in current controller source; regression tests for stored hostile HTML are still needed.
+
+## 11. Verification record
+
+- 2026-12-14: .NET 10 project/runtime/workflow changes passed GitHub Actions run #342, including Compose/container smoke test.
+- 2026-12-14: `CookieSecurePolicy.Always` passed GitHub Actions run #346, including Compose/container smoke test.
+- 2026-12-14: README and deployment guide corrected to describe the one-time setup token and browser-created Superadmin, and to require HTTPS for first-run setup.
+- No staging or production-host verification is claimed by this document.
