@@ -203,3 +203,12 @@ Re-fetched and rechecked current default-branch source for Program.cs, Controlle
 - These source observations do not prove deployment configuration, database correctness, or complete authorization coverage across every controller. Existing release blockers and the production topology finding remain open.
 - No new source finding was added from this limited re-review. The existing LETTERVAULT-SEC-001 network/proxy finding remains IN PROGRESS until live host/proxy/firewall tests are recorded. Existing migration, SQL licensing, backup/restore, load, audit completeness, and non-root/read-only-rootfs work remain OPEN.
 - No tests were executed in this review and no application, database, container or production configuration was changed. No status was promoted to VERIFIED.
+
+
+## Targeted SQL transport review — 2026-12-15
+
+| ID | Severity / confidence | Evidence | Impact | Required remediation and verification | Status |
+|---|---|---|---|---|---|
+| LETTERVAULT-SEC-002 | Medium / High | `docker-compose.yml` sets `Encrypt=False;TrustServerCertificate=True` in the live container connection string; `appsettings.json` also sets `TrustServerCertificate=True;Encrypt=False`. | SQL Server traffic between the application and database containers is explicitly configured without TLS encryption. On the current Compose topology this is an internal Docker network, so exposure depends on host/network isolation; the setting is nevertheless unsafe as a production default for employee/company correspondence data. | Enable SQL transport encryption, deploy a certificate whose SAN matches the SQL service DNS name, install/trust its issuing CA in the application container, and remove the certificate-validation bypass. Add a negative integration test proving untrusted/expired/mismatched certificates fail, plus a positive test proving the trusted SQL certificate succeeds. Verify the effective connection string at runtime without logging secrets. | OPEN — no change made. |
+
+This is a source/configuration finding only. The current review did not inspect live Docker network membership, host firewall rules, SQL Server certificate configuration or production traffic. Do not treat this as evidence of observed interception or external reachability.
