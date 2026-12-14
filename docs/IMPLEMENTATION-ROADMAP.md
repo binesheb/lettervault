@@ -136,3 +136,33 @@ Authoritative product requirements: [PRD](PRD.md). Delivery/status source: [Impl
 - Findings inherited from the 2026-12-13 repository review remain historical observations until rechecked against the exact current source and deployment.
 - No application code, production configuration, database, container, volume or host setting was changed in this review.
 - NIST SP 800-218 v1.1 remains the final SSDF baseline. NIST SP 800-218 Rev. 1 v1.2 is an Initial Public Draft (Dec 2025), so monitor it and do not represent it as final. OWASP ASVS 5.0.0 is the stable web application verification baseline.
+
+
+## .NET 10 upgrade execution — 2026-12-14
+
+### Changes committed to main
+
+| File | Change | Commit |
+|---|---|---|
+| `LetterVault.csproj` | Target `net10.0`; upgrade EF Core SQL Server provider from 8.0.11 to 10.0.16 | `6dcbf6ac4fdfa065626ac0c7471b06487b90038a` |
+| `Dockerfile` | Build and runtime stages use .NET 10 images | `15e1c7054f6649a723a06d0b71aa514b362c68c6` |
+| `tests/LetterVault.Tests/LetterVault.Tests.csproj` | Test project targets `net10.0` | `94ac962f3b253abcfe4c71192a04aabc785e8877` |
+| `README.md` | Documents .NET 10 developer tooling and CI alignment requirement | `92bcdea8017069d42275241e5f1584780d24ed23` |
+
+### Blockers and verification state
+
+- ` .github/workflows/build.yml ` remains on `dotnet-version: 8.0.x`. An attempted update was blocked by the connected GitHub action's safety checks; no workflow change was made. This mismatch is a **merge-blocking CI defect** because the workflow SDK cannot build a `net10.0` project. An authorised workflow edit must change the selector to `10.0.x` before merge/release.
+- The execution environment has no `dotnet` or Docker CLI, so local restore/build/test/container validation could not be run.
+- No successful GitHub Actions run for the upgraded commit has been observed. The .NET upgrade is **FIXED—UNVERIFIED**, not VERIFIED.
+- The selected EF Core provider version is 10.0.16, matching the current .NET 10 servicing line at review time. Restore must confirm NuGet availability and dependency compatibility.
+- Existing third-party packages were intentionally not bulk-upgraded. Run NuGet vulnerability/license review and compatibility tests after restore.
+- Do not deploy this branch to production until workflow alignment, clean restore/build/tests, container smoke tests, and staging acceptance are complete.
+
+### Next verification sequence
+
+1. Update workflow SDK selector to `10.0.x` using an authorised GitHub workflow-edit permission.
+2. Run restore and inspect dependency warnings, package advisories and license metadata.
+3. Run Release build and all unit/integration tests on .NET 10.
+4. Build and run Docker image using the .NET 10 SDK/runtime images; test first-run setup, login, `/Letters`, PDF generation, and existing-database compatibility.
+5. Validate SQL Server 2022 compatibility and EF Core 10 provider behaviour against disposable fresh and restored legacy databases.
+6. Update the implementation status only after CI and staging evidence exists.
