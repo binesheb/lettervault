@@ -65,6 +65,10 @@ else
   else
     printf '\nLETTERVAULT_PORT=%s\n' "$PORT" >> .env
   fi
+  if ! grep -q '^LETTERVAULT_BIND_ADDRESS=' .env; then
+    printf '\nLETTERVAULT_BIND_ADDRESS=127.0.0.1\n' >> .env
+    warn "Defaulted application binding to 127.0.0.1. A host-based HTTPS reverse proxy can connect locally."
+  fi
   chmod 600 .env
   NEW_CREDENTIALS=0
   SETUP_TOKEN="$(sed -n 's/^LETTERVAULT_SETUP_TOKEN=//p' .env | tail -n1)"
