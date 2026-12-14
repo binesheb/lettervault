@@ -47,7 +47,9 @@ docker compose up -d --build
 
 ## Ports and network exposure
 
-Only the selected web GUI port is published. SQL Server port 1433 is not published to the host. Port 3000 is the default, but the installer allows another available TCP port. For production/staff access, put the web application behind a trusted HTTPS reverse proxy and restrict network access appropriately.
+SQL Server port 1433 is not published to the host. The application port defaults to a loopback-only host binding: `127.0.0.1:${LETTERVAULT_PORT:-3000}:8080`. This is the safe default when the HTTPS reverse proxy runs as a service on the Docker host. Port 3000 is the default, but the installer allows another available TCP port.
+
+If the reverse proxy itself runs in Docker, do not blindly change the binding to `0.0.0.0` on a publicly reachable host. Prefer attaching the application and proxy to a dedicated private Docker network and routing to the application container on port 8080 without publishing its port. If the existing proxy architecture requires a host-published port, bind only to a private host interface and enforce host firewall rules that allow only the proxy's source address. Document the exact proxy address and set `LETTERVAULT_TRUSTED_PROXY` to that single trusted IP before enabling forwarded headers. Never trust all forwarded headers or an internet-facing client network.
 
 ## Persistence and backups
 
