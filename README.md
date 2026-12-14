@@ -26,6 +26,10 @@ sudo bash install.sh
 
 The installer preserves existing database secrets and persistent Docker volumes. Existing installations with user accounts are recognised as already configured; the first active Administrator is safely promoted to Superadmin during the additive upgrade.
 
+## Runtime and developer tooling
+
+The application and test projects target **.NET 10**. The Docker build uses the .NET 10 SDK and ASP.NET runtime images, so Docker-based installation does not require a host .NET SDK. Contributors running builds/tests directly need the .NET 10 SDK. Keep the CI workflow SDK selector aligned with this target framework before merging or relying on CI; until that workflow change is accepted, the existing .NET 8 workflow will fail to build this branch.
+
 ## Company branding
 
 Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The logo appears in the application navigation and in generated correspondence PDF headers. It is stored persistently in the `lettervault_branding` Docker volume. The same page contains HTML header/footer settings. Final stationery geometry, print fidelity and rich-text PDF rendering still require approval and validation against the company's official letterhead.
