@@ -53,7 +53,7 @@ LetterVault ASP.NET Core 10 MVC container
     +---- Persistent branding volume
 ```
 
-The diagram shows the intended production edge. The repository Compose file currently publishes the web container port to a host port; the actual reverse-proxy path and firewall policy must be verified on the target host.
+The diagram shows the intended production edge. Compose now publishes the web container port to loopback by default for host-based reverse proxies. The actual reverse-proxy path and firewall policy must still be verified on the target host.
 
 ## 3. Technology and deployment
 
@@ -75,7 +75,7 @@ Compose declares three named persistent volumes:
 - `lettervault_files` — generated correspondence PDFs.
 - `lettervault_branding` — uploaded company/showroom branding assets.
 
-SQL Server port 1433 is not published to the host in the repository Compose file. The application port is published using `${LETTERVAULT_PORT:-3000}:8080`; without an explicit host address this binds to host interfaces. Production exposure must be narrowed to the approved reverse-proxy topology.
+SQL Server port 1433 is not published to the host in the repository Compose file. The application port is published using `${LETTERVAULT_BIND_ADDRESS:-127.0.0.1}:${LETTERVAULT_PORT:-3000}:8080`. The default loopback binding is suitable for a reverse proxy running on the Docker host; containerized proxies need a private network or a private-interface binding protected by firewall rules.
 
 Compose defaults `MSSQL_PID` to `Developer` for compatibility with existing development/test deployments, but now allows an explicit `.env` override. Developer is not licensed for production. SQL Server 2022 Express is free and production-eligible for small workloads, but has a 10 GB relational database limit, a maximum of the lesser of one socket or four cores, and a 1,410 MB database-engine buffer pool. Standard is commercially licensed and appropriate when Express limits or feature requirements are insufficient. Measure the current database size and expected growth before selecting an edition. See [Microsoft SQL Server 2022 edition limits](https://learn.microsoft.com/sql/sql-server/editions-and-components-of-sql-server-2022) and [the edition comparison](https://www.microsoft.com/en-in/sql-server/sql-server-2022-comparison).
 
