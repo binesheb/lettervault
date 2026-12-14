@@ -35,14 +35,15 @@ Centralise the creation, numbering, PDF generation, archiving and retrieval of o
 Approval workflows, digital signatures, email integration, external sharing, OCR, employee/vendor integration and AI-generated content.
 
 ## 4. Roles
-- Administrator: full access, user management, letterhead and system configuration.
-- User: create letters, edit own letters, search and download.
-- Read Only: view archive and download PDFs.
+- Superadmin: global access across showrooms/departments; controls role permission sets and Superadmin governance.
+- Administrator: administrative capabilities explicitly granted by the configured role; remains subject to assigned department/showroom scope unless separately granted Superadmin status.
+- User: create letters, edit permitted letters, search and download within assigned scope.
+- ReadOnly: view and download correspondence within assigned scope; no create/edit actions.
 
 ### 4.1 Letter visibility and scope authorization
 
-- Administrator can view all letters.
-- Other users can view their own letters, plus letters where BOTH the letter department and showroom are in the user's active assignments.
+- Superadmin can view all letters.
+- Every non-Superadmin user, including Administrator-profile users, can view their own letters plus letters where BOTH the letter department and showroom are in the user's active assignments.
 - Department-only or showroom-only matches do not grant access.
 - Unauthorized letter detail and PDF requests return 404.
 - Dashboard totals, archive listing, search results, counts and pagination use the same server-side scope.
@@ -75,9 +76,9 @@ Approval workflows, digital signatures, email integration, external sharing, OCR
 - No public exposure of database or private PDF storage.
 
 ## 7. Initial technology direction
-- ASP.NET Core 8 MVC / Web API
-- Entity Framework Core
-- Microsoft SQL Server
+- ASP.NET Core 10 LTS MVC
+- Entity Framework Core 10
+- Microsoft SQL Server (production edition/licensing to be approved)
 - Bootstrap 5 and a rich-text editor
 - QuestPDF (subject to licence eligibility)
 - Docker on Ubuntu 26.04 LTS
