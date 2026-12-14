@@ -83,3 +83,10 @@ A .NET 10 migration has been committed to the application and test project, with
 - Compose now binds the published application port to `127.0.0.1` by default. New installs receive this default; existing `.env` files receive it only when `LETTERVAULT_BIND_ADDRESS` is absent. An explicit existing binding is preserved. GitHub Actions run #383 passed the runtime `docker compose port lettervault 8080` assertion confirming the loopback binding.
 - Host-based reverse proxies can connect through loopback. A proxy in Docker must use a dedicated private Docker network or a private host-interface binding with firewall rules limited to the proxy source; do not expose the app port publicly.
 - Run #383 (`49340270125`) passed the actual runtime binding assertion. This is proof of the CI Compose configuration only, not the effective binding on `jsplserver`. Verify the running Compose configuration and host firewall before staff access.
+
+
+## Container runtime privilege reduction — 2026-12-14
+
+- Compose now enables an init process, `no-new-privileges:true`, and drops all Linux capabilities from the LetterVault application container.
+- CI now inspects the running container HostConfig and asserts `CapDrop=[ALL]` and `SecurityOpt` contains `no-new-privileges:true`.
+- The application is not yet non-root and root filesystem is not read-only. Those changes need a tested persistent-volume ownership and ASP.NET Data Protection key strategy; do not claim full container hardening.
