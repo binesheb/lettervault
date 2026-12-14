@@ -88,5 +88,5 @@ A .NET 10 migration has been committed to the application and test project, with
 ## Container runtime privilege reduction — 2026-12-14
 
 - Compose now enables an init process, `no-new-privileges:true`, and drops all Linux capabilities from the LetterVault application container.
-- CI now inspects the running container HostConfig and asserts `CapDrop=[ALL]` and `SecurityOpt` contains `no-new-privileges:true`.
+- CI run #389 (`49340839306`) inspected the running container HostConfig and passed assertions that `CapDrop=[ALL]` and `SecurityOpt` contains `no-new-privileges:true`. Run #388 (`49340802185`) also passed the full container smoke test with the runtime restrictions active.
 - The application is not yet non-root and root filesystem is not read-only. Those changes need a tested persistent-volume ownership and ASP.NET Data Protection key strategy; do not claim full container hardening.
