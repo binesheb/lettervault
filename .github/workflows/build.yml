@@ -34,6 +34,11 @@ jobs:
         run: |
           set -euo pipefail
           docker compose config -q
+          if ! docker compose config | grep -Eq '127\\.0\\.0\\.1:31888:8080'; then
+            echo "Application port is not bound to loopback by default."
+            docker compose config
+            exit 1
+          fi
           trap 'docker compose down -v --remove-orphans' EXIT
           docker compose up -d --build
           BASE=http://127.0.0.1:31888
