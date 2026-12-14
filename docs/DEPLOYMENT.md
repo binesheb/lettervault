@@ -34,6 +34,10 @@ Administrators can archive and restore letters from the letter details page. The
 
 Login submissions are limited to five attempts per client IP per minute. When placing LetterVault behind a reverse proxy, set `LETTERVAULT_TRUSTED_PROXY` in the `.env` file to the proxy's IP address (one IP supported). Forwarded headers are accepted only from explicitly trusted proxies; do not configure an untrusted address. The proxy should forward `X-Forwarded-For` and `X-Forwarded-Proto`.
 
+## Container security
+
+The application container enables Docker `no-new-privileges`, drops all Linux capabilities and uses an init process. CI inspects the running container configuration to verify these settings. The container still runs as its image's configured user (currently root); non-root execution and read-only root filesystem are not yet enabled because the persistent PDF/branding volume ownership and ASP.NET Data Protection key paths must first be migrated and tested safely.
+
 ## Operations
 
 ```bash
