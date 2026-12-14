@@ -53,6 +53,7 @@ SA_PASSWORD=$DB_PASS
 LETTERVAULT_COMPANY_NAME=Jayalakshmi Silks Pvt Ltd
 LETTERVAULT_SETUP_TOKEN=$SETUP_TOKEN
 LETTERVAULT_PORT=$PORT
+LETTERVAULT_BIND_ADDRESS=127.0.0.1
 EOF
   chmod 600 .env
   NEW_CREDENTIALS=1
@@ -114,11 +115,10 @@ if [[ "$READY" -ne 1 ]]; then
   fail "Timed out waiting for LetterVault. Containers and persistent volumes have been left intact."
 fi
 
-SERVER_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo
 echo "========================================="
 info "LetterVault containers are running. Configure HTTPS reverse proxy before browser setup or login."
-echo "HTTP bootstrap endpoint (admin network only): http://${SERVER_IP:-SERVER-IP}:$PORT"
+echo "Local HTTP health/bootstrap endpoint: http://127.0.0.1:$PORT"
 echo "Local health endpoint: http://127.0.0.1:$PORT"
 echo "========================================="
 if [[ "$NEW_CREDENTIALS" -eq 1 ]]; then
