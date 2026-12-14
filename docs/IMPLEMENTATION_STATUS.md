@@ -1,8 +1,8 @@
 # Implementation status — active development
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
-LetterVault is an active development build. The requested first-run setup, Superadmin governance, custom role permissions, showroom master data, scoped correspondence access and reference numbering are implemented in source. The GitHub workflow exercises these features against a disposable SQL Server container, including PDF generation, concurrent setup submission and concurrent reference allocation. CI run #282 passed the full smoke-test suite for this code checkpoint. **The production instance on jsplserver has not been updated or acceptance-tested.**
+LetterVault is an active development build. The requested first-run setup, Superadmin governance, custom role permissions, showroom master data, scoped correspondence access and reference numbering are implemented in source. The GitHub workflow exercises these features against a disposable SQL Server container, including PDF generation, concurrent setup submission and concurrent reference allocation. CI run #282 passed the full smoke-test suite for that earlier code checkpoint. **The production instance on jsplserver has not been updated or acceptance-tested.**
 
 ## Feature status
 
@@ -26,7 +26,7 @@ LetterVault is an active development build. The requested first-run setup, Super
 | Audit | Partially implemented | Correspondence creation/update/download, archive and selected admin events; full login/view/search and permission-change coverage remains. |
 | Database schema lifecycle | Not production-ready | Existing schema is upgraded with additive SQL and EnsureCreated; a formal EF Core migration/adoption process is still required. |
 | Docker deployment | Implemented, not production-certified | Compose stack and installer preserve persistent volumes; CI uses disposable containers only. |
-| CI | Passed on current code checkpoint | .NET 8 restore/build, permission unit tests, installer syntax and disposable SQL Server tests for first-run setup, invalid token rejection, Superadmin promotion/revocation, custom roles, role-assignment escalation prevention, correspondence numbering, PDF generation, department/showroom scope, Create/Edit validation and Archive/Restore. The latest commit still requires its own green run before release. |
+| CI | .NET 10 verification in progress | Run #341 passed restore, Release build, authorization-policy tests and installer syntax; container smoke test was still running at last poll. Run #342 was queued after workflow alignment to .NET 10 and must pass on the latest commit before release. |
 
 ## Required before production rollout
 
@@ -50,4 +50,4 @@ Never use docker compose down -v, volume pruning, database recreation or reset c
 
 A .NET 10 migration has been committed to the application and test project, with EF Core SQL Server provider 10.0.16 and .NET 10 Docker build/runtime images. See [the canonical implementation roadmap](IMPLEMENTATION-ROADMAP.md) for commit references and verification gates.
 
-**Status: FIXED—UNVERIFIED.** The GitHub Actions workflow still selects .NET 8 because the connected GitHub write action blocked the workflow-file update. This makes CI incompatible with the new `net10.0` target until an authorised workflow edit changes the SDK selector to `10.0.x`. The current execution environment has no .NET SDK or Docker CLI, and no successful CI run or staging validation has been observed for the upgraded commits. Do not deploy this upgrade to production until the workflow is aligned and the complete restore/build/test/container/staging sequence passes.
+**Status: FIXED—UNVERIFIED.** The GitHub Actions workflow now selects `10.0.x` (commit `9a99a4aac54fa1a2ce6d25ade06f468676f7e236`), and the file was re-fetched to verify the change. Run #341 passed restore/build/authorization tests/installer syntax, with container smoke test pending at last poll. Run #342 was queued for the workflow-alignment commit. This environment has no local .NET SDK or Docker CLI, and staging validation has not been performed. Do not deploy until run #342 passes all checks and the complete staging sequence is accepted.
