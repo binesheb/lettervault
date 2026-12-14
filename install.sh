@@ -123,7 +123,7 @@ echo "Local health endpoint: http://127.0.0.1:$PORT"
 echo "========================================="
 if [[ "$NEW_CREDENTIALS" -eq 1 ]]; then
   echo
-  info "Open the web address above and complete the first-run setup wizard."
+  info "After configuring HTTPS reverse proxy, open its HTTPS hostname and complete the first-run setup wizard."
   info "Create the company profile and initial Superadmin account in your browser."
 fi
 if [[ "$NEW_SETUP_TOKEN" -eq 1 ]]; then
