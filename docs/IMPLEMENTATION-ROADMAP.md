@@ -151,18 +151,18 @@ Authoritative product requirements: [PRD](PRD.md). Delivery/status source: [Impl
 
 ### Blockers and verification state
 
-- ` .github/workflows/build.yml ` remains on `dotnet-version: 8.0.x`. An attempted update was blocked by the connected GitHub action's safety checks; no workflow change was made. This mismatch is a **merge-blocking CI defect** because the workflow SDK cannot build a `net10.0` project. An authorised workflow edit must change the selector to `10.0.x` before merge/release.
+- `.github/workflows/build.yml` now selects `dotnet-version: 10.0.x`, committed as `9a99a4aac54fa1a2ce6d25ade06f468676f7e236` and re-fetched to verify the exact content. The earlier workflow mismatch is resolved.
 - The execution environment has no `dotnet` or Docker CLI, so local restore/build/test/container validation could not be run.
-- No successful GitHub Actions run for the upgraded commit has been observed. The .NET upgrade is **FIXED—UNVERIFIED**, not VERIFIED.
+- GitHub Actions run #341 (`49333951853`) had restore, Release build, authorization tests and installer syntax pass; its container smoke test was still running at the last poll. The workflow-alignment commit triggered run #342 (`49335333723`), which was queued at the last poll. The .NET upgrade remains **FIXED—UNVERIFIED**, not VERIFIED, until run #342 and the full container/staging gates complete.
 - The selected EF Core provider version is 10.0.16, matching the current .NET 10 servicing line at review time. Restore must confirm NuGet availability and dependency compatibility.
 - Existing third-party packages were intentionally not bulk-upgraded. Run NuGet vulnerability/license review and compatibility tests after restore.
 - Do not deploy this branch to production until workflow alignment, clean restore/build/tests, container smoke tests, and staging acceptance are complete.
 
 ### Next verification sequence
 
-1. Update workflow SDK selector to `10.0.x` using an authorised GitHub workflow-edit permission.
-2. Run restore and inspect dependency warnings, package advisories and license metadata.
-3. Run Release build and all unit/integration tests on .NET 10.
-4. Build and run Docker image using the .NET 10 SDK/runtime images; test first-run setup, login, `/Letters`, PDF generation, and existing-database compatibility.
-5. Validate SQL Server 2022 compatibility and EF Core 10 provider behaviour against disposable fresh and restored legacy databases.
-6. Update the implementation status only after CI and staging evidence exists.
+1. Complete run #342 using the committed .NET 10 workflow; inspect restore/build/test/container results and fix any failures.
+2. Inspect dependency warnings, package advisories and license metadata.
+3. Build and run the Docker image using .NET 10 SDK/runtime images; test first-run setup, login, `/Letters`, PDF generation and existing-database compatibility.
+4. Introduce and test a formal EF Core migration/adoption strategy against disposable fresh and restored legacy databases.
+5. Validate SQL Server production edition/licensing, HTTPS, secure cookies and container hardening.
+6. Complete staging acceptance, backup/restore rehearsal and release rollback evidence.
