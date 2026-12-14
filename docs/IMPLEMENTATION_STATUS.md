@@ -26,9 +26,9 @@ LetterVault is an active development build. The requested first-run setup, Super
 | Letterhead | Partially implemented | Showroom-specific details render in preview/PDF; final approved stationery geometry and print fidelity still require business approval. |
 | PDF generation | Partially implemented; generation smoke-tested | Private PDF storage, valid PDF output and sanitised content; rich-text rendering and print acceptance still need work. |
 | Audit | Partially implemented | Correspondence creation/update/download, archive and selected admin events; full login/view/search and permission-change coverage remains. |
-| Database schema lifecycle | Not production-ready | Existing schema is upgraded with additive SQL and EnsureCreated; a formal EF Core migration/adoption process is still required. |
+| Database schema lifecycle | Not production-ready | Existing schema is upgraded with additive SQL and EnsureCreated; a formal EF Core migration/adoption process is still required. `ops/sqlserver-preflight.sql` provides read-only inventory before planning adoption. |
 | Docker deployment | Implemented, not production-certified | Compose stack and installer preserve persistent volumes; CI uses disposable containers only. |
-| CI | .NET 10 pipeline passed; security regression tests passed | Run #358 passed restore, build, authorization tests, installer syntax, Secure/HttpOnly/SameSite=Lax cookie assertion and Compose/container smoke test. Run #359 passed the same CI suite plus HtmlSanitizer regression tests. Run #360 is adding NuGet vulnerability reporting. No staging run has been performed. |
+| CI | .NET 10 pipeline passed; security and dependency checks passed | Run #358 passed cookie-attribute assertion and full CI. Run #359 passed HTML sanitization regression tests and full CI. Run #360 passed NuGet vulnerability scans (no vulnerable direct/transitive packages found), build with 0 warnings/errors, all 38 unit tests, installer syntax and Compose/container smoke test. No staging run has been performed. |
 
 ## Required before production rollout
 
@@ -37,7 +37,7 @@ LetterVault is an active development build. The requested first-run setup, Super
 3. Deploy to a staging instance on jsplserver and complete the access-control acceptance matrix, including direct URL tests and showroom/department scope.
 4. Adopt a controlled EF Core migration strategy for future schema changes.
 5. Configure and verify HTTPS/reverse proxy, trusted proxy IP, host port binding and firewall. Application authentication cookies now always carry Secure; CI run #346 passed.
-6. Confirm SQL Server production edition/licensing; CI and current Compose use Developer edition for development/testing.
+6. Run `ops/sqlserver-preflight.sql` against the existing database and confirm production SQL Server edition/licensing. Compose supports `MSSQL_PID`; it still defaults to Developer, which is not for production.
 7. Validate PDF output and letterhead geometry against the approved company stationery.
 8. Complete audit coverage and operational monitoring.
 9. Back up SQL, PDF and branding volumes; test restoration.
@@ -69,3 +69,10 @@ A .NET 10 migration has been committed to the application and test project, with
 - Added a GitHub Actions login-response assertion for the `LetterVault.Auth` cookie attributes Secure, HttpOnly and SameSite=Lax. Run #358 passed.
 - Added NuGet direct/transitive vulnerability reporting to CI; run #360 is the verification run for this step.
 - These tests do not replace authenticated MVC tests, forwarded-header spoofing tests or production network verification.
+
+
+## Database and dependency preflight — 2026-12-14
+
+- Added `ops/sqlserver-preflight.sql` as a read-only inventory for edition/version, LetterVault data/log file sizes, recovery model, compatibility level and approximate table row counts. It has not been executed against production.
+- Compose now allows an explicit `MSSQL_PID` override; Developer remains the default for existing deployments and is not a production edition. Production edition selection remains blocked pending actual database-size/workload measurement and licensing approval.
+- GitHub Actions run #360 reported no vulnerable direct or transitive NuGet packages for the application or test project in the configured NuGet sources. This is a point-in-time dependency scan, not a guarantee against future advisories.
