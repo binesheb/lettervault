@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-14
 
+Architecture and security references: [Current-state architecture](ARCHITECTURE.md), [Security policy](../SECURITY.md), [Canonical implementation roadmap](IMPLEMENTATION-ROADMAP.md).
+
 LetterVault is an active development build. The requested first-run setup, Superadmin governance, custom role permissions, showroom master data, scoped correspondence access and reference numbering are implemented in source. The GitHub workflow exercises these features against a disposable SQL Server container, including PDF generation, concurrent setup submission and concurrent reference allocation. CI run #282 passed the full smoke-test suite for that earlier code checkpoint. **The production instance on jsplserver has not been updated or acceptance-tested.**
 
 ## Feature status
@@ -26,7 +28,7 @@ LetterVault is an active development build. The requested first-run setup, Super
 | Audit | Partially implemented | Correspondence creation/update/download, archive and selected admin events; full login/view/search and permission-change coverage remains. |
 | Database schema lifecycle | Not production-ready | Existing schema is upgraded with additive SQL and EnsureCreated; a formal EF Core migration/adoption process is still required. |
 | Docker deployment | Implemented, not production-certified | Compose stack and installer preserve persistent volumes; CI uses disposable containers only. |
-| CI | .NET 10 pipeline passed; latest code pipeline passed | Run #342 passed restore, Release build, authorization-policy tests, installer syntax and Compose/container smoke test. Run #346 passed the same steps after the Secure-cookie change. Later documentation-only commits are queued/running separately; no staging run has been performed. |
+| CI | .NET 10 pipeline passed; security regression tests passed | Run #358 passed restore, build, authorization tests, installer syntax, Secure/HttpOnly/SameSite=Lax cookie assertion and Compose/container smoke test. Run #359 passed the same CI suite plus HtmlSanitizer regression tests. Run #360 is adding NuGet vulnerability reporting. No staging run has been performed. |
 
 ## Required before production rollout
 
@@ -50,7 +52,7 @@ Never use docker compose down -v, volume pruning, database recreation or reset c
 
 A .NET 10 migration has been committed to the application and test project, with EF Core SQL Server provider 10.0.16 and .NET 10 Docker build/runtime images. See [the canonical implementation roadmap](IMPLEMENTATION-ROADMAP.md) for commit references and verification gates.
 
-**Status: FIXED—UNVERIFIED pending staging acceptance.** The workflow selects `10.0.x`; run #342 passed restore, Release build, authorization tests, installer syntax and Compose/container smoke test. Run #346 also passed all steps after the Secure-cookie change. This environment has no local .NET SDK or Docker CLI, and staging validation has not been performed. Do not deploy until the existing-database upgrade, production SQL edition, HTTPS/network topology, backup/restore and rollback are validated in staging.
+**Status: FIXED—UNVERIFIED pending staging acceptance.** The workflow selects `10.0.x`; runs #342, #358 and #359 passed restore, Release build, authorization tests, installer syntax and Compose/container smoke test. Run #358 also verifies Secure, HttpOnly and SameSite=Lax on the authentication cookie; run #359 includes HTML sanitization regression tests. This environment has no local .NET SDK or Docker CLI, and staging validation has not been performed. Do not deploy until the existing-database upgrade, production SQL edition, HTTPS/network topology, backup/restore and rollback are validated in staging.
 
 
 ## Follow-up implementation and CI — 2026-12-14
@@ -59,3 +61,11 @@ A .NET 10 migration has been committed to the application and test project, with
 - `docs/DEPLOYMENT.md` and `README.md` now correctly require the HTTPS reverse-proxy URL for setup and describe the one-time setup token; the initial Superadmin password is created in the browser wizard, not printed by the installer.
 - Source review confirmed `LettersController.Details` sanitizes stored HTML before the Razor view renders it. Legacy HTML regression tests remain a gap.
 - Production is still NOT READY: no staging or live-host test has been performed. SQL Server Developer licensing, formal EF Core migrations, proxy/firewall/host-port validation, container hardening, PDF licensing/fidelity, audit completeness and recovery/load testing remain open.
+
+
+## Security regression coverage — 2026-12-14
+
+- Added `tests/LetterVault.Tests/HtmlSanitizerTests.cs` for script removal, event-handler removal, JavaScript URL removal and preservation of safe formatting. Run #359 passed.
+- Added a GitHub Actions login-response assertion for the `LetterVault.Auth` cookie attributes Secure, HttpOnly and SameSite=Lax. Run #358 passed.
+- Added NuGet direct/transitive vulnerability reporting to CI; run #360 is the verification run for this step.
+- These tests do not replace authenticated MVC tests, forwarded-header spoofing tests or production network verification.
