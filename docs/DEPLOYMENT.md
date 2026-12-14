@@ -15,12 +15,12 @@ sudo bash install.sh
 The interactive installer:
 1. Prompts for the Web GUI host port (default 3000).
 2. Checks that the port is valid and not already listening.
-3. Creates a private `.env` file with generated database/admin credentials on first install.
+3. Creates a private `.env` file with a generated SQL Server password and a one-time first-run setup token on first install.
 4. Preserves existing secrets and data on subsequent runs, while allowing the port to be changed.
 5. Validates Compose configuration, builds the web image and starts the application and SQL Server.
-6. Waits for the login endpoint and prints the URL and initial admin credentials.
+6. Waits for the application endpoint and prints the URL. When a setup token is newly generated, it displays that one-time token; it does not generate or print an Administrator password.
 
-Open `http://SERVER-IP:PORT` on the internal network. Save the initial admin password displayed at first install. Keep `.env` private; it contains secrets.
+Open the URL on a restricted internal network after HTTPS is configured. Enter the one-time setup token in the browser wizard, then create the company profile and initial Superadmin account there. The installer does not create or print the Superadmin password. Keep `.env` private; it contains the SQL Server password and setup token.
 
 ## Company logo and letterhead
 
