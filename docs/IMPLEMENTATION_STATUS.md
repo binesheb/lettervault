@@ -44,3 +44,10 @@ LetterVault is an active development build. The requested first-run setup, Super
 ## Data safety
 
 Never use docker compose down -v, volume pruning, database recreation or reset commands against production. The SQL database, PDF archive and branding are separate persistent volumes and must be backed up and restored together.
+
+
+## Runtime upgrade status — 2026-12-14
+
+A .NET 10 migration has been committed to the application and test project, with EF Core SQL Server provider 10.0.16 and .NET 10 Docker build/runtime images. See [the canonical implementation roadmap](IMPLEMENTATION-ROADMAP.md) for commit references and verification gates.
+
+**Status: FIXED—UNVERIFIED.** The GitHub Actions workflow still selects .NET 8 because the connected GitHub write action blocked the workflow-file update. This makes CI incompatible with the new `net10.0` target until an authorised workflow edit changes the SDK selector to `10.0.x`. The current execution environment has no .NET SDK or Docker CLI, and no successful CI run or staging validation has been observed for the upgraded commits. Do not deploy this upgrade to production until the workflow is aligned and the complete restore/build/test/container/staging sequence passes.
