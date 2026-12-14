@@ -18,8 +18,8 @@ Repository: `binesheb/lettervault`. This roadmap governs requirements, implement
 - [ ] Identify authoritative PRD and map each requirement to code/config, tests and acceptance evidence.
 - [ ] If PRD is absent, record it and decide whether a PRD is required before further delivery.
 - [ ] Reconcile stale/contradictory docs; maintain one authoritative source per topic.
-- [ ] Document system context, roles, data classification, interfaces, trust boundaries, data flows and threat model.
-- [ ] Maintain architecture and ADRs; link existing security findings, release and operations documents.
+- [x] Document current system context, roles, data stores, trust boundaries and principal data flows in [ARCHITECTURE.md](ARCHITECTURE.md); production topology and threat-model validation remain open.
+- [ ] Maintain architecture decision records and validate the documented design against the live deployment; link security findings, release and operations documents.
 
 ## Delivery phases
 
@@ -88,7 +88,7 @@ Review scope: current `main` tree, PRD, README, implementation status, deploymen
 
 ### Product and requirements baseline
 
-Authoritative product requirements: [PRD](PRD.md). Delivery/status source: [Implementation status](IMPLEMENTATION_STATUS.md). Operational instructions: [Deployment](DEPLOYMENT.md). Security acceptance: [Access-control test plan](ACCESS_CONTROL_TEST_PLAN.md) and [First-run setup test plan](FIRST_RUN_SETUP_TEST_PLAN.md). Preserve the [13 Dec repository review](REPOSITORY_REVIEW_2026-12-13.md) as historical evidence, not as a current production assessment.
+Authoritative product requirements: [PRD](PRD.md). Current-state architecture: [Architecture](ARCHITECTURE.md). Delivery/status source: [Implementation status](IMPLEMENTATION_STATUS.md). Operational instructions: [Deployment](DEPLOYMENT.md). Security acceptance: [Access-control test plan](ACCESS_CONTROL_TEST_PLAN.md) and [First-run setup test plan](FIRST_RUN_SETUP_TEST_PLAN.md). Preserve the [13 Dec repository review](REPOSITORY_REVIEW_2026-12-13.md) as historical evidence, not as a current production assessment.
 
 | PRD area | Repository evidence | Roadmap disposition |
 |---|---|---|
@@ -153,19 +153,18 @@ Authoritative product requirements: [PRD](PRD.md). Delivery/status source: [Impl
 
 - `.github/workflows/build.yml` now selects `dotnet-version: 10.0.x`, committed as `9a99a4aac54fa1a2ce6d25ade06f468676f7e236` and re-fetched to verify the exact content. The earlier workflow mismatch is resolved.
 - The execution environment has no `dotnet` or Docker CLI, so local restore/build/test/container validation could not be run.
-- GitHub Actions run #341 (`49333951853`) had restore, Release build, authorization tests and installer syntax pass; its container smoke test was still running at the last poll. The workflow-alignment commit triggered run #342 (`49335333723`), which was queued at the last poll. The .NET upgrade remains **FIXED—UNVERIFIED**, not VERIFIED, until run #342 and the full container/staging gates complete.
+- GitHub Actions run #342 (`49335333723`) completed successfully after workflow alignment, including the Compose/container smoke test. Run #346 (`49336341584`) also passed after the Secure-cookie change. The .NET upgrade remains **FIXED—UNVERIFIED** pending staging compatibility, upgrade and rollback evidence.
 - The selected EF Core provider version is 10.0.16, matching the current .NET 10 servicing line at review time. Restore must confirm NuGet availability and dependency compatibility.
 - Existing third-party packages were intentionally not bulk-upgraded. Run NuGet vulnerability/license review and compatibility tests after restore.
 - Do not deploy this branch to production until workflow alignment, clean restore/build/tests, container smoke tests, and staging acceptance are complete.
 
 ### Next verification sequence
 
-1. Complete run #342 using the committed .NET 10 workflow; inspect restore/build/test/container results and fix any failures.
-2. Inspect dependency warnings, package advisories and license metadata.
-3. Build and run the Docker image using .NET 10 SDK/runtime images; test first-run setup, login, `/Letters`, PDF generation and existing-database compatibility.
-4. Introduce and test a formal EF Core migration/adoption strategy against disposable fresh and restored legacy databases.
-5. Validate SQL Server production edition/licensing, HTTPS, secure cookies and container hardening.
-6. Complete staging acceptance, backup/restore rehearsal and release rollback evidence.
+1. Preserve run #342 and run #346 as passing CI evidence; inspect package advisories and license metadata.
+2. Test first-run setup, login, `/Letters`, PDF generation and existing-database compatibility in an isolated staging environment.
+3. Validate the formal EF Core migration/adoption path against disposable fresh and restored legacy databases.
+4. Validate SQL Server production edition/licensing, HTTPS, secure cookies, reverse-proxy trust, host-port binding and container hardening.
+5. Complete staging acceptance, backup/restore rehearsal and release rollback evidence.
 
 
 ## Evidence-based security findings — 2026-12-14
