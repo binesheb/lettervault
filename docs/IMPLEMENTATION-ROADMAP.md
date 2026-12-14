@@ -190,3 +190,6 @@ Do not consider the production deployment security-approved until the linked iss
 - `Controllers/LettersController.cs` was rechecked: create/edit sanitize submitted HTML and `Details` sanitizes stored HTML before `Views/Letters/Details.cshtml` uses `Html.Raw`. The earlier unsanitized-legacy-output finding is stale against current source; regression tests remain required.
 - `docs/DEPLOYMENT.md` was corrected to describe the one-time setup token and browser-created Superadmin, and malformed literal newline sequences were repaired. README now instructs operators to use the HTTPS reverse-proxy URL for first-run setup.
 - The .NET upgrade and cookie configuration have passing CI evidence, but no staging or production-host validation was performed. SQL Server production licensing, formal EF Core migrations, direct-port exposure, proxy/firewall verification, container hardening, PDF/licensing acceptance, audit completeness, and backup/restore/load tests remain release blockers.
+
+
+- App container hardening step: Compose now sets `init: true`, `no-new-privileges:true` and drops all Linux capabilities. CI run triggered by commit `ced8e82b6d455de9a5d04568ec3ede8c8c4961cb` will inspect the running container's HostConfig. Non-root and read-only-rootfs work remains open pending persistent-volume ownership and Data Protection key migration design.
