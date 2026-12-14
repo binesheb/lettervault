@@ -90,3 +90,9 @@ A .NET 10 migration has been committed to the application and test project, with
 - Compose now enables an init process, `no-new-privileges:true`, and drops all Linux capabilities from the LetterVault application container.
 - CI run #389 (`49340839306`) inspected the running container HostConfig and passed assertions that `CapDrop=[ALL]` and `SecurityOpt` contains `no-new-privileges:true`. Run #388 (`49340802185`) also passed the full container smoke test with the runtime restrictions active.
 - The application is not yet non-root and root filesystem is not read-only. Those changes need a tested persistent-volume ownership and ASP.NET Data Protection key strategy; do not claim full container hardening.
+
+
+## EF Core migration planning — 2026-12-14
+
+- Added `docs/EF-CORE-MIGRATION-ADOPTION.md` with staged discovery, fresh-database migration, existing-database baseline/adoption, backup, recovery and release gates.
+- This is a planning artifact only. No migration classes have been generated, no migration has been applied, and no production/staging database was accessed.
