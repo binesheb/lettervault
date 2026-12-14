@@ -1,6 +1,6 @@
 # lettervault — Implementation Roadmap
 
-**Canonical implementation roadmap** · Baseline: 2026-12-14 · **NOT ASSESSED**
+**Canonical implementation roadmap** · Baseline: 2026-12-14 · **IN PROGRESS — security findings identified**
 
 Repository: `binesheb/lettervault`. This roadmap governs requirements, implementation, security, testing, release and operations. Establish project scope, users, data classes, supported platforms and integrations from repository evidence; unknowns remain NOT ASSESSED.
 
@@ -166,3 +166,13 @@ Authoritative product requirements: [PRD](PRD.md). Delivery/status source: [Impl
 4. Introduce and test a formal EF Core migration/adoption strategy against disposable fresh and restored legacy databases.
 5. Validate SQL Server production edition/licensing, HTTPS, secure cookies and container hardening.
 6. Complete staging acceptance, backup/restore rehearsal and release rollback evidence.
+
+
+## Evidence-based security findings — 2026-12-14
+
+| ID | Severity | Finding | Evidence | Status | Tracking |
+|---|---|---|---|---|---|
+| LETTERVAULT-SEC-001 | P1 | Production HTTPS cookie and network exposure controls | Program.cs uses CookieSecurePolicy.SameAsRequest and only conditionally trusts LETTERVAULT_TRUSTED_PROXY; HSTS is enabled but UseHttpsRedirection is absent; docker-compose publishes host port 3000 on all interfaces by default. | OPEN — no fix claimed | https://github.com/binesheb/lettervault/issues/15 |
+
+### Required release gate
+Do not consider the production deployment security-approved until the linked issue is remediated and verified with automated negative tests, configuration/network validation, and recorded evidence. The risk is deployment-dependent where noted; validate the live topology before closure.
