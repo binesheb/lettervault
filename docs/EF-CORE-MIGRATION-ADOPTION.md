@@ -90,3 +90,40 @@ The migration work remains BLOCKED until all are true:
 - The repository currently uses EnsureCreated and hand-written SQL bootstrap statements.
 - ops/sqlserver-preflight.sql is a read-only inventory aid; it has not been run against the production database.
 - No production database, server, Docker host or backup has been accessed or changed as part of this planning work.
+
+## Source-level model inventory — 2026-12-14
+
+This inventory was performed against current `main` after documentation CI run #400. It is a source inspection, not a live database schema audit.
+
+### EF model entities
+
+`Data/AppDbContext.cs` exposes 12 entity sets:
+
+| Entity | Current key/configuration notes |
+|---|---|
+| AppUser (`Users`) | Unique Username; optional Department and Showroom FKs use SET NULL; DisplayName max 150; many-to-many assignment collections |
+| Letter (`Letters`) | Unique ReferenceNo; composite index on LetterDate/Department/Showroom; CreatedBy and ModifiedBy FKs use RESTRICT |
+| LetterCounter (`Counters`) | Year primary key and ValueGeneratedNever |
+| LetterReferenceCounter | Composite key ScopeKey/FinancialYearStart; ScopeKey max 300; FinancialYearStart ValueGeneratedNever |
+| LetterHead (`LetterHeads`) | Reference format/prefix/padding and company/footer fields |
+| AuditLog (`AuditLogs`) | Index on PerformedDate; long primary key convention |
+| Department (`Departments`) | Unique Name; filtered unique ShortCode index; Name max 100 and ShortCode max 12 |
+| Showroom (`Showrooms`) | Unique Name; filtered unique ShortCode index; bounded address/contact fields |
+| AppRole (`Roles`) | Unique Name; Name max 80 and PermissionProfile max 30 |
+| UserDepartment | Composite UserId/DepartmentId key; User FK CASCADE, Department FK RESTRICT |
+| UserShowroom | Composite UserId/ShowroomId key; User FK CASCADE, Showroom FK RESTRICT |
+| SetupState (`SetupStates`) | Fixed singleton key; Id uses ValueGeneratedNever |
+
+### Confirmed migration design constraints
+
+- Startup in `Program.cs` does more than create tables: it adds columns, creates organization and assignment tables, backfills assignment rows, changes SetupStates identity behavior, repairs a Counters identity misconfiguration, promotes a legacy Administrator, and adjusts letter-numbering defaults.
+- Several bootstrap operations depend on historical schema state. They cannot be translated safely into one generated initial migration without identifying which legacy states exist and which repairs remain necessary.
+- The model includes explicit keys, indexes, delete behaviors, max lengths and filtered indexes. The generated snapshot must be reviewed against all of them.
+- Existing Letters.Showroom data is deliberately not guessed or rewritten by the current bootstrap. Any migration must preserve it and existing reference numbers.
+- The EF model is not proof of the deployed SQL schema. Production/staging metadata, a historical backup and data distributions remain unavailable to this source review.
+
+### Safe next engineering action
+
+Generate the initial migration against a disposable SQL Server database on a dedicated branch. Review its SQL and model snapshot, then compare the generated schema to a restored copy of the deployed database. Do not add an adoption marker or remove startup bootstrap SQL until that comparison is complete. If bootstrap must remain temporarily, gate it explicitly as a legacy compatibility path and do not allow it and EF migrations to mutate the same schema without an ordered, tested transition.
+
+**Assessment:** migration infrastructure and initial migration generation remain NOT STARTED; legacy-database adoption remains BLOCKED pending a representative restored database and verified backup/restore evidence.
