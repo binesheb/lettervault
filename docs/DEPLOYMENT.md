@@ -20,7 +20,7 @@ The interactive installer:
 5. Validates Compose configuration, builds the web image and starts the application and SQL Server.
 6. Waits for the application endpoint and prints the URL. When a setup token is newly generated, it displays that one-time token; it does not generate or print an Administrator password.
 
-Open the URL on a restricted internal network after HTTPS is configured. Enter the one-time setup token in the browser wizard, then create the company profile and initial Superadmin account there. The installer does not create or print the Superadmin password. Keep `.env` private; it contains the SQL Server password and setup token.
+Use the installer's HTTP endpoint only for local health checks and container troubleshooting. Configure the trusted HTTPS reverse proxy first, then open its HTTPS hostname for the one-time setup wizard. Enter the setup token there and create the company profile and initial Superadmin account. The installer does not create or print the Superadmin password. Keep `.env` private; it contains the SQL Server password and setup token.
 
 ## Company logo and letterhead
 
@@ -59,7 +59,7 @@ Back up all three volumes consistently and perform restore tests.
 
 ## Licensing and production cautions
 
-The current Compose stack uses SQL Server 2022 Developer, which is for development/testing and is not licensed for production use. Select and configure a SQL Server edition/licence appropriate for production before staff deployment. Never expose SQL Server directly to the internet.
+Compose now exposes `MSSQL_PID` as an environment setting and defaults to `Developer` to preserve the existing development/test behavior. Developer edition is not licensed for production. Before staff rollout, select the production edition and set `MSSQL_PID` in `.env`:\n\n- **Express** is free and may be used for a small production workload. SQL Server 2022 Express is limited to a 10 GB relational database, the lesser of one socket or four cores, and a 1,410 MB database-engine buffer pool. It is a candidate only if the LetterVault database and measured workload fit these limits.\n- **Standard** is the commercial production option when database size, memory/compute needs or required features exceed Express. Confirm the applicable licence with the organisation's Microsoft licensing provider.\n- **Developer** is strictly for development, testing and demonstration; do not use it for staff production.\n\nThe PDF archive and branding assets are stored in separate Docker volumes, not inside the SQL database. Measure the current database size and expected growth before choosing Express. Never expose SQL Server directly to the internet. See [Microsoft's SQL Server 2022 edition limits](https://learn.microsoft.com/sql/sql-server/editions-and-components-of-sql-server-2022) and [edition comparison](https://www.microsoft.com/en-in/sql-server/sql-server-2022-comparison).
 
 The current application bootstraps with EF Core `EnsureCreated`; replace this with reviewed EF Core migrations and a controlled migration process. PDF generation now includes the uploaded logo and company header, but content is still rendered as sanitised text rather than a fully faithful rich-text layout. The approved stationery design, fonts, margins, tables, image placement and page breaks must be implemented and validated. CKEditor 5 and QuestPDF licensing must be reviewed for the intended deployment. Complete HTTPS/cookie hardening, rate limiting, monitoring, comprehensive audit coverage and backup/restore testing before production.
 
