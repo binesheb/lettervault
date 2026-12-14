@@ -34,13 +34,11 @@ jobs:
         run: |
           set -euo pipefail
           docker compose config -q
-          if ! docker compose config | grep -Eq '127\\.0\\.0\\.1:31888:8080'; then
-            echo "Application port is not bound to loopback by default."
-            docker compose config
-            exit 1
-          fi
           trap 'docker compose down -v --remove-orphans' EXIT
           docker compose up -d --build
+          PUBLISHED_APP_PORT="$(docker compose port lettervault 8080)"
+          [[ "$PUBLISHED_APP_PORT" == 127.0.0.1:* ]] || { echo "Application port is not loopback-only: $PUBLISHED_APP_PORT"; exit 1; }
+          echo "Verified loopback-only application binding: $PUBLISHED_APP_PORT"
           BASE=http://127.0.0.1:31888
           READY=0
           for attempt in $(seq 1 90); do
