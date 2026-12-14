@@ -36,6 +36,11 @@ jobs:
           docker compose config -q
           trap 'docker compose down -v --remove-orphans' EXIT
           docker compose up -d --build
+          CAP_DROP="$(docker inspect --format '{{json .HostConfig.CapDrop}}' lettervault)"
+          SECURITY_OPT="$(docker inspect --format '{{json .HostConfig.SecurityOpt}}' lettervault)"
+          [[ "$CAP_DROP" == '["ALL"]' ]] || { echo "Application container capabilities were not fully dropped: $CAP_DROP"; exit 1; }
+          [[ "$SECURITY_OPT" == *"no-new-privileges:true"* ]] || { echo "no-new-privileges is not enabled: $SECURITY_OPT"; exit 1; }
+          echo "Verified app container drops all Linux capabilities and enables no-new-privileges."
           PUBLISHED_APP_PORT="$(docker compose port lettervault 8080)"
           [[ "$PUBLISHED_APP_PORT" == 127.0.0.1:* ]] || { echo "Application port is not loopback-only: $PUBLISHED_APP_PORT"; exit 1; }
           echo "Verified loopback-only application binding: $PUBLISHED_APP_PORT"
