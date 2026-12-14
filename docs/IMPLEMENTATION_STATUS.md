@@ -76,3 +76,10 @@ A .NET 10 migration has been committed to the application and test project, with
 - Added `ops/sqlserver-preflight.sql` as a read-only inventory for edition/version, LetterVault data/log file sizes, recovery model, compatibility level and approximate table row counts. It has not been executed against production.
 - Compose now allows an explicit `MSSQL_PID` override; Developer remains the default for existing deployments and is not a production edition. Production edition selection remains blocked pending actual database-size/workload measurement and licensing approval.
 - GitHub Actions run #360 reported no vulnerable direct or transitive NuGet packages for the application or test project in the configured NuGet sources. This is a point-in-time dependency scan, not a guarantee against future advisories.
+
+
+## Network exposure default — 2026-12-14
+
+- Compose now binds the published application port to `127.0.0.1` by default. New installs receive this default; existing `.env` files receive it only when `LETTERVAULT_BIND_ADDRESS` is absent. An explicit existing binding is preserved.
+- Host-based reverse proxies can connect through loopback. A proxy in Docker must use a dedicated private Docker network or a private host-interface binding with firewall rules limited to the proxy source; do not expose the app port publicly.
+- This is a safer repository default, not proof of the effective binding on `jsplserver`. Verify the running Compose configuration and host firewall before staff access.
