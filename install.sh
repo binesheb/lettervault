@@ -117,9 +117,9 @@ fi
 SERVER_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo
 echo "========================================="
-info "LetterVault is running."
-echo "Web GUI: http://${SERVER_IP:-SERVER-IP}:$PORT"
-echo "Local:   http://127.0.0.1:$PORT"
+info "LetterVault containers are running. Configure HTTPS reverse proxy before browser setup or login."
+echo "HTTP bootstrap endpoint (admin network only): http://${SERVER_IP:-SERVER-IP}:$PORT"
+echo "Local health endpoint: http://127.0.0.1:$PORT"
 echo "========================================="
 if [[ "$NEW_CREDENTIALS" -eq 1 ]]; then
   echo
@@ -130,7 +130,7 @@ if [[ "$NEW_SETUP_TOKEN" -eq 1 ]]; then
   echo
   warn "Enter this one-time setup token in the browser. Save it securely; it is shown only when generated:"
   echo "$SETUP_TOKEN"
-  warn "Do not submit this token over public HTTP. Restrict the port to your admin IP or configure HTTPS before setup."
+  warn "Do not use the HTTP bootstrap URLs for setup or login. Open LetterVault only through its HTTPS reverse-proxy hostname."
   warn "Keep .env private. It contains the SQL Server database secret and setup token."
 fi
 echo
@@ -141,4 +141,4 @@ echo "  docker compose restart"
 echo "  docker compose down              # keeps data volumes"
 echo "  docker compose down -v           # DELETES database and PDF data"
 echo
-warn "Before staff use: configure HTTPS, review SQL Server licensing, and test backup/restore."
+warn "Before setup or staff use: configure HTTPS, restrict the application port, select a production SQL Server edition, and test backup/restore."
