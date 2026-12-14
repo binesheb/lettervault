@@ -77,7 +77,7 @@ Compose declares three named persistent volumes:
 
 SQL Server port 1433 is not published to the host in the repository Compose file. The application port is published using `${LETTERVAULT_PORT:-3000}:8080`; without an explicit host address this binds to host interfaces. Production exposure must be narrowed to the approved reverse-proxy topology.
 
-Compose currently sets `MSSQL_PID=Developer`. SQL Server Developer is for development/test use, not production licensing. The production edition and licensing must be selected before rollout.
+Compose defaults `MSSQL_PID` to `Developer` for compatibility with existing development/test deployments, but now allows an explicit `.env` override. Developer is not licensed for production. SQL Server 2022 Express is free and production-eligible for small workloads, but has a 10 GB relational database limit, a maximum of the lesser of one socket or four cores, and a 1,410 MB database-engine buffer pool. Standard is commercially licensed and appropriate when Express limits or feature requirements are insufficient. Measure the current database size and expected growth before selecting an edition. See [Microsoft SQL Server 2022 edition limits](https://learn.microsoft.com/sql/sql-server/editions-and-components-of-sql-server-2022) and [the edition comparison](https://www.microsoft.com/en-in/sql-server/sql-server-2022-comparison).
 
 ## 4. Authentication and authorization
 
@@ -181,7 +181,7 @@ Required controls:
 
 ## 10. Known release blockers
 
-1. SQL Server Developer edition is configured in Compose; production edition/licensing must be approved.
+1. Compose defaults to SQL Server Developer for development/test; production must set `MSSQL_PID=Express` (only if measured data/workload fit) or a properly licensed `Standard` edition.
 2. Startup uses `EnsureCreated` plus hand-written SQL schema changes; no formal EF migration/adoption path exists.
 3. Reverse-proxy IP, HTTPS edge enforcement, host port binding and firewall have not been validated on jsplserver.
 4. Container runs without an explicit non-root user and needs a full hardening review.
