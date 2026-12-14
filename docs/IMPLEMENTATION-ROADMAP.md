@@ -193,3 +193,13 @@ Do not consider the production deployment security-approved until the linked iss
 
 
 - App container hardening step: Compose now sets `init: true`, `no-new-privileges:true` and drops all Linux capabilities. GitHub Actions run #389 (`49340839306`) passed the running-container HostConfig assertions for `CapDrop=[ALL]` and `no-new-privileges:true`, as well as the full Compose smoke test. Run #388 (`49340802185`) also passed the full app/container smoke test with these restrictions. Non-root and read-only-rootfs work remains open pending persistent-volume ownership and Data Protection key migration design.
+
+
+## Targeted re-review — 2026-12-14
+
+Re-fetched and rechecked current default-branch source for Program.cs, Controllers/AccountController.cs, Controllers/LettersController.cs, Services/LetterAccessService.cs, Services/ActiveUserCookieEvents.cs and Services/PermissionCatalog.cs.
+
+- Positive source evidence: cookie SecurePolicy is Always; login POST has anti-forgery validation and a login rate-limit policy; authorization policies are permission-claim based with a Superadmin override; stale cookies are rejected when the active user/role/permissions change; letter list/detail/edit/archive/restore/PDF paths apply user access scoping; submitted and legacy-rendered HTML are sanitized.
+- These source observations do not prove deployment configuration, database correctness, or complete authorization coverage across every controller. Existing release blockers and the production topology finding remain open.
+- No new source finding was added from this limited re-review. The existing LETTERVAULT-SEC-001 network/proxy finding remains IN PROGRESS until live host/proxy/firewall tests are recorded. Existing migration, SQL licensing, backup/restore, load, audit completeness, and non-root/read-only-rootfs work remain OPEN.
+- No tests were executed in this review and no application, database, container or production configuration was changed. No status was promoted to VERIFIED.
