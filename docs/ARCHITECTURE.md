@@ -161,7 +161,7 @@ Required controls:
 - TLS at the public edge; secure cookies; strict trusted-proxy allowlist.
 - Application host port defaults to loopback-only; if the reverse proxy runs in Docker, use a dedicated private Docker network or a private-interface binding plus restrictive firewall rules. The host port must not be publicly reachable.
 - SQL Server not publicly exposed; production credentials kept in a mode-0600 secret file or a suitable secret manager.
-- Non-root application runtime, minimal container capabilities, controlled image updates and image/dependency scanning.
+- Non-root application runtime (still pending), all Linux capabilities dropped and `no-new-privileges` enabled for the app container, controlled image updates and image/dependency scanning.
 - Consistent backup of SQL, PDF and branding data, with restore rehearsal.
 - Structured logs, safe exception responses, correlation IDs and security-relevant audit coverage.
 - Versioned EF Core migrations with pre-deployment backup and rollback/forward-recovery plan.
@@ -184,7 +184,7 @@ Required controls:
 1. Compose defaults to SQL Server Developer for development/test; production must set `MSSQL_PID=Express` (only if measured data/workload fit) or a properly licensed `Standard` edition.
 2. Startup uses `EnsureCreated` plus hand-written SQL schema changes; no formal EF migration/adoption path exists.
 3. Compose now defaults the application host port to 127.0.0.1; the installer applies this default to new and existing `.env` files without overwriting an explicit existing binding. Actual reverse-proxy IP, HTTPS edge enforcement, firewall and the deployed binding have not been validated on jsplserver.
-4. Container runs without an explicit non-root user and needs a full hardening review.
+4. Application container drops all Linux capabilities and enables `no-new-privileges`; non-root execution, read-only root filesystem, writable-path review and image pinning still need validation.
 5. QuestPDF Community licence eligibility for the intended deployment and final PDF/letterhead fidelity require approval.
 6. Audit coverage/transaction consistency, backup/restore, load/resilience and staging acceptance remain incomplete.
 7. Legacy HTML output sanitization is present in current controller source; regression tests for stored hostile HTML are still needed.
