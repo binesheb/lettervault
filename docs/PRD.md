@@ -75,13 +75,15 @@ Approval workflows, digital signatures, email integration, external sharing, OCR
 - Audit trail for all material activities.
 - No public exposure of database or private PDF storage.
 
-## 7. Initial technology direction
+## 7. Technology direction
 - ASP.NET Core 10 LTS MVC
 - Entity Framework Core 10
 - Microsoft SQL Server (production edition/licensing to be approved)
 - Bootstrap 5 and a rich-text editor
 - QuestPDF (subject to licence eligibility)
 - Docker on Ubuntu 26.04 LTS
+
+See [the current-state architecture and operational trust boundaries](ARCHITECTURE.md).
 
 ## 8. Future roadmap
 - V2: approval workflow, department-level numbering, multiple letterheads, QR verification and email dispatch.
