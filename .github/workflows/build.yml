@@ -54,6 +54,7 @@ jobs:
           COOKIE_JAR="$(mktemp)"
           SETUP_HTML="$(mktemp)"
           LOGIN_HTML="$(mktemp)"
+          AUTH_HEADERS="$(mktemp)"
           ORG_HTML="$(mktemp)"
           SETUP_RESULT="$(mktemp)"
           SETUP_RESULT2="$(mktemp)"
@@ -142,6 +143,27 @@ jobs:
             --data-urlencode "__RequestVerificationToken=$LOGIN_TOKEN" \
             --data-urlencode "username=ciadmin" \
             --data-urlencode "password=CiAdminPassword123!Aa" \
+          python3 - "$AUTH_HEADERS" <<'PY'
+          import sys
+          from http.cookies import SimpleCookie
+
+          headers = open(sys.argv[1], encoding="utf-8").read()
+          for line in headers.splitlines():
+              if not line.lower().startswith("set-cookie:"):
+                  continue
+              cookie = SimpleCookie()
+              cookie.load(line.split(":", 1)[1].strip())
+              if "LetterVault.Auth" not in cookie:
+                  continue
+              auth = cookie["LetterVault.Auth"]
+              assert auth["secure"], "Authentication cookie is missing Secure."
+              assert auth["httponly"], "Authentication cookie is missing HttpOnly."
+              assert auth["samesite"].lower() == "lax", "Authentication cookie SameSite is not Lax."
+              print("Authentication cookie Secure, HttpOnly and SameSite=Lax attributes verified.")
+              break
+          else:
+              raise SystemExit("Authentication cookie was not set by successful login.")
+          PY
             "$BASE/Account/Login" -o /dev/null
 
           ORG_STATUS="$(curl --silent --output "$ORG_HTML" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Admin/Organization")"
