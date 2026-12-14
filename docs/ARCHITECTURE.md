@@ -120,7 +120,7 @@ The source defines entities for:
 - Letterhead/branding profiles.
 - Audit events and first-run setup state.
 
-The authoritative schema is represented by EF Core model configuration plus the existing database bootstrap SQL. A formal versioned migration history and a safe baseline/adoption procedure for existing databases have not yet been implemented.
+The authoritative schema is represented by EF Core model configuration plus the existing database bootstrap SQL. A formal versioned migration history and a safe baseline/adoption procedure for existing databases have not yet been implemented. The [migration adoption runbook](EF-CORE-MIGRATION-ADOPTION.md) documents the required discovery, baseline, fresh-install, staging and recovery gates.
 
 ## 7. Key request/data flows
 
