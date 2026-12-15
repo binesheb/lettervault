@@ -224,3 +224,98 @@ This is a source/configuration finding only. The current review did not inspect 
 
 
 **SQL transport partial remediation — 2026-12-15:** Changed both Compose and fallback appsettings connection strings from `Encrypt=False` to `Encrypt=True`. `TrustServerCertificate=True` remains temporarily because no trusted SQL certificate/CA has yet been provisioned. This encrypts the connection but does not authenticate the SQL Server certificate; do not mark LETTERVAULT-SEC-002 fixed. CI must prove the SQL container still starts and application DB operations succeed with encryption enabled. Full remediation requires a trusted certificate with `sqlserver` DNS SAN, CA trust in the app image, and positive/negative certificate-validation tests.
+
+## Targeted governance, release and security reassessment — 2026-12-16
+
+### Review scope and evidence
+
+Fresh inventory of the connected account returned 55 repositories: 43 public, 12 private, 0 archived and 0 zero-size. Code-search indexing was unavailable for all 55, so repository source was retrieved directly. This cycle performed a fresh source-level review of LetterVault only; it does not represent a fresh review of the other 54 repositories.
+
+LetterVault's recursive `main` tree was retrieved with `truncated=false`. The following current-default-branch files were inspected: `README.md`, `SECURITY.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`, `docs/IMPLEMENTATION-STATUS.md`, `docs/IMPLEMENTATION-ROADMAP.md`, `docs/ACCESS_CONTROL_TEST_PLAN.md`, `docs/FIRST_RUN_SETUP_TEST_PLAN.md`, `Program.cs`, `Controllers/AccountController.cs`, `Controllers/LettersController.cs`, `Controllers/SetupController.cs`, `Controllers/AdminController.cs`, `Services/LetterAccessPolicy.cs`, `Services/LetterAccessService.cs`, `Services/ActiveUserCookieEvents.cs`, `Services/PdfService.cs`, `Services/ReferenceNumberService.cs`, `Data/DbSeeder.cs`, `LetterVault.csproj`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `appsettings.json`, `install.sh`, `.github/workflows/build.yml` and selected access-control tests.
+
+The product is a proprietary internal correspondence-management web application for Jayalakshmi Silks Pvt Ltd. Its data includes user accounts, organization/department/showroom assignments, correspondence content, generated PDFs, branding and audit records. The repository contains an authoritative PRD, architecture, deployment guide, security policy, test plans, implementation status and this canonical roadmap. No separate ADR directory was found in the complete tree; architecture decisions should be recorded as ADRs when material design choices are made. Production host, live database, proxy/firewall, volumes, SQL certificate, legal licence eligibility and employee/customer data were not accessed.
+
+### Revalidated positive controls (source-level only)
+
+- `Program.cs:38`: authentication cookie uses `CookieSecurePolicy.Always`; cookie is HttpOnly and SameSite=Lax.
+- `Controllers/AccountController.cs`: login POST validates anti-forgery and applies the login rate-limit policy; successful authentication checks active user and active role.
+- `Controllers/SetupController.cs`: first-run token comparison uses fixed-time comparison, password policy is enforced, setup POST is anti-forgery protected and rate-limited, and a serializable transaction/application lock prevents concurrent first-run claims.
+- `Services/ActiveUserCookieEvents.cs`: existing cookies are rejected when account, role, permissions or Superadmin state no longer matches current database state.
+- `Services/LetterAccessService.cs` and `Services/LetterAccessPolicy.cs`: non-Superadmin access is scoped to creator or the intersection of assigned department and showroom.
+- `Controllers/LettersController.cs`: list/detail/edit/create paths apply access scoping and server-side authorization; create/edit sanitize submitted HTML and Details sanitizes legacy stored HTML before rendering.
+- `Services/PdfService.cs`: HTML is sanitized before PDF parsing.
+- `docker-compose.yml:15-16`: application port defaults to loopback; application container drops all Linux capabilities and enables no-new-privileges.
+- GitHub Actions run #415 (run ID `49479812490`) for current head `b2aa83883e74acc8a3fab0afa0a600c9d9b84b38` completed with conclusion `success` on 2026-12-15. This is CI evidence for that exact commit only, not production/staging evidence.
+
+These observations do not establish that every controller, deployment path, proxy or production host is correctly configured.
+
+### New findings
+
+| ID | Severity / confidence | Evidence | Impact / affected assets | Remediation | Testable acceptance criteria | Status / residual risk |
+|---|---|---|---|---|---|---|
+| LETTERVAULT-SUPPLY-001 | Medium / High | `.github/workflows/build.yml:12-13` uses mutable `actions/checkout@v4` and `actions/setup-dotnet@v4`; no explicit workflow/job `permissions` block is present. | Workflow dependency retargeting and default token permissions increase CI supply-chain and repository-write blast radius. | Pin actions to reviewed full commit SHAs; set workflow-level `permissions: contents: read`; grant narrowly scoped permissions only to a job that demonstrably needs them. Review transitive action dependencies and update them through reviewed PRs. | CI passes after SHA pinning; workflow permission inspection confirms read-only token; untrusted PR tests cannot access publishing credentials; dependency update process is documented. | OPEN. Residual risk remains until workflow is changed and CI/security review passes. |
+| LETTERVAULT-GOV-002 | Medium / High | GitHub API branch response for `main` at commit `b2aa83883e74acc8a3fab0afa0a600c9d9b84b38` reports `protected=false` and protection `enabled=false`. | The default branch has no GitHub branch-protection/ruleset enforcement visible to this connection. Direct pushes or unreviewed changes may bypass required review/status checks. | Configure a branch ruleset or branch protection: require pull requests, at least one independent approval where staffing permits, required CI checks, stale-approval dismissal, conversation resolution, block force pushes/deletions, and restrict bypass actors. Verify organization/account policy compatibility. | Re-fetch ruleset/branch protection and confirm enabled enforcement; test a direct push is rejected and PR cannot merge before required checks/review. | OPEN. Residual risk until server-side GitHub rules are enabled and read-back verified. |
+| LETTERVAULT-DOC-001 | Low / High | `README.md:31` correctly says the app/tests target .NET 10; `README.md:79` still describes the stack as ASP.NET Core 8 MVC. | Conflicting runtime documentation can cause incorrect support, patching and deployment assumptions. | Reconcile the stack section with the current `net10.0` project and .NET 10 Docker images; retain historical upgrade details only in the changelog/review record. | Search all maintained docs for ASP.NET Core 8/.NET 8 runtime claims and confirm only explicitly historical references remain. | OPEN. Residual risk is operator confusion until docs are corrected. |
+
+### Existing finding reassessment
+
+| Existing ID | Current evidence / assessment | Status |
+|---|---|---|
+| LV-PLAT-001 | `LetterVault.csproj` targets net10.0; Dockerfile uses .NET 10 SDK/runtime; current workflow selects .NET 10; run #415 passed. Staging upgrade/rollback is still not evidenced. | FIXED—UNVERIFIED |
+| LV-DB-001 | `Program.cs:90` still calls `EnsureCreatedAsync` and subsequent hand-written SQL schema alterations; no EF migration files appear in the recursive tree. Migration/adoption runbook exists but implementation remains absent. | OPEN |
+| LV-OPS-001 | `docker-compose.yml:33` still defaults `MSSQL_PID` to Developer. README and roadmap correctly state Developer is not production-licensed. Production edition decision and live edition verification remain absent. | IN PROGRESS |
+| LV-SEC-001 | `Program.cs:38` Secure cookie and `docker-compose.yml:15` loopback default are present; actual production HTTPS, proxy trust, host binding and firewall remain uninspected. | IN PROGRESS |
+| LV-SEC-002 | `docker-compose.yml:18` still has `Encrypt=True;TrustServerCertificate=True`; `appsettings.json` fallback also retains certificate-validation bypass. Encryption is requested but SQL Server identity is not validated. | IN PROGRESS |
+| LV-QA-001 | Test project includes policy, reference-number and HTML sanitizer tests; CI run #415 succeeded. Comprehensive authenticated MVC/EF negative-route, production-like proxy and migration tests remain unproven. | OPEN |
+| LV-SEC-003 | Production exception handling, structured safe logging and correlation-ID requirements remain open; this review did not exercise failure responses/logs. | OPEN |
+| LV-AUD-001 | Audit service exists, but transactionally complete event coverage and failure-injection evidence remain absent. | OPEN |
+| LV-REF-001 | Serializable transaction, UPDLOCK/HOLDLOCK and composite counter scope are present in `Services/ReferenceNumberService.cs`; financial-year, concurrency and failed-letter-save gap policy tests remain incomplete in the reviewed evidence. | OPEN |
+| LV-UX-001 | Role-aware visibility of New Letter link was not rechecked in this targeted pass. | NOT ASSESSED |
+| LV-IMG-001 | Logo upload source validates size and file signature, but decode/re-encode and dimension/resource-bound tests were not established. | OPEN |
+| LV-DOC-001 (historical first-run instructions) | Current README, deployment guide and installer now consistently describe one-time setup token and browser-created Superadmin. This older documentation issue is already recorded VERIFIED in prior evidence; distinct runtime-version contradiction is tracked as LETTERVAULT-DOC-001 above. | VERIFIED — prior evidence retained |
+| LV-SEC-004 | Compose has capability drop and no-new-privileges, but Dockerfile has no `USER` instruction and Compose does not set read-only root filesystem. | OPEN |
+| LV-PDF-001 | `Program.cs` selects QuestPDF Community. Legal eligibility for the actual licensee and approved PDF fidelity remain unverified. | OPEN |
+| LV-REL-001 | Run #415 succeeded; workflow still lacks pinned action SHAs, explicit least-privilege permissions, SBOM, provenance/signing and complete security scans. | OPEN |
+| LV-OPS-002 | Three persistent volumes are documented; independent backup/restore, load test, SLO and operational rehearsal evidence are absent. | OPEN |
+
+### Owner, dependency and release-gate accountability
+
+No accountable individual owner is assigned in the repository evidence for these tasks. Do not infer ownership from commit authorship. Until the project maintainer assigns an accountable owner, record owner as **UNASSIGNED**.
+
+| Work package | Priority / status | Dependencies | Acceptance / release gate | Owner |
+|---|---|---|---|---|
+| SQL production edition/licensing (LV-OPS-001) | Critical / IN PROGRESS | Read-only SQL preflight, measured database size/workload, legal approval | Explicit production edition; live edition verified; backup/restore tested | UNASSIGNED |
+| EF Core migration adoption (LV-DB-001) | Critical / OPEN | Schema inventory, representative encrypted backup, fresh/legacy DB fixtures | Versioned migrations create fresh DB and safely adopt legacy DB; restore/rollback rehearsal | UNASSIGNED |
+| HTTPS/proxy/host ingress (LV-SEC-001) | Critical / IN PROGRESS | Production topology and proxy IP | HTTPS-only tests, forwarded-header spoof rejection, actual host firewall/port evidence | UNASSIGNED |
+| SQL certificate validation (LV-SEC-002) | High / IN PROGRESS | Trusted certificate with `sqlserver` SAN, CA in app image | Set `TrustServerCertificate=False`; trusted cert succeeds; untrusted/expired/name mismatch fails | UNASSIGNED |
+| Container hardening (LV-SEC-004) | High / OPEN | Persistent-volume ownership, Data Protection key persistence, PDF/branding write paths | Non-root runtime and read-only rootfs where feasible; writable paths explicitly scoped; image scan | UNASSIGNED |
+| PDF legal and business acceptance (LV-PDF-001) | High / OPEN | Legal/finance decision, approved letterhead samples/fonts | Licence decision recorded; approved PDF output and pagination regression suite | UNASSIGNED |
+| Authenticated MVC/EF test suite (LV-QA-001) | Critical / OPEN | Disposable SQL fixture, test identity/role fixtures | Direct GET/POST/PDF negative authorization tests, scope intersections, disabled/stale sessions | UNASSIGNED |
+| CI and branch governance (LETTERVAULT-SUPPLY-001, LETTERVAULT-GOV-002) | High / OPEN | Reviewed action SHAs, required check names, maintainer policy | Read-only token, SHA pins, enforced PR/review/status checks and rejected direct push | UNASSIGNED |
+| Backup, restore, load and monitoring (LV-OPS-002) | High / OPEN | SQL edition, migration plan, off-host destination, RPO/RTO decision | Restore SQL/PDF/branding together; load/resilience report; monitoring and rollback rehearsal | UNASSIGNED |
+
+### Standards and control mapping
+
+- **NIST SSDF 1.1:** PO.1/PO.3/PO.4 governance and risk; PS.1 protected source; PW.4 dependency management; PW.7 review; PW.8 testing; RV.1 vulnerability response. SSDF 1.1 is the finalized baseline; monitor SP 800-218 Rev. 1 / SSDF 1.2 as a draft until finalized.
+- **OWASP ASVS 5.0.0 Level 2:** provisional target for authenticated admin/correspondence application. Relevant controls include authentication/session management, access control, validation/sanitization, error handling/logging, data protection and secure configuration. This is a planned verification target, not achieved conformance.
+- **OWASP Top 10 / Cheat Sheets:** access control, cryptographic failures, injection, security misconfiguration, authentication, software integrity and logging/monitoring; use Authentication, Authorization, CSRF Prevention, Logging, File Upload and Docker Security guidance where applicable.
+- **CWE:** CWE-862/863 authorization, CWE-352 CSRF, CWE-295 certificate validation, CWE-250 privilege management, CWE-1104 outdated/unpinned components, CWE-732 permissions, CWE-798 hard-coded credentials only if confirmed, and CWE-209 error disclosure where evidence supports.
+- **SLSA / OpenSSF Scorecard:** immutable workflow references, least-privilege token, protected branch/review, SBOM and provenance/signing where feasible.
+- **CIS / vendor:** Docker Engine/Compose and Ubuntu host hardening; Microsoft SQL Server edition, certificate and backup guidance; .NET container non-root and Data Protection key persistence.
+- No certification/compliance claim is made from this mapping.
+
+### Verification limitations
+
+- Current default-branch recursive tree: complete, `truncated=false`.
+- Current targeted source/docs: fetched and inspected as listed above.
+- GitHub Actions run #415: completed successfully for commit `b2aa83883e74acc8a3fab0afa0a600c9d9b84b38` on 2026-12-15. No fresh test run was triggered by this audit.
+- Branch protection: GitHub API reports `protected=false` for `main`.
+- No build/test, SCA, secret scan, license scan, image scan, live SQL, production host, firewall, proxy, backup, restore or PDF business acceptance was performed in this review.
+- No application code, credentials, database, container, volume or production configuration was changed.
+- No new finding is VERIFIED. Existing VERIFIED claims remain only where their earlier exact CI evidence is recorded above.
+
+### Review log
+
+| Date | Review | Result |
+|---|---|---|
+| 2026-12-16 | Fresh inventory and LetterVault source, CI, branch governance and roadmap reassessment | 55 repositories enumerated; 1 source-level review; 3 new governance/supply-chain/documentation findings; 14 existing work items revalidated; no production changes. |
