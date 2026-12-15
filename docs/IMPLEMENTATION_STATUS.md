@@ -96,3 +96,12 @@ A .NET 10 migration has been committed to the application and test project, with
 
 - Added `docs/EF-CORE-MIGRATION-ADOPTION.md` with staged discovery, fresh-database migration, existing-database baseline/adoption, backup, recovery and release gates.
 - This is a planning artifact only. No migration classes have been generated, no migration has been applied, and no production/staging database was accessed.
+
+## Release-gate revalidation — 2026-12-15
+
+- CI run #401 for commit `9f8616da9db78dcd1ee2fc871d9e6f7cdfd1b2a5` completed successfully. It includes restore, vulnerability audit, Release build, authorization tests, installer syntax validation and the disposable SQL Server Compose/container smoke test.
+- Re-fetched current source: `LettersController.Create/Edit` sanitizes rich-text HTML before persistence; `LettersController.Details` sanitizes legacy stored HTML before Razor rendering; `PdfService.GenerateAsync` sanitizes again before PDF parsing. This is source evidence; it does not replace dedicated legacy-content regression tests.
+- Confirmed the application sets `QuestPDF.Settings.License = LicenseType.Community`. QuestPDF Community eligibility is not verified for the intended legal licensee. The current licence terms use a consolidated annual gross-revenue threshold of USD 1,000,000 for ordinary businesses and exclude publicly traded and public-sector entities. See [QuestPDF licence guide](https://www.questpdf.com/license/guide.html). This remains a production release blocker pending a documented finance/legal decision.
+- Confirmed `docker-compose.yml` still defaults `MSSQL_PID` to `Developer`. Microsoft states Developer is for non-production; production SQL Server requires a valid production licence (Express is available as a free production edition subject to its limits). The installer warns but does not enforce a production edition selection. This remains a deployment safety gap; no production edition has been selected or changed.
+- Rechecked that the application container still runs as root and does not have a read-only root filesystem. No change was made because existing PDF/branding volume ownership and ASP.NET Data Protection key persistence need a tested transition.
+- No staging or production database, host, firewall, reverse proxy, backup, or Docker volume was accessed or changed.
