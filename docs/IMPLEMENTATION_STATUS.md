@@ -105,3 +105,11 @@ A .NET 10 migration has been committed to the application and test project, with
 - Confirmed `docker-compose.yml` still defaults `MSSQL_PID` to `Developer`. Microsoft states Developer is for non-production; production SQL Server requires a valid production licence (Express is available as a free production edition subject to its limits). The installer warns but does not enforce a production edition selection. This remains a deployment safety gap; no production edition has been selected or changed.
 - Rechecked that the application container still runs as root and does not have a read-only root filesystem. No change was made because existing PDF/branding volume ownership and ASP.NET Data Protection key persistence need a tested transition.
 - No staging or production database, host, firewall, reverse proxy, backup, or Docker volume was accessed or changed.
+
+
+## SQL transport security — 2026-12-15
+
+- Changed Compose and fallback appsettings connection strings from `Encrypt=False` to `Encrypt=True` (commits `f6b8878f3c068b01aeae43e7b410b7cb688a9d45` and `7befab6d73a1ae7e769fb494ed6a22cf4083cdce`).
+- `TrustServerCertificate=True` remains in place temporarily. Traffic encryption is requested, but SQL Server certificate identity is not validated. Finding LETTERVAULT-SEC-002 remains IN PROGRESS, not fixed.
+- Full closure requires a trusted SQL Server certificate with `sqlserver` SAN, CA trust in the app container, `TrustServerCertificate=False`, and CI/runtime positive and negative certificate-validation tests.
+- The SQL TLS change is awaiting GitHub Actions verification; do not deploy until the CI result is green and the production certificate plan is implemented.
