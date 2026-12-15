@@ -110,6 +110,6 @@ A .NET 10 migration has been committed to the application and test project, with
 ## SQL transport security — 2026-12-15
 
 - Changed Compose and fallback appsettings connection strings from `Encrypt=False` to `Encrypt=True` (commits `f6b8878f3c068b01aeae43e7b410b7cb688a9d45` and `7befab6d73a1ae7e769fb494ed6a22cf4083cdce`).
-- `TrustServerCertificate=True` remains in place temporarily. Traffic encryption is requested, but SQL Server certificate identity is not validated. Finding LETTERVAULT-SEC-002 remains IN PROGRESS, not fixed.
+- `TrustServerCertificate=True` remains in place temporarily. Traffic encryption is requested, but SQL Server certificate identity is not validated. Finding LETTERVAULT-SEC-002 remains IN PROGRESS, not fixed. Tracked in [issue #16](https://github.com/binesheb/lettervault/issues/16).
 - Full closure requires a trusted SQL Server certificate with `sqlserver` SAN, CA trust in the app container, `TrustServerCertificate=False`, and CI/runtime positive and negative certificate-validation tests.
 - The SQL TLS change is awaiting GitHub Actions verification; do not deploy until the CI result is green and the production certificate plan is implemented.
