@@ -55,6 +55,12 @@ SQL Server port 1433 is not published to the host. The application port defaults
 
 If the reverse proxy itself runs in Docker, do not blindly change the binding to `0.0.0.0` on a publicly reachable host. Prefer attaching the application and proxy to a dedicated private Docker network and routing to the application container on port 8080 without publishing its port. If the existing proxy architecture requires a host-published port, bind only to a private host interface and enforce host firewall rules that allow only the proxy's source address. Document the exact proxy address and set `LETTERVAULT_TRUSTED_PROXY` to that single trusted IP before enabling forwarded headers. Never trust all forwarded headers or an internet-facing client network.
 
+## SQL Server transport encryption
+
+The application connection string now requires TLS encryption with `Encrypt=True`. It still sets `TrustServerCertificate=True` as a temporary compatibility measure for the SQL Server container's self-signed/default certificate. This encrypts the app-to-database traffic but skips server-certificate identity validation; it is only a partial mitigation and must not be described as fully authenticated TLS.
+
+Before production release, provision a SQL Server certificate whose subject alternative name includes the Docker service DNS name `sqlserver`, mount the certificate and private key securely into the SQL Server container, configure SQL Server to use it, and install the issuing CA certificate in the LetterVault application container. Then set `TrustServerCertificate=False` (or omit it with the driver default) and verify both that the trusted certificate connects and that untrusted, expired and name-mismatched certificates are rejected. Do not place private keys or passwords in Git; provision them through protected deployment secrets and read-only mounts.
+
 ## Persistence and backups
 
 - SQL data: named Docker volume `lettervault_sql`.
