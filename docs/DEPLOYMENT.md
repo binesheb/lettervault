@@ -76,3 +76,24 @@ Before selecting an edition, run the read-only [SQL Server preflight script](../
 The current application bootstraps with EF Core `EnsureCreated`; replace this with reviewed EF Core migrations and a controlled migration process. See the [EF Core migration adoption runbook](EF-CORE-MIGRATION-ADOPTION.md) for the fresh-database and existing-database baseline strategy. This is a plan, not an implemented migration. PDF generation now includes the uploaded logo and company header, but content is still rendered as sanitised text rather than a fully faithful rich-text layout. The approved stationery design, fonts, margins, tables, image placement and page breaks must be implemented and validated. CKEditor 5 and QuestPDF licensing must be reviewed for the intended deployment. Complete HTTPS edge and network verification, monitoring, comprehensive audit coverage and backup/restore testing before production. Authentication cookie attributes are CI-tested, but that does not enforce TLS on the public network path.
 
 The installer does not modify host firewall rules, reverse-proxy configuration, existing Mailcow services or MikroTik configuration.
+
+### QuestPDF licence eligibility — production gate
+
+The application currently sets `QuestPDF.Settings.License = LicenseType.Community`. This is not automatically valid for every commercial deployment. Under QuestPDF Community License v3.0 (effective 6 July 2026), ordinary businesses qualify only when annual gross revenue is below USD 1,000,000, measured on a consolidated basis across entities under common control. Publicly traded companies and public-sector entities are excluded regardless of revenue. Eligible users may use the Community licence commercially; organisations outside the eligibility categories must obtain the applicable paid licence before production use.
+
+Before enabling staff production use, the organisation's authorised finance/legal owner must record:
+- The relevant legal licensee and consolidated annual gross revenue for the most recently completed fiscal year, converted using a reasonable annual average exchange rate if reported in INR.
+- Whether the legal entity is publicly traded or falls into an excluded public-sector category.
+- The chosen Community, Professional or Enterprise licence and evidence of eligibility/purchase.
+
+Do not infer eligibility from the repository being public or from the software being used internally. LetterVault's source directly calls QuestPDF APIs, so the transitive-dependency exception does not apply. If the organisation is not eligible for Community, configure and validate the purchased licence before production. This repository currently hard-codes Community; the licence configuration must be changed and tested if a paid tier is required.
+
+Authoritative references: [QuestPDF licence selection guide](https://www.questpdf.com/license/guide.html), [Community licence](https://www.questpdf.com/license/community.html), and [licence configuration](https://www.questpdf.com/license/configuration.html).
+
+**Release status:** QuestPDF eligibility is NOT VERIFIED. This is a release blocker, not a statement that the company is or is not eligible.
+
+### SQL Server edition — production gate
+
+The Compose default remains `MSSQL_PID=Developer` for development/CI compatibility. The installer currently warns operators to select a production edition but does not enforce that selection. Do not treat a successful install or passing CI as evidence of production licensing. Before staff rollout, the operator must set `MSSQL_PID` explicitly in the protected `.env` file to an edition licensed for production and verify the running SQL Server edition with the read-only preflight. Express may be used in production under its limits; Standard/Enterprise require the applicable commercial licence. Never run Developer in production.
+
+The installer/Compose default is a known deployment safety gap and remains open for remediation; no production edition has been selected by this repository change.
