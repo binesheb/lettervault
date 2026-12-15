@@ -15,7 +15,7 @@ services:
       - "${LETTERVAULT_BIND_ADDRESS:-127.0.0.1}:${LETTERVAULT_PORT:-3000}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=LetterVault;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=False"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=LetterVault;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
       LETTERVAULT_COMPANY_NAME: "${LETTERVAULT_COMPANY_NAME:-Jayalakshmi Silks Pvt Ltd}"
       LETTERVAULT_SETUP_TOKEN: "${LETTERVAULT_SETUP_TOKEN:-}"
       LETTERVAULT_TRUSTED_PROXY: "${LETTERVAULT_TRUSTED_PROXY:-}"
