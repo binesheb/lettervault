@@ -329,20 +329,9 @@ Scope: fresh account inventory plus targeted LetterVault review of README, PRD, 
 
 The general accessible-repository listing returned 55 entries. The affiliation union returned 54 owned repositories, one collaborator repository (`cscthevara/cscthevara.github.io`) and one organization-member repository (`BNSH-Technologies/J-Ride`); J-Ride is also present in the general listing, so the unique union is 56. All returned entries reported archived=false and nonzero size. The inventory endpoints do not prove access to repositories outside the connected GitHub account/installation scope.
 
-### New finding — LETTERVAULT-DOC-002
+### Existing finding reassessment — LETTERVAULT-DOC-001
 
-| Field | Assessment |
-|---|---|
-| Severity / confidence | Low / High |
-| Status | FIXED—UNVERIFIED pending post-change content verification |
-| Evidence | README.md stack section previously stated ASP.NET Core 8 MVC and did not name EF Core 10, while LetterVault.csproj targets net10.0 and references Microsoft.EntityFrameworkCore.SqlServer 10.0.16; Dockerfile uses .NET 10 SDK and ASP.NET runtime images; .github/workflows/build.yml selects .NET 10. |
-| Impact | Operators/contributors may select the wrong runtime, support policy or package expectations. |
-| Affected assets | README, build/deployment expectations. |
-| Remediation | README stack entry corrected to ASP.NET Core 10 MVC and EF Core 10. |
-| Verification | Re-fetch README and confirm the stale stack entry is absent and the current framework is stated. Reviewer: automated repository audit; review date 2026-12-16. |
-| Residual risk | Search remaining docs for stale .NET 8 references; distinguish explicitly historical upgrade notes. |
-
-The pre-existing LETTERVAULT-DOC-001 remains recorded as OPEN in the existing register pending a full documentation-wide search and exact verification; this correction addresses the README stack contradiction but does not silently close that broader item.
+Status: IN PROGRESS. The specific README stack contradiction was corrected in commit `3eee7662d3da44dcc79c7171ec0143a41a955d3e`: the stack now names ASP.NET Core 10 MVC and Entity Framework Core 10. The updated README was fetched again and the corrected strings were confirmed; the stale ASP.NET Core 8 stack entry is absent. This is partial evidence against the existing finding, not a duplicate finding. Do not mark VERIFIED until all maintained documentation is searched and any remaining .NET 8 references are confirmed historical or corrected. Reviewer: automated repository audit; review date 2026-12-16.
 
 ### Security and operations observations
 
