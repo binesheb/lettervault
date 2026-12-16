@@ -76,8 +76,8 @@ docker compose up -d --build
 
 ## Stack
 
-- ASP.NET Core 8 MVC web application
-- Entity Framework Core / Microsoft SQL Server
+- ASP.NET Core 10 MVC web application
+- Entity Framework Core 10 / Microsoft SQL Server
 - BCrypt password hashing and role-based access
 - Bootstrap 5 and CKEditor 5
 - QuestPDF and HtmlSanitizer
