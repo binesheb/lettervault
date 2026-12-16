@@ -319,3 +319,42 @@ No accountable individual owner is assigned in the repository evidence for these
 | Date | Review | Result |
 |---|---|---|
 | 2026-12-16 | Fresh inventory and LetterVault source, CI, branch governance and roadmap reassessment | 55 repositories enumerated; 1 source-level review; 3 new governance/supply-chain/documentation findings; 14 existing work items revalidated; no production changes. |
+
+
+## Evidence-based audit reassessment — 2026-12-16
+
+Scope: fresh account inventory plus targeted LetterVault review of README, PRD, architecture, SECURITY.md, deployment guide, access-control test plan, EF migration adoption runbook, project file, Program.cs, Dockerfile, Compose and GitHub Actions workflow. This was a source/document review only; no production host, database, browser session, container, backup, restore or live network was accessed. No application code or production configuration was changed.
+
+### Inventory
+
+The general accessible-repository listing returned 55 entries. The affiliation union returned 54 owned repositories, one collaborator repository (`cscthevara/cscthevara.github.io`) and one organization-member repository (`BNSH-Technologies/J-Ride`); J-Ride is also present in the general listing, so the unique union is 56. All returned entries reported archived=false and nonzero size. The inventory endpoints do not prove access to repositories outside the connected GitHub account/installation scope.
+
+### New finding — LETTERVAULT-DOC-002
+
+| Field | Assessment |
+|---|---|
+| Severity / confidence | Low / High |
+| Status | FIXED—UNVERIFIED pending post-change content verification |
+| Evidence | README.md stack section previously stated ASP.NET Core 8 MVC and did not name EF Core 10, while LetterVault.csproj targets net10.0 and references Microsoft.EntityFrameworkCore.SqlServer 10.0.16; Dockerfile uses .NET 10 SDK and ASP.NET runtime images; .github/workflows/build.yml selects .NET 10. |
+| Impact | Operators/contributors may select the wrong runtime, support policy or package expectations. |
+| Affected assets | README, build/deployment expectations. |
+| Remediation | README stack entry corrected to ASP.NET Core 10 MVC and EF Core 10. |
+| Verification | Re-fetch README and confirm the stale stack entry is absent and the current framework is stated. Reviewer: automated repository audit; review date 2026-12-16. |
+| Residual risk | Search remaining docs for stale .NET 8 references; distinguish explicitly historical upgrade notes. |
+
+The pre-existing LETTERVAULT-DOC-001 remains recorded as OPEN in the existing register pending a full documentation-wide search and exact verification; this correction addresses the README stack contradiction but does not silently close that broader item.
+
+### Security and operations observations
+
+- docker-compose.yml sets Encrypt=True;TrustServerCertificate=True for the SQL connection. docs/DEPLOYMENT.md explicitly describes this as temporary compatibility: encryption is requested but server identity is not validated. Keep the existing certificate-validation task OPEN; production acceptance requires a trusted SQL certificate with the sqlserver SAN, CA trust in the application container, TrustServerCertificate=False, and negative tests for untrusted, expired and name-mismatched certificates.
+- Compose defaults MSSQL_PID to Developer; README/deployment docs correctly warn this is not production-licensed. The installer warns but does not enforce a production edition. Keep LV-OPS-001 IN PROGRESS until the authorised production edition is selected and verified on the actual instance.
+- Program.cs still performs EnsureCreated plus hand-written schema changes. The migration adoption runbook is detailed but is not an implementation. Keep LV-DB-001 OPEN/BLOCKED for production migration until fresh and representative restored legacy database tests and coordinated SQL/PDF/branding restore are evidenced.
+- install.sh creates .env with mode 0600 and defaults application binding to loopback. These are positive source-level controls; actual host permissions, reverse proxy and firewall remain NOT ASSESSED.
+- CI workflow .github/workflows/build.yml declares no explicit permissions block and uses mutable action tags (actions/checkout@v4, actions/setup-dotnet@v4). Dependency audit, build, authorization policy tests, installer syntax and Compose smoke test are present in workflow source. No fresh workflow execution was triggered by this audit.
+- LetterVault.csproj references QuestPDF 2024.12.3 while deployment documentation says Community licence eligibility must be assessed for the actual licensee. Keep LV-PDF-001 OPEN pending finance/legal determination and approved output validation.
+
+### Reassessment and release gates
+
+Existing findings were not closed in this cycle. Certificate validation, production SQL edition, EF migration adoption, branch protection, non-root/read-only container posture, full MVC authorization integration tests, audit completeness, PDF licensing, backup/restore and release provenance remain unresolved or not independently verified. The roadmap's previously recorded branch-protection observation and workflow evidence are historical unless re-fetched against current GitHub settings and current default-branch commit.
+
+Release remains blocked until the critical migration, production edition, HTTPS/reverse-proxy, access-control integration, backup/restore and licensing gates are evidenced. Do not infer production readiness from a successful CI run alone.
