@@ -113,3 +113,12 @@ A .NET 10 migration has been committed to the application and test project, with
 - `TrustServerCertificate=True` remains in place temporarily. Traffic encryption is requested, but SQL Server certificate identity is not validated. Finding LETTERVAULT-SEC-002 remains IN PROGRESS, not fixed. Tracked in [issue #16](https://github.com/binesheb/lettervault/issues/16).
 - Full closure requires a trusted SQL Server certificate with `sqlserver` SAN, CA trust in the app container, `TrustServerCertificate=False`, and CI/runtime positive and negative certificate-validation tests.
 - CI run #408 passed the full build, tests and disposable Compose smoke test with the Compose connection string requiring TLS encryption. This proves the test SQL container accepts the encrypted connection; it does not prove certificate identity validation. Do not deploy until the production certificate plan is implemented and verified.
+
+
+## Reporting Manager approval workflow — 2026-12-17
+
+- Product decision approved: Reporting Manager assignment is optional. If assigned, only the active assigned manager may approve/reject the creator's submitted letter. If no Reporting Manager is assigned, the creator may approve their own draft.
+- Drafts, pending approvals and rejected letters must have no official reference number. Reference allocation occurs only on successful approval and must be atomic with the approval decision.
+- Detailed state, authorization, manager assignment, deactivation, audit, migration and acceptance requirements are in [REPORTING-MANAGER-APPROVAL-WORKFLOW.md](REPORTING-MANAGER-APPROVAL-WORKFLOW.md).
+- PRD updated to v1.1 and roadmap item LV-WF-001 added.
+- **Implementation status: PLANNED / NOT IMPLEMENTED.** Current source still assigns a reference number during letter creation. No application code, database schema, production data or deployment was changed in this documentation update.
