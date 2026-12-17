@@ -329,6 +329,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (name.Length is < 2 or > 80 || !validProfile ||
             (isCustom && !PermissionCatalog.IsValid(selectedPermissions)))
         { TempData["Error"] = "Enter a valid role name and select at least one valid module/action permission for a custom role."; return RedirectToAction(nameof(Organization)); }
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var item = id.HasValue ? await db.Roles.FindAsync(id.Value) : new AppRole { Name = name, PermissionProfile = permissionProfile!, PermissionsJson = "[]" };
         if (item is null) return NotFound();
         if (await db.Roles.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
@@ -360,6 +361,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         }
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Role updated" : "Role created", item.Id.ToString(), $"{name} ({permissionProfile}) permissions={item.PermissionsJson}");
+        await transaction.CommitAsync();
         TempData["Success"] = "Role and permissions saved. Changes take effect on the user's next request.";
         return RedirectToAction(nameof(Organization));
     }
