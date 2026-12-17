@@ -40,10 +40,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync());
     }
 
-    [HttpGet]
-    [Authorize(Policy = "letters.approve")]
-    [Authorize(Policy = "letters.approve")]
-    [Authorize(Policy = "letters.approve")]
+    [HttpGet, Authorize(Policy = "letters.approve")]
     public async Task<IActionResult> Approvals()
     {
         var userId = CurrentUserId();
@@ -253,9 +250,12 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return RedirectToAction(nameof(Details), new { id });
         }
         var userId = CurrentUserId();
-        var letter = await db.Letters.FirstOrDefaultAsync(x => x.Id == id);
-        if (letter is null) return NotFound();
-        if (letter.Status != "Pending Approval" || letter.ApproverUserId != userId) return Forbid();
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+            .FirstOrDefaultAsync();
+        if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
+        if (!ApprovalPolicy.CanDecide(userId, letter.ApproverUserId, letter.Status))
+        { await transaction.RollbackAsync(); return Forbid(); }
         letter.Status = "Rejected";
         letter.DecisionById = userId;
         letter.DecisionDate = DateTime.UtcNow;
