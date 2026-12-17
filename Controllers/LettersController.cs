@@ -43,6 +43,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpGet]
     [Authorize(Policy = "letters.approve")]
     [Authorize(Policy = "letters.approve")]
+    [Authorize(Policy = "letters.approve")]
     public async Task<IActionResult> Approvals()
     {
         var userId = CurrentUserId();
@@ -194,7 +195,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             TempData["Error"] = "Your Reporting Manager is inactive. Contact an administrator to reassign the manager before submitting.";
             return RedirectToAction(nameof(Details), new { id });
         }
-        letter.ApproverUserId = managerId ?? userId;
+        letter.ApproverUserId = ApprovalPolicy.ResolveApproverId(userId, managerId);
         letter.SubmittedDate = DateTime.UtcNow;
         letter.DecisionById = null;
         letter.DecisionDate = null;
@@ -216,10 +217,15 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var letter = await db.Letters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
-        if (letter.Status != "Pending Approval" || letter.ApproverUserId != userId)
+        if (!ApprovalPolicy.CanDecide(userId, letter.ApproverUserId, letter.Status))
         {
             await transaction.RollbackAsync();
             return Forbid();
+        }
+        if (!string.IsNullOrWhiteSpace(letter.ReferenceNo))
+        {
+            await transaction.RollbackAsync();
+            return Conflict("A pending letter already has a reference number.");
         }
         var reference = await numbering.NextAsync(letter.LetterDate, letter.Showroom, letter.Department);
         letter.ReferenceNo = reference;
