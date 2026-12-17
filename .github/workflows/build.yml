@@ -452,17 +452,31 @@ jobs:
           [[ "$OUT_OF_SCOPE_CREATE_STATUS" == "200" ]] || { echo "Out-of-scope create should return validation view, got $OUT_OF_SCOPE_CREATE_STATUS."; exit 1; }
           grep -q "Select a department assigned to your account" "$DETAILS_HTML" || { echo "Out-of-scope create was not rejected by server-side scope validation."; exit 1; }
 
-          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Edit/$LETTER_ID" -o "$DETAILS_HTML"
-          EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
-          [[ -n "$EDIT_TOKEN" ]] || { echo "Scoped edit form token missing."; exit 1; }
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Create" -o "$DETAILS_HTML"
+          ARCHIVER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$DETAILS_HTML" | head -n1)"
+          [[ -n "$ARCHIVER_CREATE_TOKEN" ]] || { echo "Scoped creator form token missing."; exit 1; }
+          ARCHIVER_DRAFT_URL="$(curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --write-out '%{url_effective}' \
+            --data-urlencode "__RequestVerificationToken=$ARCHIVER_CREATE_TOKEN" \
+            --data-urlencode "LetterDate=2026-12-13" \
+            --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=Administration" \
+            --data-urlencode "Subject=CI Scoped Creator Draft" \
+            --data-urlencode "ContentHtml=<p>Owned draft for scope validation</p>" \
+            "$BASE/Letters/Create" -o "$DETAILS_HTML")"
+          ARCHIVER_DRAFT_ID="${ARCHIVER_DRAFT_URL##*/}"
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Edit/$ARCHIVER_DRAFT_ID" -o "$DETAILS_HTML"
+          EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$DETAILS_HTML" | head -n1)"
+          [[ -n "$EDIT_TOKEN" ]] || { echo "Owned draft edit form token missing."; exit 1; }
           OUT_OF_SCOPE_EDIT_STATUS="$(curl --silent --output "$DETAILS_HTML" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$EDIT_TOKEN" \
+            --data-urlencode "Id=$ARCHIVER_DRAFT_ID" \
             --data-urlencode "LetterDate=2026-12-13" \
             --data-urlencode "Showroom=CI Test Showroom" \
             --data-urlencode "Department=CI Other Department" \
             --data-urlencode "Subject=Tampered out of scope edit" \
             --data-urlencode "ContentHtml=<p>Must not be saved</p>" \
-            "$BASE/Letters/Edit/$LETTER_ID")"
+            "$BASE/Letters/Edit/$ARCHIVER_DRAFT_ID")"
           [[ "$OUT_OF_SCOPE_EDIT_STATUS" == "200" ]] || { echo "Out-of-scope edit should return validation view, got $OUT_OF_SCOPE_EDIT_STATUS."; exit 1; }
           grep -q "Select a department assigned to your account" "$DETAILS_HTML" || { echo "Out-of-scope edit was not rejected by server-side scope validation."; exit 1; }
 
