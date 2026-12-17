@@ -562,9 +562,9 @@ jobs:
             --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$MANAGER_LETTER_ID" \
             "$BASE/Letters/SubmitForApproval" -o "$LETTER_DETAILS_HTML"
           grep -q "CI Archiver" "$LETTER_DETAILS_HTML" || { echo "Submitted letter was not routed to its Reporting Manager."; exit 1; }
-          SELF_APPROVE_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" \
+          SELF_APPROVE_STATUS="$(curl --silent --output /dev/null --dump-header "$AUTH_HEADERS" --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$MANAGER_LETTER_ID" "$BASE/Letters/Approve")"
-          [[ "$SELF_APPROVE_STATUS" == "403" ]] || { echo "Creator bypassed assigned Reporting Manager approval (HTTP $SELF_APPROVE_STATUS)."; exit 1; }
+          [[ "$SELF_APPROVE_STATUS" == "302" ]] && grep -qi "/Account/Denied" "$AUTH_HEADERS" || { echo "Creator bypassed assigned Reporting Manager approval (HTTP $SELF_APPROVE_STATUS)."; exit 1; }
 
           APPROVALS_STATUS="$(curl --silent --output "$DETAILS_HTML" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Approvals")"
           [[ "$APPROVALS_STATUS" == "200" ]] || { echo "Assigned manager cannot open approval inbox (HTTP $APPROVALS_STATUS)."; exit 1; }
