@@ -23,6 +23,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         if (!string.IsNullOrWhiteSpace(showroom)) query = query.Where(x => x.Showroom == showroom);
         if (!string.IsNullOrWhiteSpace(creator)) query = query.Where(x => x.CreatedBy != null && x.CreatedBy.Username.Contains(creator));
         if (status == "Archived") query = query.Where(x => x.Status == "Archived");
+        else if (status is "Draft" or "Pending Approval" or "Rejected" or "Approved")
+            query = query.Where(x => x.Status == status);
         else if (status != "All") query = query.Where(x => x.Status != "Archived");
         if (from.HasValue) query = query.Where(x => x.LetterDate >= from.Value.Date);
         if (to.HasValue) query = query.Where(x => x.LetterDate < to.Value.Date.AddDays(1));
@@ -39,6 +41,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     }
 
     [HttpGet]
+    [Authorize(Policy = "letters.approve")]
     [Authorize(Policy = "letters.approve")]
     public async Task<IActionResult> Approvals()
     {
@@ -197,7 +200,6 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         letter.DecisionDate = null;
         letter.RejectionReason = null;
         letter.Status = "Pending Approval";
-        await db.SaveChangesAsync();
         await audit.WriteAsync(userId, "Submitted for approval", id.ToString(),
             $"ApproverUserId={letter.ApproverUserId}; managerAssigned={managerId.HasValue}");
         TempData["Success"] = managerId.HasValue
@@ -252,7 +254,6 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         letter.DecisionById = userId;
         letter.DecisionDate = DateTime.UtcNow;
         letter.RejectionReason = reason;
-        await db.SaveChangesAsync();
         await audit.WriteAsync(userId, "Rejected", id.ToString(), reason);
         TempData["Success"] = "Letter returned to its creator with the rejection reason.";
         return RedirectToAction(nameof(Details), new { id });
