@@ -383,6 +383,7 @@ using (var scope = app.Services.CreateScope())
                     ALTER TABLE dbo.Users ADD ReportingManagerId int NULL;
                 IF NOT EXISTS (
                     SELECT 1 FROM sys.foreign_key_columns fkc
+                    JOIN sys.foreign_keys fk ON fk.object_id = fkc.constraint_object_id
                     WHERE fkc.parent_object_id = OBJECT_ID(N'dbo.Users')
                       AND COL_NAME(fkc.parent_object_id, fkc.parent_column_id) = N'ReportingManagerId'
                 )
