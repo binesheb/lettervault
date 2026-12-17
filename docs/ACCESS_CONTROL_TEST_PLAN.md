@@ -39,3 +39,28 @@ The schema upgrade adds nullable Letters.Showroom. It does not guess showroom ow
 - Test using deployed SQL Server and reverse proxy, not only policy unit tests.
 - Check every future endpoint or download route that reads letters applies LetterAccessService.
 - Disabling an account or changing its role must invalidate the existing authentication cookie on the next request; verify both paths.
+
+
+## Reporting Manager approval authorization tests
+
+| Scenario | Expected result |
+|---|---|
+| Create a new letter | Draft; ReferenceNo remains NULL |
+| Submit with active Reporting Manager | Pending Approval; assigned manager is snapshotted; no number |
+| Creator attempts to approve while a manager is assigned | Denied, including direct POST |
+| Assigned manager opens approval inbox | Only letters assigned to that manager are listed |
+| Assigned manager reviews a letter outside normal department/showroom scope | Access only to that explicitly assigned pending letter |
+| Assigned manager approves | Approved; one unique reference; decision and audit event committed atomically |
+| Assigned manager rejects without a reason | Validation failure |
+| Assigned manager rejects with a reason | Rejected; no reference; reason visible to creator |
+| Creator edits and resubmits a rejected letter | New Pending Approval submission; no reference; current manager re-resolved |
+| User has no Reporting Manager | Creator can approve own draft; no other user can |
+| Reporting Manager is inactive or lacks approval permission | Submission blocked; never falls back to self-approval |
+| Deactivate a user with pending approvals assigned to them | Denied until pending approvals are resolved |
+| Remove approval permission from a role with pending approvals | Denied until pending approvals are resolved |
+| Assign self as Reporting Manager or create a reporting cycle | Validation failure |
+| Concurrent approvals in same numbering scope | Unique references; no duplicate allocation |
+| Approval transaction fails | No partial approval, reference allocation, counter increment or audit decision |
+| Existing issued letters are upgraded | Reference values remain unchanged; legacy numbered records remain issued |
+
+These cases are implemented in the application/CI workflow to varying degrees. Passing the current CI workflow does not replace restored-legacy-database migration rehearsal, staging authorization tests or production acceptance.
