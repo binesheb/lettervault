@@ -112,9 +112,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             return RedirectToAction(nameof(Users));
         }
         user.IsActive = !user.IsActive;
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsActive ? "User enabled" : "User disabled", user.Id.ToString(), user.Username);
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Users));
     }
 
