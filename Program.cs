@@ -381,7 +381,11 @@ using (var scope = app.Services.CreateScope())
             await db.Database.ExecuteSqlRawAsync("""
                 IF COL_LENGTH('dbo.Users', 'ReportingManagerId') IS NULL
                     ALTER TABLE dbo.Users ADD ReportingManagerId int NULL;
-                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Users_ReportingManager')
+                IF NOT EXISTS (
+                    SELECT 1 FROM sys.foreign_key_columns fkc
+                    WHERE fkc.parent_object_id = OBJECT_ID(N'dbo.Users')
+                      AND COL_NAME(fkc.parent_object_id, fkc.parent_column_id) = N'ReportingManagerId'
+                )
                     ALTER TABLE dbo.Users ADD CONSTRAINT FK_Users_ReportingManager
                         FOREIGN KEY (ReportingManagerId) REFERENCES dbo.Users(Id);
                 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Users_NoSelfReporting')
@@ -402,16 +406,28 @@ using (var scope = app.Services.CreateScope())
                 IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'IX_Letters_ReferenceNo'
                     AND filter_definition IS NULL)
                     DROP INDEX IX_Letters_ReferenceNo ON dbo.Letters;
-                IF COL_LENGTH('dbo.Letters', 'ReferenceNo') IS NOT NULL
+                IF EXISTS (
+                    SELECT 1 FROM sys.columns
+                    WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'ReferenceNo'
+                      AND (is_nullable = 0 OR max_length <> 900)
+                )
                     ALTER TABLE dbo.Letters ALTER COLUMN ReferenceNo nvarchar(450) NULL;
                 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'IX_Letters_ReferenceNo')
                     CREATE UNIQUE INDEX IX_Letters_ReferenceNo ON dbo.Letters(ReferenceNo)
                         WHERE ReferenceNo IS NOT NULL;
 
-                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Letters_ApproverUser')
+                IF NOT EXISTS (
+                    SELECT 1 FROM sys.foreign_key_columns fkc
+                    WHERE fkc.parent_object_id = OBJECT_ID(N'dbo.Letters')
+                      AND COL_NAME(fkc.parent_object_id, fkc.parent_column_id) = N'ApproverUserId'
+                )
                     ALTER TABLE dbo.Letters ADD CONSTRAINT FK_Letters_ApproverUser
                         FOREIGN KEY (ApproverUserId) REFERENCES dbo.Users(Id);
-                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Letters_DecisionBy')
+                IF NOT EXISTS (
+                    SELECT 1 FROM sys.foreign_key_columns fkc
+                    WHERE fkc.parent_object_id = OBJECT_ID(N'dbo.Letters')
+                      AND COL_NAME(fkc.parent_object_id, fkc.parent_column_id) = N'DecisionById'
+                )
                     ALTER TABLE dbo.Letters ADD CONSTRAINT FK_Letters_DecisionBy
                         FOREIGN KEY (DecisionById) REFERENCES dbo.Users(Id);
 
