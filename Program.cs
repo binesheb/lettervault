@@ -432,13 +432,13 @@ using (var scope = app.Services.CreateScope())
                     ALTER TABLE dbo.Letters ADD CONSTRAINT FK_Letters_DecisionBy
                         FOREIGN KEY (DecisionById) REFERENCES dbo.Users(Id);
 
+                UPDATE dbo.Letters SET Status = N'Draft' WHERE Status IS NULL OR LTRIM(RTRIM(Status)) = N'';
                 UPDATE dbo.Letters
                 SET Status = N'Approved'
                 WHERE ReferenceNo IS NOT NULL AND Status NOT IN (N'Archived', N'Approved');
                 UPDATE dbo.Letters
                 SET Status = N'Draft'
                 WHERE ReferenceNo IS NULL AND Status NOT IN (N'Draft', N'Pending Approval', N'Rejected');
-                UPDATE dbo.Letters SET Status = N'Draft' WHERE Status IS NULL OR LTRIM(RTRIM(Status)) = N'';
 
                 IF EXISTS (
                     SELECT 1 FROM sys.columns
