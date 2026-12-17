@@ -138,7 +138,6 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         letter.ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml);
         letter.ModifiedById = CurrentUserId(); letter.ModifiedDate = DateTime.UtcNow;
         await db.SaveChangesAsync();
-        await StorePdfAsync(letter);
         await audit.WriteAsync(letter.ModifiedById.Value, "Draft updated", letter.Id.ToString(), letter.Subject);
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -215,7 +214,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     {
         var userId = CurrentUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var letter = await db.Letters.FirstOrDefaultAsync(x => x.Id == id);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+            .FirstOrDefaultAsync();
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
         if (!ApprovalPolicy.CanDecide(userId, letter.ApproverUserId, letter.Status))
         {
@@ -261,6 +261,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         letter.DecisionDate = DateTime.UtcNow;
         letter.RejectionReason = reason;
         await audit.WriteAsync(userId, "Rejected", id.ToString(), reason);
+        await transaction.CommitAsync();
         TempData["Success"] = "Letter returned to its creator with the rejection reason.";
         return RedirectToAction(nameof(Details), new { id });
     }
