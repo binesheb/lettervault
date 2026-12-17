@@ -375,6 +375,51 @@ using (var scope = app.Services.CreateScope())
                 END;
                 """);
 
+            // Optional Reporting Manager and approval workflow upgrade.
+            // Existing issued letters keep their immutable references and are migrated
+            // from the old numbered Draft state to Approved; new Drafts remain unnumbered.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF COL_LENGTH('dbo.Users', 'ReportingManagerId') IS NULL
+                    ALTER TABLE dbo.Users ADD ReportingManagerId int NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Users_ReportingManager')
+                    ALTER TABLE dbo.Users ADD CONSTRAINT FK_Users_ReportingManager
+                        FOREIGN KEY (ReportingManagerId) REFERENCES dbo.Users(Id);
+                IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Users_NoSelfReporting')
+                    ALTER TABLE dbo.Users ADD CONSTRAINT CK_Users_NoSelfReporting
+                        CHECK (ReportingManagerId IS NULL OR ReportingManagerId <> Id);
+
+                IF COL_LENGTH('dbo.Letters', 'ApproverUserId') IS NULL
+                    ALTER TABLE dbo.Letters ADD ApproverUserId int NULL;
+                IF COL_LENGTH('dbo.Letters', 'SubmittedDate') IS NULL
+                    ALTER TABLE dbo.Letters ADD SubmittedDate datetime2 NULL;
+                IF COL_LENGTH('dbo.Letters', 'DecisionById') IS NULL
+                    ALTER TABLE dbo.Letters ADD DecisionById int NULL;
+                IF COL_LENGTH('dbo.Letters', 'DecisionDate') IS NULL
+                    ALTER TABLE dbo.Letters ADD DecisionDate datetime2 NULL;
+                IF COL_LENGTH('dbo.Letters', 'RejectionReason') IS NULL
+                    ALTER TABLE dbo.Letters ADD RejectionReason nvarchar(2000) NULL;
+
+                IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'IX_Letters_ReferenceNo'
+                    AND filter_definition IS NULL)
+                    DROP INDEX IX_Letters_ReferenceNo ON dbo.Letters;
+                IF COL_LENGTH('dbo.Letters', 'ReferenceNo') IS NOT NULL
+                    ALTER TABLE dbo.Letters ALTER COLUMN ReferenceNo nvarchar(450) NULL;
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'IX_Letters_ReferenceNo')
+                    CREATE UNIQUE INDEX IX_Letters_ReferenceNo ON dbo.Letters(ReferenceNo)
+                        WHERE ReferenceNo IS NOT NULL;
+
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Letters_ApproverUser')
+                    ALTER TABLE dbo.Letters ADD CONSTRAINT FK_Letters_ApproverUser
+                        FOREIGN KEY (ApproverUserId) REFERENCES dbo.Users(Id);
+                IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Letters_DecisionBy')
+                    ALTER TABLE dbo.Letters ADD CONSTRAINT FK_Letters_DecisionBy
+                        FOREIGN KEY (DecisionById) REFERENCES dbo.Users(Id);
+
+                UPDATE dbo.Letters
+                SET Status = N'Approved'
+                WHERE ReferenceNo IS NOT NULL AND Status = N'Draft';
+                """);
+
             await DbSeeder.SeedAsync(db);
             ready = true;
         }
