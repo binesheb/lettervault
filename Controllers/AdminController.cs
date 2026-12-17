@@ -22,8 +22,11 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             .Include(x => x.DepartmentAssignments).ThenInclude(x => x.Department)
             .Include(x => x.ShowroomAssignments).ThenInclude(x => x.Showroom)
             .OrderBy(x => x.Username).ToListAsync();
-        ViewBag.ReportingManagers = await db.Users.AsNoTracking().Where(x => x.IsActive)
+        var activeUsers = await db.Users.AsNoTracking().Where(x => x.IsActive)
             .OrderBy(x => x.DisplayName).ThenBy(x => x.Username).ToListAsync();
+        var rolesByName = await db.Roles.AsNoTracking().ToDictionaryAsync(x => x.Name, x => x.PermissionsJson);
+        ViewBag.ReportingManagers = activeUsers.Where(x => x.IsSuperAdmin ||
+            PermissionCatalog.Parse(rolesByName.GetValueOrDefault(x.Role)).Contains("letters.approve")).ToList();
         ViewBag.Roles = await db.Roles.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         ViewBag.Departments = await db.Departments.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         ViewBag.Showrooms = await db.Showrooms.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
@@ -48,7 +51,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Check the display name, username, password, permitted role and selected active departments/showrooms. You cannot assign permissions your account does not hold.";
             return RedirectToAction(nameof(Users));
         }
-        if (reportingManagerId.HasValue && !await db.Users.AnyAsync(x => x.Id == reportingManagerId.Value && x.IsActive))
+        if (reportingManagerId.HasValue && !await CanBeReportingManagerAsync(reportingManagerId.Value))
         {
             TempData["Error"] = "Select an active Reporting Manager or leave the field unassigned.";
             return RedirectToAction(nameof(Users));
@@ -197,7 +200,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             return RedirectToAction(nameof(Users));
         }
         if (reportingManagerId == id ||
-            (reportingManagerId.HasValue && !await db.Users.AnyAsync(x => x.Id == reportingManagerId.Value && x.IsActive)) ||
+            (reportingManagerId.HasValue && !await CanBeReportingManagerAsync(reportingManagerId.Value)) ||
             await WouldCreateReportingCycleAsync(id, reportingManagerId))
         {
             TempData["Error"] = "Reporting Manager must be a different active user and cannot create a circular reporting relationship.";
@@ -488,6 +491,18 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 THROW 51000, 'Unable to acquire Superadmin governance lock.', 1;
             END;
             """);
+    }
+
+    private async Task<bool> CanBeReportingManagerAsync(int managerId)
+    {
+        var manager = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == managerId);
+        if (manager is null || !manager.IsActive) return false;
+        if (manager.IsSuperAdmin) return true;
+        var role = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Name == manager.Role && x.IsActive);
+        var permissions = PermissionCatalog.Parse(role?.PermissionsJson);
+        if (permissions.Length == 0 && role is not null)
+            permissions = PermissionCatalog.Defaults(role.PermissionProfile);
+        return permissions.Contains("letters.approve", StringComparer.Ordinal);
     }
 
     private async Task<bool> WouldCreateReportingCycleAsync(int userId, int? managerId)
