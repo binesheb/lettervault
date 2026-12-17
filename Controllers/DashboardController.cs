@@ -16,7 +16,7 @@ public class DashboardController(AppDbContext db, LetterAccessService access) : 
         ViewBag.Today = await issued.CountAsync(x => x.CreatedDate.Date == today);
         ViewBag.Month = await issued.CountAsync(x => x.CreatedDate.Month == today.Month && x.CreatedDate.Year == today.Year);
         ViewBag.Year = await issued.CountAsync(x => x.CreatedDate.Year == today.Year);
-        var userId = int.Parse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)!);
+        var userId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
         ViewBag.PendingApprovals = await db.Letters.CountAsync(x => x.Status == "Pending Approval" && x.ApproverUserId == userId);
         return View(await issued.OrderByDescending(x => x.CreatedDate).Take(20).ToListAsync());
     }
