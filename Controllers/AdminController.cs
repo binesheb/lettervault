@@ -199,6 +199,15 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Select a permitted active role and only active departments/showrooms. Only Superadmin can assign administrative permissions you do not hold.";
             return RedirectToAction(nameof(Users));
         }
+        var proposedRolePermissions = PermissionCatalog.Parse(targetRole.PermissionsJson);
+        if (proposedRolePermissions.Length == 0)
+            proposedRolePermissions = PermissionCatalog.Defaults(targetRole.PermissionProfile);
+        if (!user.IsSuperAdmin && !proposedRolePermissions.Contains("letters.approve", StringComparer.Ordinal) &&
+            await db.Letters.AnyAsync(x => x.Status == "Pending Approval" && x.ApproverUserId == id))
+        {
+            TempData["Error"] = "This user has pending approvals. Keep approval permission or resolve/reassign those letters before changing the role.";
+            return RedirectToAction(nameof(Users));
+        }
         if (reportingManagerId == id ||
             (reportingManagerId.HasValue && !await CanBeReportingManagerAsync(reportingManagerId.Value)) ||
             await WouldCreateReportingCycleAsync(id, reportingManagerId))
@@ -331,9 +340,17 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             await db.Roles.CountAsync(x => x.IsActive && x.PermissionProfile == "Administrator") <= 1)
         { TempData["Error"] = "At least one active Administrator permission profile must remain."; return RedirectToAction(nameof(Organization)); }
         var previousName = item.Name;
+        var proposedPermissionsJson = PermissionCatalog.Serialize(isCustom ? selectedPermissions : PermissionCatalog.Defaults(permissionProfile!));
+        if (!PermissionCatalog.Parse(proposedPermissionsJson).Contains("letters.approve", StringComparer.Ordinal) &&
+            await db.Letters.AnyAsync(x => x.Status == "Pending Approval" &&
+                db.Users.Any(u => u.Id == x.ApproverUserId && u.Role == previousName)))
+        {
+            TempData["Error"] = "This role is assigned to users with pending approvals. Preserve approval permission or resolve/reassign those approvals first.";
+            return RedirectToAction(nameof(Organization));
+        }
         item.Name = name;
         item.PermissionProfile = permissionProfile!;
-        item.PermissionsJson = PermissionCatalog.Serialize(isCustom ? selectedPermissions : PermissionCatalog.Defaults(permissionProfile!));
+        item.PermissionsJson = proposedPermissionsJson;
         if (!id.HasValue) db.Roles.Add(item);
         else if (previousName != name)
         {
