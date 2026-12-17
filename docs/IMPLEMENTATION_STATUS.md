@@ -1,6 +1,6 @@
 # Implementation status — active development
 
-Last updated: 2026-12-14
+Last updated: 2026-12-17
 
 Architecture and security references: [Current-state architecture](ARCHITECTURE.md), [Security policy](../SECURITY.md), [Canonical implementation roadmap](IMPLEMENTATION-ROADMAP.md).
 
@@ -17,18 +17,19 @@ LetterVault is an active development build. The requested first-run setup, Super
 | Authentication | Implemented, basic | Cookie auth and BCrypt password hashing; role and permission claims are checked against current database state on each request. |
 | Login protection | Implemented, basic | Five POST attempts per client IP per minute; no persistent account lockout or alerting. |
 | Reverse proxy support | Implemented, configurable | Only explicitly trusted proxy IP is accepted through LETTERVAULT_TRUSTED_PROXY. |
-| User administration | Implemented, basic | Create, disable/enable, reset password and update role/organization assignments. |
+| User administration | Implemented; CI smoke-tested | Create, disable/enable, reset password, update role/organization assignments and optionally assign an active Reporting Manager with approval permission. Self/circular reporting is rejected; pending approvers cannot be disabled or stripped of approval permission. |
 | Department/showroom master | Implemented | Unique shortcodes, display name, address, state, GSTIN and individual phone fields. |
-| Letter creation/edit | Implemented, basic | Date → Showroom → Department; options filtered by active user assignments; sanitized HTML. |
-| Reference numbering | Implemented; CI smoke-tested | JSPL/SHOWROOM-CODE/DEPARTMENT-CODE/YYYY-YY/000001; per showroom/department/FY counter; SQL locking; CI verifies independent counters, sequential increments and concurrent allocations. |
-| Search and archive | Implemented, basic | Server-side scope, filters, pagination, archive/restore. |
+| Letter creation/edit | Implemented; CI smoke-tested | Date → Showroom → Department; new letters save as unnumbered Drafts; only the creator can edit Draft/Rejected letters; content is sanitized. |
+| Reference numbering | Implemented; CI smoke-tested | JSPL/SHOWROOM-CODE/DEPARTMENT-CODE/YYYY-YY/000001; per showroom/department/FY counter; allocated only during successful approval; approval, counter, reference and audit event commit in one transaction. CI verifies sequential and concurrent allocation. |
+| Approval workflow | Implemented on feature branch; CI smoke-tested | Optional Reporting Manager routing; creator self-approval only when no manager is assigned; manager-only approval/rejection, reasoned rejection/resubmission, approval inbox and narrow approver access. |
+| Search and archive | Implemented; CI smoke-tested | Server-side scope, Draft/Pending/Rejected/Approved/Archived filters, pagination; only approved letters can be archived/restored. |
 | Company branding | Implemented | Logo stored in persistent volume; file-signature checks and 2 MB limit. |
 | Letterhead | Partially implemented | Showroom-specific details render in preview/PDF; final approved stationery geometry and print fidelity still require business approval. |
 | PDF generation | Partially implemented; generation smoke-tested | Private PDF storage, valid PDF output and sanitised content; rich-text rendering and print acceptance still need work. |
-| Audit | Partially implemented | Correspondence creation/update/download, archive and selected admin events; full login/view/search and permission-change coverage remains. |
+| Audit | Partially implemented | Draft creation/update, submission, approval/rejection, reference allocation, manager assignment, PDF download and archive/restore are recorded; broader login/view/search and security-event coverage remains. |
 | Database schema lifecycle | Not production-ready | Existing schema is upgraded with additive SQL and EnsureCreated; a formal EF Core migration/adoption process is still required. `ops/sqlserver-preflight.sql` provides read-only inventory before planning adoption. |
 | Docker deployment | Implemented, not production-certified | Compose stack and installer preserve persistent volumes; CI uses disposable containers only. |
-| CI | .NET 10 pipeline passed; security and dependency checks passed | Run #358 passed cookie-attribute assertion and full CI. Run #359 passed HTML sanitization regression tests and full CI. Run #360 passed NuGet vulnerability scans (no vulnerable direct/transitive packages found), build with 0 warnings/errors, all 38 unit tests, installer syntax and Compose/container smoke test. No staging run has been performed. |
+| CI | .NET 10 pipeline passed; security and dependency checks passed | Run #459 passed NuGet vulnerability audit, Release build, authorization/approval policy tests, installer syntax and full SQL Server/Docker Compose workflow smoke test. No staging or restored-legacy-database rehearsal has been performed. |
 
 ## Required before production rollout
 
