@@ -11,6 +11,10 @@ public class AppUser
     public Department? Department { get; set; }
     public int? ShowroomId { get; set; }
     public Showroom? Showroom { get; set; }
+    // Optional direct manager; this relationship is resolved when a letter is submitted.
+    public int? ReportingManagerId { get; set; }
+    public AppUser? ReportingManager { get; set; }
+    public ICollection<AppUser> DirectReports { get; set; } = new List<AppUser>();
     public ICollection<UserDepartment> DepartmentAssignments { get; set; } = new List<UserDepartment>();
     public ICollection<UserShowroom> ShowroomAssignments { get; set; } = new List<UserShowroom>();
     public bool IsActive { get; set; } = true;
