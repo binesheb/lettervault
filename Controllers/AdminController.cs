@@ -18,9 +18,12 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     public async Task<IActionResult> Users()
     {
         ViewBag.Users = await db.Users.Include(x => x.Department).Include(x => x.Showroom)
+            .Include(x => x.ReportingManager)
             .Include(x => x.DepartmentAssignments).ThenInclude(x => x.Department)
             .Include(x => x.ShowroomAssignments).ThenInclude(x => x.Showroom)
             .OrderBy(x => x.Username).ToListAsync();
+        ViewBag.ReportingManagers = await db.Users.AsNoTracking().Where(x => x.IsActive)
+            .OrderBy(x => x.DisplayName).ThenBy(x => x.Username).ToListAsync();
         ViewBag.Roles = await db.Roles.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         ViewBag.Departments = await db.Departments.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         ViewBag.Showrooms = await db.Showrooms.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
@@ -29,7 +32,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Policy = "users.manage")]
-    public async Task<IActionResult> CreateUser(string? username, string? displayName, string? password, string? role, int[]? departmentIds, int[]? showroomIds)
+    public async Task<IActionResult> CreateUser(string? username, string? displayName, string? password, string? role, int[]? departmentIds, int[]? showroomIds, int? reportingManagerId)
     {
         username = (username ?? "").Trim();
         displayName = (displayName ?? "").Trim();
@@ -45,6 +48,11 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Check the display name, username, password, permitted role and selected active departments/showrooms. You cannot assign permissions your account does not hold.";
             return RedirectToAction(nameof(Users));
         }
+        if (reportingManagerId.HasValue && !await db.Users.AnyAsync(x => x.Id == reportingManagerId.Value && x.IsActive))
+        {
+            TempData["Error"] = "Select an active Reporting Manager or leave the field unassigned.";
+            return RedirectToAction(nameof(Users));
+        }
         if (await db.Users.AnyAsync(x => x.Username == username))
         {
             TempData["Error"] = "That username already exists.";
@@ -52,13 +60,14 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         }
         var user = new AppUser { Username = username, DisplayName = displayName, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role!,
             DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null,
-            ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null };
+            ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null,
+            ReportingManagerId = reportingManagerId };
         foreach (var departmentId in selectedDepartments) user.DepartmentAssignments.Add(new UserDepartment { User = user, DepartmentId = departmentId });
         foreach (var showroomId in selectedShowrooms) user.ShowroomAssignments.Add(new UserShowroom { User = user, ShowroomId = showroomId });
         db.Users.Add(user);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User created", user.Id.ToString(),
-            $"{username} ({role}); departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
+            $"{username} ({role}); manager={reportingManagerId?.ToString() ?? "none"}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
         return RedirectToAction(nameof(Users));
     }
 
@@ -78,6 +87,12 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         {
             await transaction.RollbackAsync();
             TempData["Error"] = "You cannot disable your own account.";
+            return RedirectToAction(nameof(Users));
+        }
+        if (user.IsActive && await db.Letters.AnyAsync(x => x.Status == "Pending Approval" && x.ApproverUserId == id))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "This account is the assigned approver for pending letters. Reassign or resolve those approvals before disabling the account.";
             return RedirectToAction(nameof(Users));
         }
         if (user.IsSuperAdmin && !User.IsInRole("Superadmin"))
@@ -159,7 +174,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Policy = "users.manage")]
-    public async Task<IActionResult> UpdateUserAssignment(int id, string? displayName, string? role, int[]? departmentIds, int[]? showroomIds)
+    public async Task<IActionResult> UpdateUserAssignment(int id, string? displayName, string? role, int[]? departmentIds, int[]? showroomIds, int? reportingManagerId)
     {
         var user = await db.Users.Include(x => x.DepartmentAssignments).Include(x => x.ShowroomAssignments)
             .FirstOrDefaultAsync(x => x.Id == id);
@@ -181,6 +196,15 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Select a permitted active role and only active departments/showrooms. Only Superadmin can assign administrative permissions you do not hold.";
             return RedirectToAction(nameof(Users));
         }
+        if (reportingManagerId == id ||
+            (reportingManagerId.HasValue && !await db.Users.AnyAsync(x => x.Id == reportingManagerId.Value && x.IsActive)) ||
+            await WouldCreateReportingCycleAsync(id, reportingManagerId))
+        {
+            TempData["Error"] = "Reporting Manager must be a different active user and cannot create a circular reporting relationship.";
+            return RedirectToAction(nameof(Users));
+        }
+        var previousManagerId = user.ReportingManagerId;
+        user.ReportingManagerId = reportingManagerId;
         user.DisplayName = displayName;
         user.Role = role!;
         var removedDepartments = user.DepartmentAssignments.Where(x => !selectedDepartments.Contains(x.DepartmentId)).ToList();
@@ -196,8 +220,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         user.ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null;
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User assignment updated", id.ToString(),
-            $"{role}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
-        TempData["Success"] = "User role, department and showroom assignments updated.";
+            $"{role}; reportingManager={reportingManagerId?.ToString() ?? "none"}; previousReportingManager={previousManagerId?.ToString() ?? "none"}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
+        TempData["Success"] = "User role, department, showroom and Reporting Manager assignments updated.";
         return RedirectToAction(nameof(Users));
     }
 
@@ -464,6 +488,21 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 THROW 51000, 'Unable to acquire Superadmin governance lock.', 1;
             END;
             """);
+    }
+
+    private async Task<bool> WouldCreateReportingCycleAsync(int userId, int? managerId)
+    {
+        var visited = new HashSet<int> { userId };
+        var currentId = managerId;
+        while (currentId.HasValue)
+        {
+            if (!visited.Add(currentId.Value)) return true;
+            currentId = await db.Users.AsNoTracking()
+                .Where(x => x.Id == currentId.Value)
+                .Select(x => x.ReportingManagerId)
+                .SingleOrDefaultAsync();
+        }
+        return false;
     }
 
     private bool CanAssignRole(AppRole role)
