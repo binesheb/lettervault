@@ -17,7 +17,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     {
         var query = await access.ApplyAsync(db.Letters.Include(x => x.CreatedBy), User);
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(x => x.ReferenceNo.Contains(q) || x.Subject.Contains(q) || x.Department.Contains(q)
+            query = query.Where(x => (x.ReferenceNo != null && x.ReferenceNo.Contains(q)) || x.Subject.Contains(q) || x.Department.Contains(q)
                 || x.Showroom.Contains(q) || (x.CreatedBy != null && x.CreatedBy.Username.Contains(q)));
         if (!string.IsNullOrWhiteSpace(department)) query = query.Where(x => x.Department == department);
         if (!string.IsNullOrWhiteSpace(showroom)) query = query.Where(x => x.Showroom == showroom);
@@ -38,13 +38,23 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync());
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Approvals()
+    {
+        var userId = CurrentUserId();
+        var items = await db.Letters.AsNoTracking().Include(x => x.CreatedBy)
+            .Where(x => x.Status == "Pending Approval" && x.ApproverUserId == userId)
+            .OrderBy(x => x.SubmittedDate).ToListAsync();
+        return View(items);
+    }
+
     [HttpGet, Authorize(Policy = "letters.create")]
     public async Task<IActionResult> Create()
     {
         await SetPreviewBrandingAsync();
         var departments = await GetAvailableDepartmentsAsync();
         var showrooms = await GetAvailableShowroomsAsync();
-        return View(new Letter { ReferenceNo = "Assigned on save", Department = departments.Count == 1 ? departments[0].Name : "",
+        return View(new Letter { ReferenceNo = null, Department = departments.Count == 1 ? departments[0].Name : "",
             Showroom = showrooms.Count == 1 ? showrooms[0].Name : "", Subject = "", ContentHtml = "" });
     }
 
@@ -66,21 +76,25 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return View(input);
         }
         var userId = CurrentUserId();
-        var letter = new Letter { ReferenceNo = await numbering.NextAsync(input.LetterDate, input.Showroom.Trim(), input.Department.Trim()), LetterDate = input.LetterDate,
+        var letter = new Letter { ReferenceNo = null, Status = "Draft", LetterDate = input.LetterDate,
             Department = input.Department.Trim(), Showroom = input.Showroom.Trim(), Subject = input.Subject.Trim(),
             ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml), CreatedById = userId };
         db.Letters.Add(letter);
         await db.SaveChangesAsync();
-        await StorePdfAsync(letter);
-        await audit.WriteAsync(userId, "Created", letter.Id.ToString(), letter.ReferenceNo);
+        await audit.WriteAsync(userId, "Draft created", letter.Id.ToString(), letter.Subject);
         return RedirectToAction(nameof(Details), new { id = letter.Id });
     }
 
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
-        var query = await access.ApplyAsync(db.Letters.Include(x => x.CreatedBy).Include(x => x.ModifiedBy), User);
+        var userId = CurrentUserId();
+        var query = await access.ApplyAsync(db.Letters.Include(x => x.CreatedBy).Include(x => x.ModifiedBy)
+            .Include(x => x.ApproverUser), User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
+        // An explicitly assigned approver may review a pending item outside normal scope.
+        letter ??= await db.Letters.Include(x => x.CreatedBy).Include(x => x.ModifiedBy).Include(x => x.ApproverUser)
+            .FirstOrDefaultAsync(x => x.Id == id && x.Status == "Pending Approval" && x.ApproverUserId == userId);
         if (letter is null) return NotFound();
         // Legacy records may predate write-time sanitization; sanitize again before Html.Raw rendering.
         letter.ContentHtml = new HtmlSanitizer().Sanitize(letter.ContentHtml);
@@ -120,7 +134,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         letter.ModifiedById = CurrentUserId(); letter.ModifiedDate = DateTime.UtcNow;
         await db.SaveChangesAsync();
         await StorePdfAsync(letter);
-        await audit.WriteAsync(letter.ModifiedById.Value, "Updated", letter.Id.ToString(), letter.ReferenceNo);
+        await audit.WriteAsync(letter.ModifiedById.Value, "Draft updated", letter.Id.ToString(), letter.Subject);
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -130,7 +144,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var scopedLetters = await access.ApplyAsync(db.Letters, User);
         var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
-        if (letter.Status != "Archived") { letter.Status = "Archived"; await db.SaveChangesAsync(); await audit.WriteAsync(CurrentUserId(), "Archived", id.ToString(), letter.ReferenceNo); }
+        if (letter.Status == "Approved") { letter.Status = "Archived"; await db.SaveChangesAsync(); await audit.WriteAsync(CurrentUserId(), "Archived", id.ToString(), letter.ReferenceNo); }
+        else if (letter.Status != "Archived") { TempData["Error"] = "Only approved correspondence can be archived."; }
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -140,7 +155,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var scopedLetters = await access.ApplyAsync(db.Letters, User);
         var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
-        if (letter.Status == "Archived") { letter.Status = "Draft"; await db.SaveChangesAsync(); await audit.WriteAsync(CurrentUserId(), "Restored", id.ToString(), letter.ReferenceNo); }
+        if (letter.Status == "Archived") { letter.Status = "Approved"; await db.SaveChangesAsync(); await audit.WriteAsync(CurrentUserId(), "Restored", id.ToString(), letter.ReferenceNo); }
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -150,11 +165,94 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var query = await access.ApplyAsync(db.Letters, User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
+        if (letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
         var printer = await db.Users.AsNoTracking().Where(x => x.Id == CurrentUserId())
             .Select(x => x.DisplayName).SingleOrDefaultAsync();
         var bytes = await pdf.GenerateAsync(letter, printer);
         await audit.WriteAsync(CurrentUserId(), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
+    }
+
+    [HttpPost, Authorize(Policy = "letters.create"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitForApproval(int id)
+    {
+        var userId = CurrentUserId();
+        var letter = await db.Letters.FirstOrDefaultAsync(x => x.Id == id && x.CreatedById == userId);
+        if (letter is null) return NotFound();
+        if (letter.Status is not ("Draft" or "Rejected"))
+        {
+            TempData["Error"] = "Only a draft or rejected letter can be submitted.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        var managerId = await db.Users.Where(x => x.Id == userId).Select(x => x.ReportingManagerId).SingleOrDefaultAsync();
+        if (managerId.HasValue && !await db.Users.AnyAsync(x => x.Id == managerId.Value && x.IsActive))
+        {
+            TempData["Error"] = "Your Reporting Manager is inactive. Contact an administrator to reassign the manager before submitting.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        letter.ApproverUserId = managerId ?? userId;
+        letter.SubmittedDate = DateTime.UtcNow;
+        letter.DecisionById = null;
+        letter.DecisionDate = null;
+        letter.RejectionReason = null;
+        letter.Status = "Pending Approval";
+        await db.SaveChangesAsync();
+        await audit.WriteAsync(userId, "Submitted for approval", id.ToString(),
+            $"ApproverUserId={letter.ApproverUserId}; managerAssigned={managerId.HasValue}");
+        TempData["Success"] = managerId.HasValue
+            ? "Letter submitted to your Reporting Manager for approval."
+            : "No Reporting Manager is assigned. You can approve this draft yourself.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id)
+    {
+        var userId = CurrentUserId();
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var letter = await db.Letters.FirstOrDefaultAsync(x => x.Id == id);
+        if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
+        if (letter.Status != "Pending Approval" || letter.ApproverUserId != userId)
+        {
+            await transaction.RollbackAsync();
+            return Forbid();
+        }
+        var reference = await numbering.NextAsync(letter.LetterDate, letter.Showroom, letter.Department);
+        letter.ReferenceNo = reference;
+        letter.Status = "Approved";
+        letter.DecisionById = userId;
+        letter.DecisionDate = DateTime.UtcNow;
+        letter.RejectionReason = null;
+        await audit.WriteAsync(userId, "Approved", id.ToString(), $"ReferenceNo={reference}");
+        await transaction.CommitAsync();
+        try { await StorePdfAsync(letter); }
+        catch (Exception ex) { HttpContext.RequestServices.GetRequiredService<ILogger<LettersController>>()
+            .LogError(ex, "Approved letter {LetterId} reference {ReferenceNo} but PDF generation/storage failed.", id, reference); }
+        TempData["Success"] = $"Letter approved and reference {reference} assigned.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reject(int id, string? reason)
+    {
+        reason = (reason ?? "").Trim();
+        if (reason.Length is < 3 or > 2000)
+        {
+            TempData["Error"] = "Enter a rejection reason between 3 and 2,000 characters.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        var userId = CurrentUserId();
+        var letter = await db.Letters.FirstOrDefaultAsync(x => x.Id == id);
+        if (letter is null) return NotFound();
+        if (letter.Status != "Pending Approval" || letter.ApproverUserId != userId) return Forbid();
+        letter.Status = "Rejected";
+        letter.DecisionById = userId;
+        letter.DecisionDate = DateTime.UtcNow;
+        letter.RejectionReason = reason;
+        await db.SaveChangesAsync();
+        await audit.WriteAsync(userId, "Rejected", id.ToString(), reason);
+        TempData["Success"] = "Letter returned to its creator with the rejection reason.";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     private async Task<List<Department>> GetAvailableDepartmentsAsync()
@@ -212,5 +310,6 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     }
 
     private int CurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-    private bool CanEdit(Letter letter) => User.IsInRole("Superadmin") || letter.Status != "Archived";
+    private bool CanEdit(Letter letter) =>
+        letter.CreatedById == CurrentUserId() && (letter.Status is "Draft" or "Rejected");
 }
