@@ -65,7 +65,7 @@ public static class PermissionCatalog
         var selected = permissions.Distinct(StringComparer.Ordinal).ToArray();
         if (selected.Length == 0 || selected.Any(x => !All.Contains(x, StringComparer.Ordinal))) return false;
         // Correspondence actions always require the view/search permission as their base module access.
-        return !selected.Any(x => x is "letters.create" or "letters.edit" or "letters.pdf" or "letters.archive")
+        return !selected.Any(x => x is "letters.create" or "letters.edit" or "letters.pdf" or "letters.archive" or "letters.approve")
             || selected.Contains("letters.view", StringComparer.Ordinal);
     }
 
