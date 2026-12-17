@@ -51,7 +51,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<AppRole>().Property(x => x.Name).HasMaxLength(80);
         b.Entity<AppRole>().Property(x => x.PermissionProfile).HasMaxLength(30);
         b.Entity<AppRole>().HasIndex(x => x.Name).IsUnique();
+        b.Entity<Letter>().Property(x => x.Status).HasMaxLength(30);
         b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique().HasFilter("[ReferenceNo] IS NOT NULL");
+        b.Entity<Letter>().HasIndex(x => new { x.ApproverUserId, x.Status, x.SubmittedDate });
+        b.Entity<Letter>().ToTable(t => t.HasCheckConstraint("CK_Letters_ReferenceMatchesWorkflowStatus",
+            "([Status] IN (N'Draft', N'Pending Approval', N'Rejected') AND [ReferenceNo] IS NULL) OR ([Status] IN (N'Approved', N'Archived') AND [ReferenceNo] IS NOT NULL)"));
         b.Entity<Letter>().HasOne(x => x.ApproverUser).WithMany().HasForeignKey(x => x.ApproverUserId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Letter>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.DecisionById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Letter>().HasIndex(x => new { x.LetterDate, x.Department, x.Showroom });
