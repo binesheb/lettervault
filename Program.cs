@@ -393,6 +393,10 @@ using (var scope = app.Services.CreateScope())
                     ALTER TABLE dbo.Users ADD CONSTRAINT CK_Users_NoSelfReporting
                         CHECK (ReportingManagerId IS NULL OR ReportingManagerId <> Id);
 
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Users')
+                    AND name = N'IX_Users_ReportingManagerId')
+                    CREATE INDEX IX_Users_ReportingManagerId ON dbo.Users(ReportingManagerId);
+
                 IF COL_LENGTH('dbo.Letters', 'ApproverUserId') IS NULL
                     ALTER TABLE dbo.Letters ADD ApproverUserId int NULL;
                 IF COL_LENGTH('dbo.Letters', 'SubmittedDate') IS NULL
