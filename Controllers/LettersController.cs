@@ -218,6 +218,20 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
                 TempData["Error"] = "Your Reporting Manager is inactive. Contact an administrator to reassign the manager before submitting.";
                 return RedirectToAction(nameof(Details), new { id });
             }
+            if (!manager.IsSuperAdmin)
+            {
+                var managerRole = await db.Roles.AsNoTracking()
+                    .SingleOrDefaultAsync(x => x.Name == manager.Role && x.IsActive);
+                var managerPermissions = PermissionCatalog.Parse(managerRole?.PermissionsJson);
+                if (managerPermissions.Length == 0 && managerRole is not null)
+                    managerPermissions = PermissionCatalog.Defaults(managerRole.PermissionProfile);
+                if (!managerPermissions.Contains("letters.approve", StringComparer.Ordinal))
+                {
+                    await transaction.RollbackAsync();
+                    TempData["Error"] = "Your Reporting Manager does not currently have approval permission. Contact an administrator.";
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+            }
         }
 
         letter.ApproverUserId = ApprovalPolicy.ResolveApproverId(userId, managerId);
