@@ -549,7 +549,7 @@ jobs:
 
           # Verify manager routing, creator bypass denial, approval inbox, rejection and resubmission.
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Admin/Users" -o "$USERS_HTML"
-          USERS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$USERS_HTML" | head -n1)"
+          USERS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$USERS_HTML" | head -n1)"
           [[ -n "$USERS_TOKEN" ]] || { echo "Manager setup user-management token missing."; exit 1; }
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$USERS_TOKEN" \
@@ -561,11 +561,11 @@ jobs:
             --data-urlencode "showroomIds=1" \
             "$BASE/Admin/CreateUser" -o /dev/null
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Admin/Users" -o "$USERS_HTML"
-          USERS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$USERS_HTML" | head -n1)"
+          USERS_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$USERS_HTML" | head -n1)"
           CIMANAGER_ID="$(python3 - "$USERS_HTML" cimanager <<'PY'
           import re, sys
           html = open(sys.argv[1], encoding="utf-8").read()
-          match = re.search(r'data-username="' + re.escape(sys.argv[2]) + r'" data-user-id="(\\d+)"', html)
+          match = re.search(r'data-username="' + re.escape(sys.argv[2]) + r'" data-user-id="(\d+)"', html)
           print(match.group(1) if match else "")
           PY
           )"
@@ -584,7 +584,7 @@ jobs:
           : > "$READER_COOKIE_JAR"
           : > "$ARCHIVER_COOKIE_JAR"
           curl --silent --show-error --fail --cookie-jar "$READER_COOKIE_JAR" "$BASE/Account/Login" -o "$READER_LOGIN_HTML"
-          SUBORDINATE_LOGIN_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$READER_LOGIN_HTML" | head -n1)"
+          SUBORDINATE_LOGIN_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$READER_LOGIN_HTML" | head -n1)"
           curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$SUBORDINATE_LOGIN_TOKEN" \
             --data-urlencode "username=cisubordinate" \
@@ -592,7 +592,7 @@ jobs:
             "$BASE/Account/Login" -o /dev/null
 
           curl --silent --show-error --fail --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Account/Login" -o "$ARCHIVER_LOGIN_HTML"
-          MANAGER_LOGIN_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$ARCHIVER_LOGIN_HTML" | head -n1)"
+          MANAGER_LOGIN_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$ARCHIVER_LOGIN_HTML" | head -n1)"
           curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$MANAGER_LOGIN_TOKEN" \
             --data-urlencode "username=cimanager" \
@@ -600,7 +600,7 @@ jobs:
             "$BASE/Account/Login" -o /dev/null
 
           curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Create" -o "$LETTER_CREATE_HTML"
-          SUBORDINATE_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$LETTER_CREATE_HTML" | head -n1)"
+          SUBORDINATE_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
           MANAGER_LETTER_URL="$(curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
             --write-out '%{url_effective}' \
             --data-urlencode "__RequestVerificationToken=$SUBORDINATE_CREATE_TOKEN" \
@@ -612,7 +612,7 @@ jobs:
             "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
           MANAGER_LETTER_ID="${MANAGER_LETTER_URL##*/}"
           curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$MANAGER_LETTER_ID" -o "$LETTER_DETAILS_HTML"
-          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
           curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$MANAGER_LETTER_ID" \
             "$BASE/Letters/SubmitForApproval" -o "$LETTER_DETAILS_HTML"
@@ -625,7 +625,7 @@ jobs:
           [[ "$APPROVALS_STATUS" == "200" ]] || { echo "Assigned manager cannot open approval inbox (HTTP $APPROVALS_STATUS)."; exit 1; }
           grep -q "CI Manager Approval Test" "$DETAILS_HTML" || { echo "Assigned approval is missing from the manager inbox."; exit 1; }
           curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$MANAGER_LETTER_ID" -o "$DETAILS_HTML"
-          MANAGER_APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$DETAILS_HTML" | head -n1)"
+          MANAGER_APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
           curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$MANAGER_APPROVE_TOKEN" --data-urlencode "id=$MANAGER_LETTER_ID" \
             "$BASE/Letters/Approve" -o "$DETAILS_HTML"
@@ -636,7 +636,7 @@ jobs:
 
           # Rejection must retain no reference; creator can correct and resubmit.
           curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Create" -o "$LETTER_CREATE_HTML"
-          SUBORDINATE_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$LETTER_CREATE_HTML" | head -n1)"
+          SUBORDINATE_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
           REJECT_LETTER_URL="$(curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
             --write-out '%{url_effective}' \
             --data-urlencode "__RequestVerificationToken=$SUBORDINATE_CREATE_TOKEN" \
@@ -648,12 +648,12 @@ jobs:
             "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
           REJECT_LETTER_ID="${REJECT_LETTER_URL##*/}"
           curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$LETTER_DETAILS_HTML"
-          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
           curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
             "$BASE/Letters/SubmitForApproval" -o /dev/null
           curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$DETAILS_HTML"
-          REJECT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$DETAILS_HTML" | head -n1)"
+          REJECT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
           REJECT_STATUS="$(curl --silent --show-error --output "$DETAILS_HTML" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$REJECT_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
             --data-urlencode "reason=Incorrect recipient details" "$BASE/Letters/Reject")"
@@ -662,7 +662,7 @@ jobs:
           grep -q "Incorrect recipient details" "$LETTER_DETAILS_HTML" || { echo "Rejection reason was not returned to creator."; exit 1; }
           grep -q "Reference number not yet assigned" "$LETTER_DETAILS_HTML" || { echo "Rejected draft unexpectedly received a reference number."; exit 1; }
           curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Edit/$REJECT_LETTER_ID" -o "$LETTER_CREATE_HTML"
-          EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$LETTER_CREATE_HTML" | head -n1)"
+          EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
           RESUBMIT_STATUS="$(curl --silent --show-error --output "$LETTER_DETAILS_HTML" --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$EDIT_TOKEN" --data-urlencode "Id=$REJECT_LETTER_ID" \
             --data-urlencode "LetterDate=2026-12-13" --data-urlencode "Showroom=CI Test Showroom" \
@@ -670,12 +670,12 @@ jobs:
             --data-urlencode "ContentHtml=<p>Corrected content</p>" "$BASE/Letters/Edit/$REJECT_LETTER_ID")"
           [[ "$RESUBMIT_STATUS" == "302" ]] || { echo "Creator could not edit rejected draft (HTTP $RESUBMIT_STATUS)."; exit 1; }
           curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$LETTER_DETAILS_HTML"
-          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
           curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
             "$BASE/Letters/SubmitForApproval" -o /dev/null
           curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$DETAILS_HTML"
-          MANAGER_APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\\([^"]*\\)".*/\\1/p' "$DETAILS_HTML" | head -n1)"
+          MANAGER_APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
           curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$MANAGER_APPROVE_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
             "$BASE/Letters/Approve" -o "$DETAILS_HTML"
