@@ -538,6 +538,20 @@ jobs:
             --data-urlencode "showroomIds=1" --data-urlencode "reportingManagerId=$CIARCHIVER_ID" \
             "$BASE/Admin/UpdateUserAssignment" -o /dev/null
 
+          # A non-Superadmin creator with no Reporting Manager must be able to self-approve.
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$ARCHIVER_DRAFT_ID" -o "$DETAILS_HTML"
+          SELF_SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SELF_SUBMIT_TOKEN" --data-urlencode "id=$ARCHIVER_DRAFT_ID" \
+            "$BASE/Letters/SubmitForApproval" -o "$DETAILS_HTML"
+          grep -q "No Reporting Manager is assigned. You can approve this draft yourself." "$DETAILS_HTML" || { echo "Unassigned creator was not offered self-approval."; exit 1; }
+          SELF_APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SELF_APPROVE_TOKEN" --data-urlencode "id=$ARCHIVER_DRAFT_ID" \
+            "$BASE/Letters/Approve" -o "$DETAILS_HTML"
+          SELF_USER_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000006"
+          grep -q "$SELF_USER_EXPECTED_REFERENCE" "$DETAILS_HTML" || { echo "Unassigned standard user could not self-approve and receive a reference."; exit 1; }
+
           : > "$READER_COOKIE_JAR"
           curl --silent --show-error --fail --cookie-jar "$READER_COOKIE_JAR" "$BASE/Account/Login" -o "$READER_LOGIN_HTML"
           SUBORDINATE_LOGIN_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$READER_LOGIN_HTML" | head -n1)"
@@ -574,7 +588,7 @@ jobs:
           curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$MANAGER_APPROVE_TOKEN" --data-urlencode "id=$MANAGER_LETTER_ID" \
             "$BASE/Letters/Approve" -o "$DETAILS_HTML"
-          MANAGER_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000006"
+          MANAGER_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000007"
           grep -q "$MANAGER_EXPECTED_REFERENCE" "$DETAILS_HTML" || { echo "Assigned manager did not approve and number the letter."; exit 1; }
           MANAGER_PDF_STATUS="$(curl --silent --output "$PDF_FILE" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Pdf/$MANAGER_LETTER_ID")"
           [[ "$MANAGER_PDF_STATUS" == "200" && "$(head -c 4 "$PDF_FILE")" == "%PDF" ]] || { echo "Approver could not retrieve the issued PDF outside their normal scope."; exit 1; }
@@ -622,7 +636,7 @@ jobs:
           curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$MANAGER_APPROVE_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
             "$BASE/Letters/Approve" -o "$DETAILS_HTML"
-          RESUBMITTED_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000007"
+          RESUBMITTED_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000008"
           grep -q "$RESUBMITTED_EXPECTED_REFERENCE" "$DETAILS_HTML" || { echo "Resubmitted letter was not approved and numbered."; exit 1; }
 
           PROMOTE_RESULT="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
