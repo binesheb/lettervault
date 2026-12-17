@@ -12,7 +12,7 @@ public static class PermissionCatalog
     public static readonly string[] All =
     [
         "dashboard.view",
-        "letters.view", "letters.create", "letters.edit", "letters.pdf", "letters.archive",
+        "letters.view", "letters.create", "letters.edit", "letters.pdf", "letters.archive", "letters.approve",
         "users.manage", "organization.manage", "settings.manage", "audit.view"
     ];
 
@@ -24,6 +24,7 @@ public static class PermissionCatalog
         ["letters.edit"] = "Correspondence — edit",
         ["letters.pdf"] = "Correspondence — download PDF",
         ["letters.archive"] = "Correspondence — archive and restore",
+        ["letters.approve"] = "Correspondence — approve or reject assigned letters",
         ["users.manage"] = "User accounts — create, update and disable",
         ["organization.manage"] = "Organization — departments and showrooms",
         ["settings.manage"] = "Company branding and letterhead settings",
@@ -33,7 +34,7 @@ public static class PermissionCatalog
     public static string[] Defaults(string profile) => profile switch
     {
         "Administrator" => All.ToArray(),
-        "User" => ["dashboard.view", "letters.view", "letters.create", "letters.edit", "letters.pdf"],
+        "User" => ["dashboard.view", "letters.view", "letters.create", "letters.edit", "letters.pdf", "letters.approve"],
         "ReadOnly" => ["dashboard.view", "letters.view", "letters.pdf"],
         _ => []
     };
