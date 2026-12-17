@@ -434,7 +434,30 @@ using (var scope = app.Services.CreateScope())
 
                 UPDATE dbo.Letters
                 SET Status = N'Approved'
-                WHERE ReferenceNo IS NOT NULL AND Status = N'Draft';
+                WHERE ReferenceNo IS NOT NULL AND Status NOT IN (N'Archived', N'Approved');
+                UPDATE dbo.Letters
+                SET Status = N'Draft'
+                WHERE ReferenceNo IS NULL AND Status NOT IN (N'Draft', N'Pending Approval', N'Rejected');
+                UPDATE dbo.Letters SET Status = N'Draft' WHERE Status IS NULL OR LTRIM(RTRIM(Status)) = N'';
+
+                IF EXISTS (
+                    SELECT 1 FROM sys.columns
+                    WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'Status'
+                      AND (is_nullable = 1 OR max_length <> 60)
+                )
+                    ALTER TABLE dbo.Letters ALTER COLUMN Status nvarchar(30) NOT NULL;
+
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters')
+                    AND name = N'IX_Letters_ApproverUserId_Status_SubmittedDate')
+                    CREATE INDEX IX_Letters_ApproverUserId_Status_SubmittedDate
+                        ON dbo.Letters(ApproverUserId, Status, SubmittedDate);
+
+                IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                    WHERE parent_object_id = OBJECT_ID(N'dbo.Letters')
+                      AND name = N'CK_Letters_ReferenceMatchesWorkflowStatus')
+                    ALTER TABLE dbo.Letters WITH CHECK ADD CONSTRAINT CK_Letters_ReferenceMatchesWorkflowStatus
+                        CHECK ((Status IN (N'Draft', N'Pending Approval', N'Rejected') AND ReferenceNo IS NULL)
+                            OR (Status IN (N'Approved', N'Archived') AND ReferenceNo IS NOT NULL));
                 """);
 
             await DbSeeder.SeedAsync(db);
