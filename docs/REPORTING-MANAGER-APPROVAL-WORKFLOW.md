@@ -1,6 +1,6 @@
 # Reporting Manager Approval Workflow
 
-**Status:** Implementation CI-verified (GitHub Actions run #459); restored-legacy-database and staging validation pending  
+**Status:** Implementation CI-verified (GitHub Actions run #466); restored-legacy-database and staging validation pending  
 **Scope:** Letter creation, approval, reference numbering, user administration and audit  
 **Decision:** Reporting Manager assignment is optional. A user without an assigned Reporting Manager may approve their own letters.
 
@@ -84,7 +84,7 @@ Audit records must identify the actor and target letter/user, and must not be ed
 - [ ] Audit history is complete for creation, submission, decision, numbering and manager assignment changes.
 - [ ] Existing issued correspondence and reference numbers remain unchanged during upgrade.
 
-**CI evidence:** GitHub Actions run #459 passed on commit `af4ab3d`. Checked items above are covered by automated unit/policy and end-to-end Compose smoke tests. Database-upgrade rehearsal against a restored pre-feature database, failure-injection rollback testing, administrative edge cases and staging acceptance remain open.
+**CI evidence:** GitHub Actions run #466 passed on commit `729a353`. Checked items above are covered by automated unit/policy and end-to-end Compose smoke tests. Database-upgrade rehearsal against a restored pre-feature database, failure-injection rollback testing, administrative edge cases and staging acceptance remain open.
 
 ## 8. Required implementation sequence
 
