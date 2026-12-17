@@ -347,3 +347,14 @@ Status: IN PROGRESS. The specific README stack contradiction was corrected in co
 Existing findings were not closed in this cycle. Certificate validation, production SQL edition, EF migration adoption, branch protection, non-root/read-only container posture, full MVC authorization integration tests, audit completeness, PDF licensing, backup/restore and release provenance remain unresolved or not independently verified. The roadmap's previously recorded branch-protection observation and workflow evidence are historical unless re-fetched against current GitHub settings and current default-branch commit.
 
 Release remains blocked until the critical migration, production edition, HTTPS/reverse-proxy, access-control integration, backup/restore and licensing gates are evidenced. Do not infer production readiness from a successful CI run alone.
+
+
+## Reporting Manager approval workflow — approved requirement
+
+The product decision is recorded in [the Reporting Manager Approval Workflow specification](REPORTING-MANAGER-APPROVAL-WORKFLOW.md) and [PRD v1.1](PRD.md).
+
+| ID | Task | Priority | Status | Acceptance evidence |
+|---|---|---:|---|---|
+| LV-WF-001 | Implement optional Reporting Manager routing, unnumbered drafts, manager approval/rejection, self-approval only when no manager is assigned, and atomic reference allocation on approval. Preserve all existing issued references. | High | PLANNED | Schema-upgrade tests; manager assignment/cycle tests; direct-route authorization tests; rejection/resubmission tests; concurrent numbering and rollback tests; audit assertions; current-commit CI and staging acceptance |
+
+Implementation is **not yet complete**. The current source creates and numbers a letter during the Create action, so the workflow requires coordinated data-model, database-upgrade, controller, reference-numbering, authorization, audit, UI and test changes. Do not represent the feature as available until those changes and acceptance tests pass.
