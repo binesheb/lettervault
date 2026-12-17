@@ -1,6 +1,6 @@
 # Reporting Manager Approval Workflow
 
-**Status:** Approved product requirement; implementation pending  
+**Status:** Approved requirement; implementation in progress; CI and staging validation pending  
 **Scope:** Letter creation, approval, reference numbering, user administration and audit  
 **Decision:** Reporting Manager assignment is optional. A user without an assigned Reporting Manager may approve their own letters.
 
