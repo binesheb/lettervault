@@ -179,6 +179,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "users.manage")]
     public async Task<IActionResult> UpdateUserAssignment(int id, string? displayName, string? role, int[]? departmentIds, int[]? showroomIds, int? reportingManagerId)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var user = await db.Users.Include(x => x.DepartmentAssignments).Include(x => x.ShowroomAssignments)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (user is null) return NotFound();
@@ -230,9 +231,9 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         // Keep legacy single-value columns synchronized for compatibility with older app code.
         user.DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null;
         user.ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null;
-        await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User assignment updated", id.ToString(),
             $"{role}; reportingManager={reportingManagerId?.ToString() ?? "none"}; previousReportingManager={previousManagerId?.ToString() ?? "none"}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
+        await transaction.CommitAsync();
         TempData["Success"] = "User role, department, showroom and Reporting Manager assignments updated.";
         return RedirectToAction(nameof(Users));
     }
