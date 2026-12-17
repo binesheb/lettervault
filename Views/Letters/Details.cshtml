@@ -18,17 +18,7 @@
     <div>
         <h1 class="h3 mb-1">@Model.Subject</h1>
         <div class="text-secondary">@(Model.ReferenceNo ?? "Reference number not yet assigned") · @Model.LetterDate.ToString("dd MMMM yyyy") · @Model.Department · @Model.Showroom</div>
-        <div class="mt-2">
-            Status:
-            @switch (Model.Status) {
-                case "Draft": <span class="badge text-bg-secondary">Draft</span>; break;
-                case "Pending Approval": <span class="badge text-bg-warning">Pending approval</span>; break;
-                case "Rejected": <span class="badge text-bg-danger">Rejected</span>; break;
-                case "Approved": <span class="badge text-bg-success">Approved</span>; break;
-                case "Archived": <span class="badge text-bg-dark">Archived</span>; break;
-                default: <span class="badge text-bg-secondary">@Model.Status</span>; break;
-            }
-        </div>
+        <div class="mt-2">Status: <span class="badge @(Model.Status switch { "Approved" => "text-bg-success", "Archived" => "text-bg-dark", "Pending Approval" => "text-bg-warning", "Rejected" => "text-bg-danger", _ => "text-bg-secondary" })">@Model.Status</span></div>
     </div>
     <div class="d-flex flex-wrap gap-2">
         @if (isIssued && (User.HasClaim("LetterVault.Permission","letters.pdf") || User.IsInRole("Superadmin"))) {
