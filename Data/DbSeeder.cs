@@ -38,6 +38,21 @@ public static class DbSeeder
         // Fresh installs use the browser setup wizard; existing accounts are preserved.
         await db.SaveChangesAsync();
 
+        // Existing custom roles that could create letters predate the approval permission.
+        // Grant only the decision permission required for their creators to self-approve
+        // when no Reporting Manager is assigned; approval endpoints remain assignee-scoped.
+        var existingRoles = await db.Roles.ToListAsync();
+        foreach (var role in existingRoles)
+        {
+            var permissions = PermissionCatalog.Parse(role.PermissionsJson);
+            if (permissions.Contains("letters.create", StringComparer.Ordinal) &&
+                !permissions.Contains("letters.approve", StringComparer.Ordinal))
+            {
+                role.PermissionsJson = PermissionCatalog.Serialize(permissions.Append("letters.approve"));
+            }
+        }
+        await db.SaveChangesAsync();
+
         // Backfill suggested shortcodes for existing organization rows. Codes are
         // unique within their own entity type; suffix collisions deterministically.
         var departmentsInDb = await db.Departments.OrderBy(x => x.Id).ToListAsync();
