@@ -24,6 +24,9 @@ public static class DbSeeder
                 db.Roles.Add(new AppRole { Name = name, PermissionProfile = profile, PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults(profile)) });
             else if (string.IsNullOrWhiteSpace(existingRole.PermissionsJson) || existingRole.PermissionsJson == "[]")
                 existingRole.PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults(profile));
+            else if (name == "User" && profile == "User" &&
+                existingRole.PermissionsJson == PermissionCatalog.Serialize(new[] { "dashboard.view", "letters.view", "letters.create", "letters.edit", "letters.pdf" }))
+                existingRole.PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults(profile));
         }
 
         var departments = new[] { "Administration", "Accounts", "Human Resources", "Operations", "Marketing" };
