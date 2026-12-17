@@ -47,7 +47,7 @@ Users with organization-management permission maintain each showroom's official 
 - Generate references in the fixed format `JSPL/SHOWROOM-CODE/DEPARTMENT-CODE/YYYY-YY/000001`. Administrators can set a 2–12 character alphanumeric shortcode for every showroom and department in **Administration → Organization setup**. Blank codes are suggested automatically (e.g. `Palarivattom` → `PAL`, `Human Resources` → `HR`, `Accounts` → `ACC`); codes must be unique within the showroom or department list. Each showroom-code + department-code pair has its own six-digit sequence for each financial year (1 April–31 March), based on the letter date. The sequence resets to `000001` on 1 April for every pair. Changing a shortcode affects new references only; existing references are never rewritten.
 - Search by reference, subject, department, creator and date range, with server-side pagination (25 records per page).
 - Generate and download official PDF copies only after approval.
-- Archive and restore approved correspondence; the archive list can be filtered by Active, Archived or All.
+- Archive and restore approved correspondence; the correspondence list can be filtered by Active, Draft, Pending Approval, Rejected, Approved, Archived or All.
 - Audit events record draft creation/updates, submission, approval/rejection decisions, rejection reasons, reference allocation, Reporting Manager assignment changes, PDF downloads and archive actions.
 - Login POST attempts are limited to five per client IP per minute; first-run setup POST attempts are limited to three per client IP per minute.
 
