@@ -355,6 +355,6 @@ The product decision is recorded in [the Reporting Manager Approval Workflow spe
 
 | ID | Task | Priority | Status | Acceptance evidence |
 |---|---|---:|---|---|
-| LV-WF-001 | Implement optional Reporting Manager routing, unnumbered drafts, manager approval/rejection, self-approval only when no manager is assigned, and atomic reference allocation on approval. Preserve all existing issued references. | High | PLANNED | Schema-upgrade tests; manager assignment/cycle tests; direct-route authorization tests; rejection/resubmission tests; concurrent numbering and rollback tests; audit assertions; current-commit CI and staging acceptance |
+| LV-WF-001 | Implement optional Reporting Manager routing, unnumbered drafts, manager approval/rejection, self-approval only when no manager is assigned, and atomic reference allocation on approval. Preserve all existing issued references. | High | IN PROGRESS | Schema-upgrade tests; manager assignment/cycle tests; direct-route authorization tests; rejection/resubmission tests; concurrent numbering and rollback tests; audit assertions; current-commit CI and staging acceptance |
 
 Implementation is **not yet complete**. The current source creates and numbers a letter during the Create action, so the workflow requires coordinated data-model, database-upgrade, controller, reference-numbering, authorization, audit, UI and test changes. Do not represent the feature as available until those changes and acceptance tests pass.
