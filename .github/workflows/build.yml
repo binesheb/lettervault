@@ -233,7 +233,7 @@ jobs:
             local letter_id="$1"
             curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Details/$letter_id" -o "$LETTER_DETAILS_HTML"
             local submit_token
-            submit_token="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+            submit_token="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
             [[ -n "$submit_token" ]] || { echo "Submit anti-forgery token missing for letter $letter_id."; exit 1; }
             curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
               --data-urlencode "__RequestVerificationToken=$submit_token" --data-urlencode "id=$letter_id" \
@@ -243,7 +243,7 @@ jobs:
             local letter_id="$1"
             curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Details/$letter_id" -o "$LETTER_DETAILS_HTML"
             local approve_token
-            approve_token="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+            approve_token="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
             [[ -n "$approve_token" ]] || { echo "Approval anti-forgery token missing for letter $letter_id."; exit 1; }
             curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
               --data-urlencode "__RequestVerificationToken=$approve_token" --data-urlencode "id=$letter_id" \
@@ -323,12 +323,12 @@ jobs:
             CONCURRENT_ID="${CONCURRENT_URL##*/}"
             grep -q "Reference number not yet assigned" "$CONCURRENT_DIR/details-$n.html" || { echo "Concurrent draft $n was numbered before approval."; exit 1; }
             curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Details/$CONCURRENT_ID" -o "$CONCURRENT_DIR/details-$n.html"
-            SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\\)".*/\1/p' "$CONCURRENT_DIR/details-$n.html" | head -n1)"
+            SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$CONCURRENT_DIR/details-$n.html" | head -n1)"
             [[ -n "$SUBMIT_TOKEN" ]] || { echo "Concurrent submit token missing for letter $CONCURRENT_ID."; exit 1; }
             curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
               --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$CONCURRENT_ID" \
               "$BASE/Letters/SubmitForApproval" -o "$CONCURRENT_DIR/submitted-$n.html"
-            APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\\)".*/\1/p' "$CONCURRENT_DIR/submitted-$n.html" | head -n1)"
+            APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$CONCURRENT_DIR/submitted-$n.html" | head -n1)"
             [[ -n "$APPROVE_TOKEN" ]] || { echo "Concurrent approval token missing for letter $CONCURRENT_ID."; exit 1; }
             printf '%s\n%s\n' "$CONCURRENT_ID" "$APPROVE_TOKEN" > "$CONCURRENT_DIR/approval-$n"
           done
@@ -453,7 +453,7 @@ jobs:
           grep -q "Select a department assigned to your account" "$DETAILS_HTML" || { echo "Out-of-scope create was not rejected by server-side scope validation."; exit 1; }
 
           curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Create" -o "$DETAILS_HTML"
-          ARCHIVER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          ARCHIVER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
           [[ -n "$ARCHIVER_CREATE_TOKEN" ]] || { echo "Scoped creator form token missing."; exit 1; }
           ARCHIVER_DRAFT_URL="$(curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
             --write-out '%{url_effective}' \
@@ -466,7 +466,7 @@ jobs:
             "$BASE/Letters/Create" -o "$DETAILS_HTML")"
           ARCHIVER_DRAFT_ID="${ARCHIVER_DRAFT_URL##*/}"
           curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Edit/$ARCHIVER_DRAFT_ID" -o "$DETAILS_HTML"
-          EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
           [[ -n "$EDIT_TOKEN" ]] || { echo "Owned draft edit form token missing."; exit 1; }
           OUT_OF_SCOPE_EDIT_STATUS="$(curl --silent --output "$DETAILS_HTML" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$EDIT_TOKEN" \
