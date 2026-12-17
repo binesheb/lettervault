@@ -20,7 +20,7 @@
 - The selection must reference an existing active user; do not allow a user to report to themselves.
 - Initially support one direct Reporting Manager per user. Multi-level approval chains and delegation are out of scope.
 - A Reporting Manager must be an active account to receive and act on pending approvals.
-- If a Reporting Manager is deactivated or removed, existing pending approvals must not become silently self-approvable. They must be explicitly reassigned by an authorised administrator, or returned to the creator for reassignment.
+- Deactivation of a Reporting Manager is blocked while pending approvals are assigned to that account. Changing or removing a creator's Reporting Manager assignment affects future submissions only; in-flight letters retain the approver snapshot captured at submission and cannot become self-approvable. Explicit reassignment of an in-flight approval is not part of this release.
 - Changes to a user's Reporting Manager must be audit logged.
 - Prevent circular reporting relationships (including indirect cycles).
 
