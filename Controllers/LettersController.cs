@@ -39,6 +39,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     }
 
     [HttpGet]
+    [Authorize(Policy = "letters.approve")]
     public async Task<IActionResult> Approvals()
     {
         var userId = CurrentUserId();
@@ -206,6 +207,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Policy = "letters.approve")]
     public async Task<IActionResult> Approve(int id)
     {
         var userId = CurrentUserId();
@@ -233,6 +235,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Policy = "letters.approve")]
     public async Task<IActionResult> Reject(int id, string? reason)
     {
         reason = (reason ?? "").Trim();
