@@ -96,7 +96,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         // An explicitly assigned approver may review a pending item outside normal scope.
         letter ??= await db.Letters.Include(x => x.CreatedBy).Include(x => x.ModifiedBy).Include(x => x.ApproverUser)
-            .FirstOrDefaultAsync(x => x.Id == id && x.Status == "Pending Approval" && x.ApproverUserId == userId);
+            .FirstOrDefaultAsync(x => x.Id == id && x.ApproverUserId == userId &&
+                (x.Status == "Pending Approval" || x.DecisionById == userId));
         if (letter is null) return NotFound();
         // Legacy records may predate write-time sanitization; sanitize again before Html.Raw rendering.
         letter.ContentHtml = new HtmlSanitizer().Sanitize(letter.ContentHtml);
@@ -163,8 +164,14 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpGet, Authorize(Policy = "letters.pdf")]
     public async Task<IActionResult> Pdf(int id)
     {
+        var userId = CurrentUserId();
         var query = await access.ApplyAsync(db.Letters, User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
+        // An approver may retrieve a final PDF for a letter they personally decided,
+        // even if its department/showroom is outside their normal shared-data scope.
+        letter ??= await db.Letters.FirstOrDefaultAsync(x => x.Id == id &&
+            x.ApproverUserId == userId && x.DecisionById == userId &&
+            x.Status is "Approved" or "Archived");
         if (letter is null) return NotFound();
         if (letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
         var printer = await db.Users.AsNoTracking().Where(x => x.Id == CurrentUserId())
