@@ -78,12 +78,14 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return View(input);
         }
         var userId = CurrentUserId();
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var letter = new Letter { ReferenceNo = null, Status = "Draft", LetterDate = input.LetterDate,
             Department = input.Department.Trim(), Showroom = input.Showroom.Trim(), Subject = input.Subject.Trim(),
             ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml), CreatedById = userId };
         db.Letters.Add(letter);
         await db.SaveChangesAsync();
         await audit.WriteAsync(userId, "Draft created", letter.Id.ToString(), letter.Subject);
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Details), new { id = letter.Id });
     }
 
@@ -119,6 +121,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.edit"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Letter input)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var query = await access.ApplyAsync(db.Letters, User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
@@ -135,29 +138,46 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         letter.Showroom = input.Showroom.Trim(); letter.Subject = input.Subject.Trim();
         letter.ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml);
         letter.ModifiedById = CurrentUserId(); letter.ModifiedDate = DateTime.UtcNow;
-        await db.SaveChangesAsync();
         await audit.WriteAsync(letter.ModifiedById.Value, "Draft updated", letter.Id.ToString(), letter.Subject);
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var scopedLetters = await access.ApplyAsync(db.Letters, User);
         var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
-        if (letter is null) return NotFound();
-        if (letter.Status == "Approved") { letter.Status = "Archived"; await db.SaveChangesAsync(); await audit.WriteAsync(CurrentUserId(), "Archived", id.ToString(), letter.ReferenceNo); }
-        else if (letter.Status != "Archived") { TempData["Error"] = "Only approved correspondence can be archived."; }
+        if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
+        if (letter.Status == "Approved")
+        {
+            letter.Status = "Archived";
+            await audit.WriteAsync(CurrentUserId(), "Archived", id.ToString(), letter.ReferenceNo);
+            await transaction.CommitAsync();
+        }
+        else
+        {
+            await transaction.RollbackAsync();
+            if (letter.Status != "Archived") TempData["Error"] = "Only approved correspondence can be archived.";
+        }
         return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Restore(int id)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var scopedLetters = await access.ApplyAsync(db.Letters, User);
         var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
-        if (letter is null) return NotFound();
-        if (letter.Status == "Archived") { letter.Status = "Approved"; await db.SaveChangesAsync(); await audit.WriteAsync(CurrentUserId(), "Restored", id.ToString(), letter.ReferenceNo); }
+        if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
+        if (letter.Status == "Archived")
+        {
+            letter.Status = "Approved";
+            await audit.WriteAsync(CurrentUserId(), "Restored", id.ToString(), letter.ReferenceNo);
+            await transaction.CommitAsync();
+        }
+        else await transaction.RollbackAsync();
         return RedirectToAction(nameof(Details), new { id });
     }
 
