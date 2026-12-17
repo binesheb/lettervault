@@ -56,7 +56,8 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 | ID | Requirement |
 |---|---|
 | FR-001 | Create correspondence as an unnumbered Draft with date, required department, subject and body. |
-| FR-002 | Allocate a unique sequential reference number only after successful approval, using the active administrator-configured format. Default: JS/YYYY/000001. Existing references remain immutable. |\n| FR-013 | Administrator can configure reference prefix, token order/separators and sequence padding; supported tokens are {PREFIX}, {YEAR} and {SEQ}. Existing references remain immutable when settings change. |
+| FR-002 | Allocate a unique sequential reference number only after successful approval, using the active administrator-configured format. Default: JS/YYYY/000001. Existing references remain immutable. |
+| FR-013 | Administrator can configure reference prefix, token order/separators and sequence padding; supported tokens are {PREFIX}, {YEAR} and {SEQ}. Existing references remain immutable when settings change. |
 | FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
 | FR-004 | Administrator-managed fixed header/footer; users cannot alter approved stationery. |
 | FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
@@ -66,7 +67,10 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 | FR-009 | Preserve created date and record last-modified date/user. |
 | FR-010 | Dashboard totals, today, month, year and latest 20 letters. |
 | FR-011 | Local login; future Entra ID / Active Directory support. |
-| FR-012 | Admin can create/disable users, reset passwords, assign roles and optionally assign an active Reporting Manager. Self-reporting and circular reporting are prohibited. |\n| FR-014 | A letter is saved as Draft without a reference number. Submission routes it to the creator's active Reporting Manager when assigned; only that manager may approve/reject. If no Reporting Manager is assigned, the creator may approve their own draft. |\n| FR-015 | Rejection requires a reason, returns the letter to the creator for correction and resubmission, and never allocates a reference number. |\n| FR-016 | Successful approval, reference allocation and approval audit event are atomic. Existing issued references remain unchanged. |
+| FR-012 | Admin can create/disable users, reset passwords, assign roles and optionally assign an active Reporting Manager. Self-reporting and circular reporting are prohibited. |
+| FR-014 | A letter is saved as Draft without a reference number. Submission routes it to the creator's active Reporting Manager when assigned; only that manager may approve/reject. If no Reporting Manager is assigned, the creator may approve their own draft. |
+| FR-015 | Rejection requires a reason, returns the letter to the creator for correction and resubmission, and never allocates a reference number. |
+| FR-016 | Successful approval, reference allocation and approval audit event are atomic. Existing issued references remain unchanged. |
 
 ## 6. Non-functional requirements
 - Target response times: create under 2 seconds, search under 3 seconds, PDF under 5 seconds.
