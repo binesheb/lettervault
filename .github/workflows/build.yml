@@ -200,6 +200,7 @@ jobs:
             --data-urlencode "permissions=letters.view" \
             --data-urlencode "permissions=letters.create" \
             --data-urlencode "permissions=letters.edit" \
+            --data-urlencode "permissions=letters.pdf" \
             --data-urlencode "permissions=letters.archive" \
             --data-urlencode "permissions=letters.approve" \
             --data-urlencode "permissions=users.manage" \
