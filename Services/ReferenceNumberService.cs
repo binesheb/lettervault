@@ -32,7 +32,12 @@ public class ReferenceNumberService(AppDbContext db)
         // Serializable isolation plus the composite primary key protects the sequence
         // against concurrent requests for the same scope while allowing other scopes
         // and financial years to advance independently.
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        // Reuse an enclosing approval transaction when present so the counter,
+        // reference assignment, state transition and audit event commit atomically.
+        var ownsTransaction = db.Database.CurrentTransaction is null;
+        await using var tx = ownsTransaction
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
+            : null;
         var counter = await db.LetterReferenceCounters
             .FromSqlInterpolated($"SELECT * FROM dbo.LetterReferenceCounters WITH (UPDLOCK, HOLDLOCK) WHERE ScopeKey = {scopeKey} AND FinancialYearStart = {financialYearStart}")
             .SingleOrDefaultAsync(ct);
@@ -56,7 +61,7 @@ public class ReferenceNumberService(AppDbContext db)
         }
 
         await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
+        if (tx is not null) await tx.CommitAsync(ct);
 
         var letterhead = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive, ct);
         var format = string.IsNullOrWhiteSpace(letterhead?.ReferenceFormat)
