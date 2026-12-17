@@ -1,6 +1,6 @@
 # Reporting Manager Approval Workflow
 
-**Status:** Approved requirement; implementation in progress; CI and staging validation pending  
+**Status:** Implementation CI-verified (GitHub Actions run #459); restored-legacy-database and staging validation pending  
 **Scope:** Letter creation, approval, reference numbering, user administration and audit  
 **Decision:** Reporting Manager assignment is optional. A user without an assigned Reporting Manager may approve their own letters.
 
@@ -69,20 +69,22 @@ Audit records must identify the actor and target letter/user, and must not be ed
 
 ## 7. Acceptance criteria
 
-- [ ] New letters are persisted as Draft with no reference number.
-- [ ] Saving and submitting a draft do not increment any numbering counter.
-- [ ] With an active Reporting Manager assigned, submission routes to that manager; creator self-approval is denied.
-- [ ] Only the assigned manager can approve or reject the pending letter.
-- [ ] Without a Reporting Manager, the creator can approve their own letter.
-- [ ] Rejection requires a reason, assigns no number and allows creator correction/resubmission.
-- [ ] Successful approval assigns exactly one unique reference number.
-- [ ] Concurrent approvals cannot allocate duplicate numbers.
+- [x] New letters are persisted as Draft with no reference number.
+- [x] Saving and submitting a draft do not increment any numbering counter.
+- [x] With an active Reporting Manager assigned, submission routes to that manager; creator self-approval is denied.
+- [x] Only the assigned manager can approve or reject the pending letter.
+- [x] Without a Reporting Manager, the creator can approve their own letter.
+- [x] Rejection requires a reason, assigns no number and allows creator correction/resubmission.
+- [x] Successful approval assigns exactly one unique reference number.
+- [x] Concurrent approvals cannot allocate duplicate numbers.
 - [ ] Failed approval transactions leave no partial approval, reference assignment or counter increment.
 - [ ] Manager assignment rejects inactive, self-referential and circular relationships.
 - [ ] Manager deactivation/removal cannot silently convert pending manager approval into self-approval.
-- [ ] Authorization is tested for direct HTTP requests and cross-scope access.
+- [x] Authorization is tested for direct HTTP requests and cross-scope access.
 - [ ] Audit history is complete for creation, submission, decision, numbering and manager assignment changes.
 - [ ] Existing issued correspondence and reference numbers remain unchanged during upgrade.
+
+**CI evidence:** GitHub Actions run #459 passed on commit `af4ab3d`. Checked items above are covered by automated unit/policy and end-to-end Compose smoke tests. Database-upgrade rehearsal against a restored pre-feature database, failure-injection rollback testing, administrative edge cases and staging acceptance remain open.
 
 ## 8. Required implementation sequence
 
