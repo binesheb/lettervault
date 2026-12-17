@@ -25,10 +25,11 @@ The xUnit policy suite covers creator access, default deny, department/showroom 
 | Dashboard totals and pagination | Only authorized records included |
 | User creates with unassigned department or showroom | Validation failure |
 | User edits own letter to unassigned department or showroom | Validation failure |
-| User edits another user's letter | 404 |
+| User requests edit of another user's in-scope draft | Deny (403/Access Denied); out-of-scope letter | 404 |
 | ReadOnly attempts Create/Edit | Authorization denied |
 | Non-admin attempts Archive/Restore | Authorization denied |
-| Administrator opens any letter and PDF | Allow |
+| Superadmin opens any letter and PDF | Allow |
+| Administrator opens a letter/PDF outside assigned department + showroom scope | 404 |
 | Remove user's department or showroom assignment | Shared-scope access revoked on next request |
 
 ## Existing-data rollout
