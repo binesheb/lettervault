@@ -178,19 +178,41 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     public async Task<IActionResult> SubmitForApproval(int id)
     {
         var userId = CurrentUserId();
-        var letter = await db.Letters.FirstOrDefaultAsync(x => x.Id == id && x.CreatedById == userId);
-        if (letter is null) return NotFound();
-        if (letter.Status is not ("Draft" or "Rejected"))
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+            .FirstOrDefaultAsync();
+        if (letter is null || letter.CreatedById != userId)
         {
-            TempData["Error"] = "Only a draft or rejected letter can be submitted.";
+            await transaction.RollbackAsync();
+            return NotFound();
+        }
+        if (letter.Status is not ("Draft" or "Rejected") || !string.IsNullOrWhiteSpace(letter.ReferenceNo))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Only an unnumbered draft or rejected letter can be submitted.";
             return RedirectToAction(nameof(Details), new { id });
         }
-        var managerId = await db.Users.Where(x => x.Id == userId).Select(x => x.ReportingManagerId).SingleOrDefaultAsync();
-        if (managerId.HasValue && !await db.Users.AnyAsync(x => x.Id == managerId.Value && x.IsActive))
+
+        var creator = await db.Users.FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+            .SingleOrDefaultAsync();
+        if (creator is null || !creator.IsActive)
         {
-            TempData["Error"] = "Your Reporting Manager is inactive. Contact an administrator to reassign the manager before submitting.";
-            return RedirectToAction(nameof(Details), new { id });
+            await transaction.RollbackAsync();
+            return Forbid();
         }
+        var managerId = creator.ReportingManagerId;
+        if (managerId.HasValue)
+        {
+            var manager = await db.Users.FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = {managerId.Value}")
+                .SingleOrDefaultAsync();
+            if (manager is null || !manager.IsActive)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "Your Reporting Manager is inactive. Contact an administrator to reassign the manager before submitting.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+        }
+
         letter.ApproverUserId = ApprovalPolicy.ResolveApproverId(userId, managerId);
         letter.SubmittedDate = DateTime.UtcNow;
         letter.DecisionById = null;
@@ -199,6 +221,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         letter.Status = "Pending Approval";
         await audit.WriteAsync(userId, "Submitted for approval", id.ToString(),
             $"ApproverUserId={letter.ApproverUserId}; managerAssigned={managerId.HasValue}");
+        await transaction.CommitAsync();
         TempData["Success"] = managerId.HasValue
             ? "Letter submitted to your Reporting Manager for approval."
             : "No Reporting Manager is assigned. You can approve this draft yourself.";
