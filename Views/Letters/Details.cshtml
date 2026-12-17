@@ -6,9 +6,9 @@
     var isCreator = Model.CreatedById == currentUserId;
     var isAssignedApprover = Model.Status == "Pending Approval" && Model.ApproverUserId == currentUserId;
     var canApprove = User.HasClaim("LetterVault.Permission", "letters.approve") || User.IsInRole("Superadmin");
-    var canEditDraft = isCreator && Model.Status is "Draft" or "Rejected"
+    var canEditDraft = isCreator && (Model.Status is "Draft" or "Rejected")
         && (User.HasClaim("LetterVault.Permission", "letters.edit") || User.IsInRole("Superadmin"));
-    var canSubmit = isCreator && Model.Status is "Draft" or "Rejected"
+    var canSubmit = isCreator && (Model.Status is "Draft" or "Rejected")
         && (User.HasClaim("LetterVault.Permission", "letters.create") || User.IsInRole("Superadmin"));
     var isIssued = Model.Status is "Approved" or "Archived";
 }
