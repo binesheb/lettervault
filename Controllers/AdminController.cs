@@ -61,6 +61,13 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "That username already exists.";
             return RedirectToAction(nameof(Users));
         }
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if (reportingManagerId.HasValue && !await CanBeReportingManagerAsync(reportingManagerId.Value))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Select an active user with approval permission as Reporting Manager.";
+            return RedirectToAction(nameof(Users));
+        }
         var user = new AppUser { Username = username, DisplayName = displayName, PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), Role = role!,
             DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null,
             ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null,
@@ -71,6 +78,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User created", user.Id.ToString(),
             $"{username} ({role}); manager={reportingManagerId?.ToString() ?? "none"}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Users));
     }
 
