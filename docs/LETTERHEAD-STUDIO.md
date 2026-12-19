@@ -27,7 +27,7 @@ The preview/PDF currently maps:
 - State/location line → Showroom.State + Showroom.Location
 - Phone → Showroom.Phone
 - Email → Showroom.Email
-- Website → www.jayalakshmisilks.com
+- Company name and website remain fixed in the master artwork; they are not dynamic showroom fields.
 
 The address field should contain the complete postal address if line-level locality/PIN data is needed. Country and PIN code are not separate fields in the current Showroom model.
 
