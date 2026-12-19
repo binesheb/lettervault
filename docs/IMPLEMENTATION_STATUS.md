@@ -131,5 +131,5 @@ A .NET 10 migration has been committed to the application and test project, with
 - PR #17 (optional Reporting Manager approval workflow) is merged into `main` at commit `09d644e87fe508c8fe1f471335786a79d16ba51c`; CI run #466 passed the full workflow.
 - PR #18 (safe in-place updater) is merged into `main` at commit `38338833d893fc279b2b9941ad065fe8e3f090bd`; CI run #479 passed all nine workflow steps. `CookieSecurePolicy.Always` and loopback-only host binding remain in force.
 - PR #19 (reference-template single-source formatting and duplicate-token validation) is merged into `main` at commit `fab860be43b6d84777a766fdbab5e9a0f23a657e`; CI run #480 passed all nine workflow steps.
-- PR #20 is superseded by the current documentation reconciliation PR because its base branch moved during the engineering review.
+- PR #21 merged the PRD v1.2, roadmap, README and requirements traceability reconciliation into `main` at commit `0c6382fc2e9dae86a6f47a734ade1dc5511df344`.
 - Production readiness remains separate from repository merge status. Staging acceptance, restored legacy-database rehearsal, SQL Server certificate validation, QuestPDF licensing, backup/restore and production network verification remain open.
