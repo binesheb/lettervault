@@ -33,9 +33,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.Name = "LetterVault.Auth";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Lax;
-        // Authentication cookies must never be sent over an HTTP connection, including direct-IP access.
-        // The trusted reverse proxy must terminate public HTTPS and forward X-Forwarded-Proto.
-        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        // Use the effective request scheme. Direct HTTP/IP access needs a functional cookie
+        // during initial network testing; behind a trusted HTTPS proxy, forwarded headers
+        // make the effective scheme HTTPS and the cookie remains Secure.
+        // Do not use HTTP for credentials or staff operations on an untrusted network.
+        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         o.SlidingExpiration = true;
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
