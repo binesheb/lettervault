@@ -295,6 +295,8 @@ jobs:
           grep -q "LetterVault CI" "$LETTER_CREATE_HTML" || { echo "Configured company identity is missing from letter preview."; exit 1; }
           grep -q 'data-address="CI Test Address"' "$LETTER_CREATE_HTML" || { echo "Showroom address is missing from the letter preview data."; exit 1; }
           grep -q 'data-phone="0000000000"' "$LETTER_CREATE_HTML" || { echo "Showroom phone is missing from the letter preview data."; exit 1; }
+          grep -q "a4-letterhead-layer" "$LETTER_CREATE_HTML" || { echo "Create page is missing the shared A4 letterhead layer."; exit 1; }
+          grep -q "previewShowroomDetailsBlock" "$LETTER_CREATE_HTML" || { echo "Create page is missing dynamic showroom placeholders."; exit 1; }
 
           EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000001"
           submit_letter() {
@@ -331,10 +333,15 @@ jobs:
           LETTER_ID="${LETTER_DETAILS_URL##*/}"
           grep -q "Draft" "$LETTER_DETAILS_HTML" || { echo "New letter was not saved as Draft."; exit 1; }
           grep -q "Reference number not yet assigned" "$LETTER_DETAILS_HTML" || { echo "Draft unexpectedly received a reference number."; exit 1; }
+          curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Edit/$LETTER_ID" -o "$LETTER_DETAILS_HTML"
+          grep -q "a4-letterhead-layer" "$LETTER_DETAILS_HTML" || { echo "Edit page is missing the shared A4 letterhead layer."; exit 1; }
+          grep -q "previewShowroomDetailsBlock" "$LETTER_DETAILS_HTML" || { echo "Edit page is missing dynamic showroom placeholders."; exit 1; }
           submit_letter "$LETTER_ID"
           grep -q "Pending Approval" "$LETTER_DETAILS_HTML" || { echo "Letter did not enter Pending Approval."; exit 1; }
+          grep -q "a4-letterhead-layer" "$LETTER_DETAILS_HTML" || { echo "Approval review is missing the shared A4 letterhead preview."; exit 1; }
           approve_letter "$LETTER_ID"
           grep -q "$EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Expected reference $EXPECTED_REFERENCE missing after approval."; cat "$LETTER_DETAILS_HTML"; exit 1; }
+          grep -q "PreviewPdf" "$LETTER_DETAILS_HTML" || { echo "Issued letter details do not embed the pinned PDF preview."; exit 1; }
 
           PDF_STATUS="$(curl --silent --show-error --output "$PDF_FILE" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID")"
           [[ "$PDF_STATUS" == "200" ]] || { echo "PDF download failed with HTTP $PDF_STATUS."; exit 1; }
