@@ -38,6 +38,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=lettervault;Username=lettervault_app;Password=${LETTERVAULT_DB_PASSWORD};Pooling=true;Timeout=15;Command Timeout=30"
       LETTERVAULT_COMPANY_NAME: "${LETTERVAULT_COMPANY_NAME:-Jayalakshmi Silks Pvt Ltd}"
+      LETTERVAULT_TIME_ZONE: "${LETTERVAULT_TIME_ZONE:-Asia/Kolkata}"
       LETTERVAULT_SETUP_TOKEN: "${LETTERVAULT_SETUP_TOKEN:-}"
       LETTERVAULT_TRUSTED_PROXY: "${LETTERVAULT_TRUSTED_PROXY:-}"
       LETTERVAULT_ALLOW_INSECURE_HTTP: "${LETTERVAULT_ALLOW_INSECURE_HTTP:-false}"
