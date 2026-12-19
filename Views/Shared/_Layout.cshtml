@@ -1,1 +1,76 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>@ViewData["Title"] - LetterVault</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/><link href="~/css/site.css" rel="stylesheet"/></head><body><nav class="navbar navbar-expand-lg navbar-dark bg-dark"><div class="container"><a class="navbar-brand fw-semibold d-flex align-items-center gap-2" asp-controller="Dashboard" asp-action="Index"><img src="/Admin/CompanyLogo" alt="Company logo" onerror="this.hidden=true" style="max-height:38px;max-width:130px;object-fit:contain"/> <span>LetterVault</span></a>@if(User.Identity?.IsAuthenticated==true){<div class="d-flex align-items-center gap-3"><a class="nav-link text-white" asp-controller="Letters" asp-action="Index">Correspondence</a>@if(User.HasClaim("LetterVault.Permission","letters.approve")||User.IsInRole("Superadmin")){<a class="nav-link text-white" asp-controller="Letters" asp-action="Approvals">Approvals</a>}@if(User.HasClaim("LetterVault.Permission","letters.create")||User.IsInRole("Superadmin")){<a class="nav-link text-white" asp-controller="Letters" asp-action="Create">New letter</a>}@if(User.HasClaim("LetterVault.Permission","users.manage")||User.IsInRole("Superadmin")){<a class="nav-link text-white" asp-controller="Admin" asp-action="Users">Users &amp; access</a>}else if(User.HasClaim("LetterVault.Permission","organization.manage")){<a class="nav-link text-white" asp-controller="Admin" asp-action="Organization">Organization setup</a>}else if(User.HasClaim("LetterVault.Permission","settings.manage")){<a class="nav-link text-white" asp-controller="Admin" asp-action="Letterhead">Company letterhead</a>}else if(User.HasClaim("LetterVault.Permission","audit.view")){<a class="nav-link text-white" asp-controller="Admin" asp-action="Audit">Activity log</a>}<span class="text-white-50 small">@User.Identity.Name</span><form asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-sm btn-outline-light">Sign out</button></form></div>}</div></nav><main class="container py-4">@RenderBody()</main><footer class="container border-top py-3 text-secondary small">LetterVault · Jayalakshmi Silks Pvt Ltd · Create. Number. Archive.</footer><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><style>.popover-body{white-space:pre-line}</style><script>document.querySelectorAll('[data-bs-toggle="popover"]').forEach(element=>new bootstrap.Popover(element,{container:"body"}));</script><script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script><script>const editor=document.querySelector('#editor');if(editor){ClassicEditor.create(editor).then(instance=>{window.letterVaultEditor=instance;window.dispatchEvent(new Event('lettervault-editor-ready'));}).catch(e=>console.error(e));}</script>@await RenderSectionAsync("Scripts",required:false)</body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - LetterVault</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" />
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" asp-controller="Dashboard" asp-action="Index">
+            <img src="/Admin/CompanyLogo" alt="Company logo" onerror="this.hidden=true" style="max-height:38px;max-width:130px;object-fit:contain" />
+            <span>LetterVault</span>
+        </a>
+        @if (User.Identity?.IsAuthenticated == true) {
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="mainNavigation">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                    @if (User.HasClaim("LetterVault.Permission", "letters.view") || User.IsInRole("Superadmin")) {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Correspondence</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-controller="Letters" asp-action="Index">All correspondence</a></li>
+                                @if (User.HasClaim("LetterVault.Permission", "letters.create") || User.IsInRole("Superadmin")) {
+                                    <li><a class="dropdown-item" asp-controller="Letters" asp-action="Create">Create new letter</a></li>
+                                }
+                                @if (User.HasClaim("LetterVault.Permission", "letters.approve") || User.IsInRole("Superadmin")) {
+                                    <li><a class="dropdown-item" asp-controller="Letters" asp-action="Approvals">Approval queue</a></li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                    @if (User.HasClaim("LetterVault.Permission", "users.manage") || User.HasClaim("LetterVault.Permission", "organization.manage") || User.HasClaim("LetterVault.Permission", "settings.manage") || User.HasClaim("LetterVault.Permission", "audit.view") || User.IsInRole("Superadmin")) {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administration</a>
+                            <ul class="dropdown-menu">
+                                @if (User.HasClaim("LetterVault.Permission", "users.manage") || User.IsInRole("Superadmin")) {
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Users">Users &amp; access</a></li>
+                                }
+                                @if (User.HasClaim("LetterVault.Permission", "organization.manage") || User.IsInRole("Superadmin")) {
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Organization">Organization setup</a></li>
+                                }
+                                @if (User.HasClaim("LetterVault.Permission", "settings.manage") || User.IsInRole("Superadmin")) {
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Letterhead">Letterhead studio</a></li>
+                                }
+                                @if (User.HasClaim("LetterVault.Permission", "audit.view") || User.IsInRole("Superadmin")) {
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Audit">Activity log</a></li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                </ul>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-white-50 small">@User.Identity.Name</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-sm btn-outline-light">Sign out</button></form>
+                </div>
+            </div>
+        }
+    </div>
+</nav>
+<main class="container py-4">@RenderBody()</main>
+<footer class="container border-top py-3 text-secondary small">LetterVault · Jayalakshmi Silks Pvt Ltd · Create. Review. Approve. Archive.</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<style>.popover-body{white-space:pre-line}</style>
+<script>document.querySelectorAll('[data-bs-toggle="popover"]').forEach(element=>new bootstrap.Popover(element,{container:"body"}));</script>
+<script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script>
+<script>
+const editorElement=document.querySelector('#editor');
+if(editorElement){ClassicEditor.create(editorElement).then(instance=>{window.letterVaultEditor=instance;window.dispatchEvent(new Event('lettervault-editor-ready'));}).catch(error=>console.error(error));}
+</script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
