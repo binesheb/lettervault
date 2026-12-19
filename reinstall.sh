@@ -20,6 +20,15 @@ info(){ printf "${GREEN}[LetterVault]${NC} %s\n" "$*"; }
 warn(){ printf "${YELLOW}[Warning]${NC} %s\n" "$*" >&2; }
 fail(){ printf "${RED}[Error]${NC} %s\n" "$*" >&2; exit 1; }
 
+# The previous SQL Server .env has no PostgreSQL secrets. Supply throwaway
+# interpolation values only for Compose inspection/shutdown; these are never
+# written to .env or used to start a database.
+compose_reset(){
+  POSTGRES_ADMIN_PASSWORD="${POSTGRES_ADMIN_PASSWORD:-lettervault-reset-validation-only}" \\
+  LETTERVAULT_DB_PASSWORD="${LETTERVAULT_DB_PASSWORD:-lettervault-reset-validation-only}" \\
+  docker compose "$@"
+}
+
 [[ -f docker-compose.yml ]] || fail "docker-compose.yml was not found in $APP_DIR."
 [[ -f install.sh ]] || fail "install.sh was not found in $APP_DIR."
 command -v docker >/dev/null 2>&1 || fail "Docker is required."
@@ -27,12 +36,12 @@ docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required."
 docker info >/dev/null 2>&1 || fail "Docker daemon is unavailable. Run with appropriate privileges."
 
 # Safety gate: never run the old SQL Server installer by mistake.
-SERVICES="$(docker compose config --services)"
+SERVICES="$(compose_reset config --services)"
 grep -qx 'postgres' <<<"$SERVICES" || fail "This checkout is not PostgreSQL-ready yet (Compose service 'postgres' is missing). Update the repository before running this reset."
 if grep -qx 'sqlserver' <<<"$SERVICES"; then
   fail "SQL Server service is still configured. Refusing to erase anything."
 fi
-VOLUMES="$(docker compose config --volumes)"
+VOLUMES="$(compose_reset config --volumes)"
 grep -qx 'postgres_data' <<<"$VOLUMES" || fail "Expected persistent PostgreSQL volume 'postgres_data' is missing. Review Compose before continuing."
 
 cat <<'WARNING'
@@ -60,7 +69,7 @@ read -r -p 'Type ERASE LETTERVAULT DATA to continue: ' CONFIRM
 }
 
 info "Stopping and removing the current LetterVault Compose project..."
-docker compose down --volumes --rmi local --remove-orphans
+compose_reset down --volumes --rmi local --remove-orphans
 
 # Remove the exact legacy SQL Server resources created by the previous
 # Compose project. These names are intentionally explicit; do not wildcard
