@@ -11,6 +11,11 @@ fail(){ printf '[LetterVault Update] ERROR: %s\n' "$*" >&2; exit 1; }
 
 command -v git >/dev/null 2>&1 || fail "git is required."
 command -v docker >/dev/null 2>&1 || fail "Docker is required."
+command -v curl >/dev/null 2>&1 || fail "curl is required for the post-update health check."
+command -v flock >/dev/null 2>&1 || fail "flock (util-linux) is required to serialize updates."
+[[ -d .git ]] || fail "The Git metadata directory is required for the update lock."
+exec 9>"$APP_DIR/.git/lettervault-update.lock"
+flock -n 9 || fail "Another LetterVault update is already running."
 docker compose version >/dev/null 2>&1 || fail "Docker Compose plugin is required."
 [[ -f .env ]] || fail "No .env found. Run install.sh for the initial installation."
 [[ -f docker-compose.yml ]] || fail "Run this script from the LetterVault repository directory."
@@ -33,17 +38,27 @@ info "Validating Compose configuration..."
 docker compose config -q
 PORT="$(sed -n 's/^LETTERVAULT_PORT=//p' .env | tail -n1)"
 PORT="${PORT:-3000}"
-[[ "$PORT" =~ ^[0-9]+$ ]] || fail "Invalid LETTERVAULT_PORT in .env."
+[[ "$PORT" =~ ^[0-9]+$ ]] && (( PORT >= 1 && PORT <= 65535 )) || fail "Invalid LETTERVAULT_PORT in .env."
 
 info "Building the updated application image..."
 docker compose build lettervault
-info "Recreating services without removing persistent volumes..."
-docker compose up -d
+info "Recreating only the LetterVault application container; dependencies and named volumes are left untouched..."
+docker compose up -d --no-deps lettervault
 
-info "Waiting for LetterVault HTTP endpoint..."
+PUBLISHED="$(docker compose port lettervault 8080)" || fail "Could not determine the published application endpoint."
+PUBLISHED_HOST="${PUBLISHED%:*}"
+PUBLISHED_PORT="${PUBLISHED##*:}"
+case "$PUBLISHED_HOST" in
+  0.0.0.0|::|\[::\]) PUBLISHED_HOST="127.0.0.1" ;;
+  *:*) PUBLISHED_HOST="[$PUBLISHED_HOST]" ;;
+esac
+[[ "$PUBLISHED_PORT" =~ ^[0-9]+$ ]] || fail "Docker Compose returned an invalid published endpoint: $PUBLISHED"
+HEALTH_URL="http://$PUBLISHED_HOST:$PUBLISHED_PORT/Account/Login"
+
+info "Waiting for LetterVault HTTP endpoint at $HEALTH_URL..."
 READY=0
 for attempt in $(seq 1 90); do
-  STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 "http://127.0.0.1:$PORT/Account/Login" || true)"
+  STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 "$HEALTH_URL" || true)"
   if [[ "$STATUS" == "200" || "$STATUS" == "302" ]]; then READY=1; break; fi
   if ! docker compose ps --status running --services | grep -qx lettervault; then
     docker compose logs --tail=100 lettervault sqlserver || true
@@ -56,7 +71,6 @@ done
   fail "Health check timed out. Persistent volumes were not removed."
 }
 
-PUBLISHED="$(docker compose port lettervault 8080)"
 info "Update completed and HTTP endpoint responded with $STATUS."
 info "Published endpoint: $PUBLISHED"
 info "Use the configured HTTPS reverse-proxy URL. The application host port remains loopback-bound by default."
