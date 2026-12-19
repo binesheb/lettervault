@@ -25,15 +25,8 @@ info "Fetching and fast-forwarding the main branch..."
 git fetch origin main
 git pull --ff-only origin main
 
-# Upgrade old installations from the former loopback-only default. Preserve any
-# deliberately configured private interface address.
-if grep -q '^LETTERVAULT_BIND_ADDRESS=127\.0\.0\.1$' .env; then
-  sed -i 's/^LETTERVAULT_BIND_ADDRESS=.*/LETTERVAULT_BIND_ADDRESS=0.0.0.0/' .env
-  info "Updated the old loopback-only binding to 0.0.0.0 for direct IP:port access."
-elif ! grep -q '^LETTERVAULT_BIND_ADDRESS=' .env; then
-  printf '\nLETTERVAULT_BIND_ADDRESS=0.0.0.0\n' >> .env
-  info "Added the direct-access bind address."
-fi
+# Preserve the operator's existing bind address. If the variable is absent,
+# Compose uses its loopback-only default; never widen network exposure on update.
 chmod 600 .env
 
 info "Validating Compose configuration..."
@@ -66,6 +59,6 @@ done
 PUBLISHED="$(docker compose port lettervault 8080)"
 info "Update completed and HTTP endpoint responded with $STATUS."
 info "Published endpoint: $PUBLISHED"
-info "Open http://<SERVER-IP>:$PORT from a network permitted by your firewall."
+info "Use the configured HTTPS reverse-proxy URL. The application host port remains loopback-bound by default."
 info "No database, PDF, branding, or other named Docker volume was deleted."
-info "HTTP is unencrypted; configure HTTPS and restrict the port before staff/public use."
+info "Authentication cookies require HTTPS. Verify the trusted proxy and firewall before staff/public use."
