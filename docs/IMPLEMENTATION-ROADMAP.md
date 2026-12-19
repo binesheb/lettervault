@@ -24,13 +24,13 @@ Repository: `binesheb/lettervault`. This roadmap governs requirements, implement
 
 | Phase | Deliverable / exit gate | Status |
 |---|---|---|
-| P0 Discovery | Repository-level inventory of PRD, source, tests, dependencies, CI, deployment and docs | COMPLETED — repository evidence only |
+| P0 Discovery | Scoped review of primary PRD, application services, tests, dependencies/CI evidence, deployment docs, branches and PRs | COMPLETED — not an exhaustive file-by-file or production audit |
 | P1 Design | Architecture and data flows documented; threat model, ADRs and acceptance criteria still require completion | IN PROGRESS |
 | P2 Foundation | .NET 10 build, dependency audit, policy tests and Docker/SQL smoke harness exist; further supply-chain hardening remains | IN PROGRESS |
-| P3 Implementation | Traceable features, migrations and acceptance tests | NOT ASSESSED |
-| P4 Assurance | Security, SCA, static, integration, privacy and recovery tests | NOT ASSESSED |
-| P5 Release | Version, notes, SBOM, provenance/signing where feasible, deployment and rollback | NOT ASSESSED |
-| P6 Operations | Monitoring, audit, backup/restore, incident response and vulnerability handling | NOT ASSESSED |
+| P3 Implementation | Core correspondence and approval workflows implemented; migration and several acceptance items remain | IN PROGRESS |
+| P4 Assurance | Dependency audit, policy tests and CI smoke tests exist; broader security/integration/recovery evidence remains | IN PROGRESS |
+| P5 Release | Production release blocked by open critical/high gates, licensing, staging and recovery evidence | BLOCKED |
+| P6 Operations | Installer/updater and operational docs exist; monitoring, backup/restore and incident rehearsal remain | IN PROGRESS |
 
 ## Security, privacy and reliability
 
