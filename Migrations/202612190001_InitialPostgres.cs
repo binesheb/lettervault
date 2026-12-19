@@ -150,6 +150,7 @@ public sealed class InitialPostgres : Migration
                             "DecisionDate" timestamp with time zone NULL,
                             "RejectionReason" varchar(2000) NULL,
                             "PdfFilePath" text NULL,
+                            "LetterheadSnapshotJson" text NULL,
                             "CreatedById" integer NOT NULL,
                             "CreatedDate" timestamp with time zone NOT NULL,
                             "ModifiedById" integer NULL,
