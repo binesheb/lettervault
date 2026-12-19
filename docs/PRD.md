@@ -84,7 +84,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 ## 7. Technology direction
 - ASP.NET Core 10 LTS MVC
 - Entity Framework Core 10
-- Microsoft SQL Server (production edition/licensing to be approved)
+- PostgreSQL 18 using Npgsql EF Core provider (fresh-install baseline; SQL Server data import is out of scope)
 - Bootstrap 5 and a rich-text editor
 - QuestPDF (subject to licence eligibility)
 - Docker on Ubuntu 26.04 LTS
