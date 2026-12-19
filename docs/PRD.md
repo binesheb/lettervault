@@ -57,7 +57,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 |---|---|
 | FR-001 | Create correspondence as an unnumbered Draft with date, required department, subject and body. |
 | FR-002 | Allocate a unique sequential reference only after successful approval. The sequence is independent for each showroom + department + financial-year combination, with the financial year derived from the letter date (1 April–31 March). Default template: `JSPL/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}`; default prefix `JSPL`, six-digit sequence. Existing references remain immutable. |
-| FR-013 | An authorized administrator can configure the reference prefix, token order/separators and sequence padding. Supported tokens are `{PREFIX}`, `{SHOWROOM}`, `{DEPARTMENT}`, `{YEAR}` and `{SEQ}`; each supported token must appear exactly once. Existing references remain immutable when settings change. |
+| FR-013 | Superadmin can configure the reference prefix, token order/separators and sequence padding. Supported tokens are `{PREFIX}`, `{SHOWROOM}`, `{DEPARTMENT}`, `{YEAR}` and `{SEQ}`; each supported token must appear exactly once. Existing references remain immutable when settings change. |
 | FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
 | FR-004 | Administrator-managed fixed header/footer; users cannot alter approved stationery. |
 | FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
