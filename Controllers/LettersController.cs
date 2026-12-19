@@ -379,7 +379,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
         ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(head?.TemplateArtworkPath);
-        ViewBag.PreviewArtworkUrl = Url.Action("LetterheadArtwork", "Admin");
+        ViewBag.PreviewArtworkUrl = Url.Action("LetterheadArtwork", "Admin") + "?v=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         ViewBag.HeaderDetailsLeftPercent = head?.HeaderDetailsLeftPercent ?? 66;
         ViewBag.HeaderDetailsTopPercent = head?.HeaderDetailsTopPercent ?? 2.2;
         ViewBag.HeaderDetailsWidthPercent = head?.HeaderDetailsWidthPercent ?? 29;
