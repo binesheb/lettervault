@@ -80,7 +80,7 @@
     const showroomSelect = document.getElementById('Showroom');
     const updateShowroomPreview = () => {
         const option = showroomSelect?.selectedOptions?.[0];
-        if (!option) return;
+        if (!option || !option.dataset.display) return;
         const updateBlock = root => {
             const block = root.querySelector('#previewShowroomDetailsBlock');
             if (!block) return;
