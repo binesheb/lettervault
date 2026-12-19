@@ -1,7 +1,7 @@
 # LetterVault / JCMS — Architecture
 
 **Status:** Current-state architecture, evidence-based  
-**Last reviewed:** 2026-12-14  
+**Last reviewed:** 2026-12-19  
 **Repository:** `binesheb/lettervault`
 
 This document describes the architecture visible in the repository. It is not a claim that the production host, network, SQL licensing, backup process or deployed runtime has been inspected. Desired production controls are marked separately from current implementation.
