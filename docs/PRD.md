@@ -3,7 +3,7 @@
 - Product: LetterVault
 - Formal system name: Jayalakshmi Correspondence Management System (JCMS)
 - Organisation: Jayalakshmi Silks Pvt Ltd
-- PRD version: 1.0
+- PRD version: 1.1
 - Target: Internal web application on jsplserver (Ubuntu Server)
 
 ## 1. Purpose
@@ -16,12 +16,14 @@ Centralise the creation, numbering, PDF generation, archiving and retrieval of o
 - Print-ready PDF generation.
 - Central archive and fast retrieval.
 - Role-based access and an auditable history.
-- Architecture that can later support approvals, signatures, QR verification and integrations.
+- Controlled approval before issue, with optional Reporting Manager routing and auditable self-approval when no manager is assigned.
+- Architecture that can later support signatures, QR verification and integrations.
 
 ## 3. Version 1 scope
 ### Included
 - Create and edit correspondence.
-- Automatic reference numbering.
+- Reference numbering only after successful approval; drafts and pending/rejected letters remain unnumbered.
+- Optional Reporting Manager approval workflow.
 - Rich-text content entry.
 - PDF generation and storage.
 - Letterhead header/footer configuration.
@@ -32,12 +34,12 @@ Centralise the creation, numbering, PDF generation, archiving and retrieval of o
 - Docker deployment on Ubuntu.
 
 ### Excluded from V1
-Approval workflows, digital signatures, email integration, external sharing, OCR, employee/vendor integration and AI-generated content.
+Digital signatures, email integration, external sharing, OCR, employee/vendor integration and AI-generated content.
 
 ## 4. Roles
 - Superadmin: global access across showrooms/departments; controls role permission sets and Superadmin governance.
 - Administrator: administrative capabilities explicitly granted by the configured role; remains subject to assigned department/showroom scope unless separately granted Superadmin status.
-- User: create letters, edit permitted letters, search and download within assigned scope.
+- User: create and edit permitted drafts, submit letters for approval, approve their own letters only when no Reporting Manager is assigned, and search/download within assigned scope.
 - ReadOnly: view and download correspondence within assigned scope; no create/edit actions.
 
 ### 4.1 Letter visibility and scope authorization
@@ -53,8 +55,9 @@ Approval workflows, digital signatures, email integration, external sharing, OCR
 ## 5. Functional requirements
 | ID | Requirement |
 |---|---|
-| FR-001 | Create correspondence with automatic date and reference, required department, subject and body. |
-| FR-002 | Generate unique sequential yearly reference numbers using the active administrator-configured format. Default: JS/YYYY/000001. |\n| FR-013 | Administrator can configure reference prefix, token order/separators and sequence padding; supported tokens are {PREFIX}, {YEAR} and {SEQ}. Existing references remain immutable when settings change. |
+| FR-001 | Create correspondence as an unnumbered Draft with date, required department, subject and body. |
+| FR-002 | Allocate a unique sequential reference number only after successful approval, using the active administrator-configured format. Default: JS/YYYY/000001. Existing references remain immutable. |
+| FR-013 | Administrator can configure reference prefix, token order/separators and sequence padding; supported tokens are {PREFIX}, {YEAR} and {SEQ}. Existing references remain immutable when settings change. |
 | FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
 | FR-004 | Administrator-managed fixed header/footer; users cannot alter approved stationery. |
 | FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
@@ -64,7 +67,10 @@ Approval workflows, digital signatures, email integration, external sharing, OCR
 | FR-009 | Preserve created date and record last-modified date/user. |
 | FR-010 | Dashboard totals, today, month, year and latest 20 letters. |
 | FR-011 | Local login; future Entra ID / Active Directory support. |
-| FR-012 | Admin can create/disable users, reset passwords and assign roles. |
+| FR-012 | Admin can create/disable users, reset passwords, assign roles and optionally assign an active Reporting Manager. Self-reporting and circular reporting are prohibited. |
+| FR-014 | A letter is saved as Draft without a reference number. Submission routes it to the creator's active Reporting Manager when assigned; only that manager may approve/reject. If no Reporting Manager is assigned, the creator may approve their own draft. |
+| FR-015 | Rejection requires a reason, returns the letter to the creator for correction and resubmission, and never allocates a reference number. |
+| FR-016 | Successful approval, reference allocation and approval audit event are atomic. Existing issued references remain unchanged. |
 
 ## 6. Non-functional requirements
 - Target response times: create under 2 seconds, search under 3 seconds, PDF under 5 seconds.
@@ -86,8 +92,8 @@ Approval workflows, digital signatures, email integration, external sharing, OCR
 See [the current-state architecture and operational trust boundaries](ARCHITECTURE.md).
 
 ## 8. Future roadmap
-- V2: approval workflow, department-level numbering, multiple letterheads, QR verification and email dispatch.
+- V2: department-level numbering, multiple letterheads, QR verification and email dispatch.
 - V3: employee/vendor integration, digital signatures, template library and API integrations.
 
 ## 9. Acceptance criteria
-Users can create official correspondence without Word templates; each saved letter receives a unique reference; correspondence and PDFs are centrally retained; archive searches return the right letter quickly; output matches approved stationery; and actions are auditable.
+Users can create and save drafts without consuming a reference number; letters are approved by the assigned Reporting Manager or self-approved only when no manager is assigned; each successfully approved letter receives exactly one unique reference; correspondence and PDFs are centrally retained; archive searches return the right letter quickly; output matches approved stationery; and creation, submission, decisions, numbering and manager assignment changes are auditable. See [Reporting Manager Approval Workflow](REPORTING-MANAGER-APPROVAL-WORKFLOW.md) for detailed state, authorization, migration and acceptance requirements.

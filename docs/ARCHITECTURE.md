@@ -195,3 +195,18 @@ Required controls:
 - 2026-12-14: `CookieSecurePolicy.Always` passed GitHub Actions run #346, including Compose/container smoke test.
 - 2026-12-14: README and deployment guide corrected to describe the one-time setup token and browser-created Superadmin, and to require HTTPS for first-run setup.
 - No staging or production-host verification is claimed by this document.
+
+
+## 12. Approval workflow and numbering boundary
+
+A letter is not an issued company record when it is first saved. The lifecycle is:
+
+`Draft (ReferenceNo = NULL)` → `Pending Approval (ReferenceNo = NULL)` → either `Rejected (ReferenceNo = NULL)` or `Approved (ReferenceNo assigned)` → optionally `Archived`.
+
+The creator's optional `Users.ReportingManagerId` is resolved at submission. The selected approver is copied to `Letters.ApproverUserId` so a later manager-profile change cannot silently redirect or bypass an in-flight approval. When no manager is assigned, the creator is snapshotted as the approver. A manager must be active and hold the `letters.approve` permission; users with `letters.create` also receive approval permission so they can self-approve only when no manager is assigned.
+
+Approval and rejection endpoints authorize the current user against the snapshotted approver ID and the Pending Approval state. Superadmin/Administrator status does not override an assigned manager. The approval inbox is scoped to items explicitly assigned to the current user; this assignment grants only the minimum access needed to review that letter outside normal department/showroom scope. After a decision, the approver can retrieve the final record/PDF for the decision they made.
+
+Reference allocation is performed inside the approval transaction. The counter increment, reference assignment, Approved state and audit event commit together. A unique filtered reference index prevents duplicate issued references. Database constraints require Draft/Pending Approval/Rejected records to have no reference and Approved/Archived records to have one. Rejected letters retain a reason, can be corrected by their creator and must be resubmitted; each resubmission resolves the current manager and creates a new auditable submission event.
+
+The additive startup schema upgrade preserves existing issued references and converts legacy numbered Draft records to Approved. It adds the optional manager/approver/decision columns, relationships, lookup indexes and state/reference constraints. This upgrade path still requires a restored legacy-database rehearsal and staging sign-off before production deployment.

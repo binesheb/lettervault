@@ -23,6 +23,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // SetupStates is a singleton keyed by the fixed value 1, not an identity sequence.
         b.Entity<SetupState>().Property(x => x.Id).ValueGeneratedNever();
         b.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
+        b.Entity<AppUser>().HasIndex(x => x.ReportingManagerId);
+        b.Entity<AppUser>().HasOne(x => x.ReportingManager).WithMany(x => x.DirectReports)
+            .HasForeignKey(x => x.ReportingManagerId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<AppUser>().Property(x => x.DisplayName).HasMaxLength(150);
         b.Entity<AppUser>().HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<AppUser>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.SetNull);
@@ -48,7 +51,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<AppRole>().Property(x => x.Name).HasMaxLength(80);
         b.Entity<AppRole>().Property(x => x.PermissionProfile).HasMaxLength(30);
         b.Entity<AppRole>().HasIndex(x => x.Name).IsUnique();
-        b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique();
+        b.Entity<Letter>().Property(x => x.Status).HasMaxLength(30);
+        b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique().HasFilter("[ReferenceNo] IS NOT NULL");
+        b.Entity<Letter>().HasIndex(x => new { x.ApproverUserId, x.Status, x.SubmittedDate });
+        b.Entity<Letter>().ToTable(t => t.HasCheckConstraint("CK_Letters_ReferenceMatchesWorkflowStatus",
+            "([Status] IN (N'Draft', N'Pending Approval', N'Rejected') AND [ReferenceNo] IS NULL) OR ([Status] IN (N'Approved', N'Archived') AND [ReferenceNo] IS NOT NULL)"));
+        b.Entity<Letter>().HasOne(x => x.ApproverUser).WithMany().HasForeignKey(x => x.ApproverUserId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Letter>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.DecisionById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Letter>().HasIndex(x => new { x.LetterDate, x.Department, x.Showroom });
         b.Entity<Letter>().HasOne(x => x.CreatedBy).WithMany()
             .HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);

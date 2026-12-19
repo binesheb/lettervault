@@ -5,6 +5,7 @@
     var roles = (IEnumerable<LetterVault.Models.AppRole>)ViewBag.Roles;
     var departments = (IEnumerable<LetterVault.Models.Department>)ViewBag.Departments;
     var showrooms = (IEnumerable<LetterVault.Models.Showroom>)ViewBag.Showrooms;
+    var reportingManagers = (IEnumerable<LetterVault.Models.AppUser>)ViewBag.ReportingManagers;
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     var isSuperadmin = User.IsInRole("Superadmin");
 }
@@ -97,6 +98,14 @@
                 </div>
             </fieldset>
         </div>
+        <div class="col-md-6">
+            <label for="new-reporting-manager" class="form-label">Reporting Manager (optional)</label>
+            <select id="new-reporting-manager" name="reportingManagerId" class="form-select">
+                <option value="">No Reporting Manager — user may approve their own drafts</option>
+                @foreach (var manager in reportingManagers) { <option value="@manager.Id">@manager.DisplayName (@manager.Username)</option> }
+            </select>
+            <div class="form-text">When assigned, this person receives the user's letters for approval.</div>
+        </div>
         <div class="col-12"><p class="small text-secondary mb-0">Both department access and showroom access are required. Shared letters are visible only where the two assignments overlap.</p></div>
     </form>
 </section>
@@ -123,6 +132,7 @@
                     <h3 class="h6 mb-1">@u.DisplayName <span class="text-secondary fw-normal">(@u.Username)</span></h3>
                     <span class="badge @(u.IsActive ? "text-bg-success" : "text-bg-secondary")">@(u.IsActive ? "Account enabled" : "Account disabled")</span>
                     @if (u.IsSuperAdmin) { <span class="badge text-bg-primary ms-1">Superadmin</span> }
+                    <span class="badge text-bg-light border ms-1">Reporting Manager: @(u.ReportingManager?.DisplayName ?? "Not assigned")</span>
                     @if (isOwnAccount) { <span class="badge text-bg-light border ms-1">Your account</span> }
                 </div>
                 <div class="small text-secondary">Created @u.CreatedDate.ToLocalTime().ToString("dd MMM yyyy")</div>
@@ -174,7 +184,16 @@
                                 </div>
                             </fieldset>
                         </div>
-                        <div class="col-lg-1 d-flex align-items-end"><button type="submit" class="btn btn-outline-primary w-100">Save access</button></div>
+                        <div class="col-lg-3">
+                            <label for="reporting-manager-@u.Id" class="form-label">Reporting Manager (optional)</label>
+                            <select id="reporting-manager-@u.Id" name="reportingManagerId" class="form-select">
+                                <option value="">No Reporting Manager — self-approval allowed</option>
+                                @foreach (var manager in reportingManagers) {
+                                    if (manager.Id != u.Id) { <option value="@manager.Id" selected="@(u.ReportingManagerId == manager.Id)">@manager.DisplayName (@manager.Username)</option> }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-lg-2 d-flex align-items-end"><button type="submit" class="btn btn-outline-primary w-100">Save access</button></div>
                     </div>
                 </form>
             }

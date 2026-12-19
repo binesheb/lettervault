@@ -24,6 +24,9 @@ public static class DbSeeder
                 db.Roles.Add(new AppRole { Name = name, PermissionProfile = profile, PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults(profile)) });
             else if (string.IsNullOrWhiteSpace(existingRole.PermissionsJson) || existingRole.PermissionsJson == "[]")
                 existingRole.PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults(profile));
+            else if (name == "User" && profile == "User" &&
+                existingRole.PermissionsJson == PermissionCatalog.Serialize(new[] { "dashboard.view", "letters.view", "letters.create", "letters.edit", "letters.pdf" }))
+                existingRole.PermissionsJson = PermissionCatalog.Serialize(PermissionCatalog.Defaults(profile));
         }
 
         var departments = new[] { "Administration", "Accounts", "Human Resources", "Operations", "Marketing" };
@@ -33,6 +36,21 @@ public static class DbSeeder
 
         // Administrator accounts are no longer seeded from environment variables.
         // Fresh installs use the browser setup wizard; existing accounts are preserved.
+        await db.SaveChangesAsync();
+
+        // Existing custom roles that could create letters predate the approval permission.
+        // Grant only the decision permission required for their creators to self-approve
+        // when no Reporting Manager is assigned; approval endpoints remain assignee-scoped.
+        var existingRoles = await db.Roles.ToListAsync();
+        foreach (var role in existingRoles)
+        {
+            var permissions = PermissionCatalog.Parse(role.PermissionsJson);
+            if (permissions.Contains("letters.create", StringComparer.Ordinal) &&
+                !permissions.Contains("letters.approve", StringComparer.Ordinal))
+            {
+                role.PermissionsJson = PermissionCatalog.Serialize(permissions.Append("letters.approve"));
+            }
+        }
         await db.SaveChangesAsync();
 
         // Backfill suggested shortcodes for existing organization rows. Codes are

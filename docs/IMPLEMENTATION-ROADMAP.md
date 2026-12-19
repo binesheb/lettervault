@@ -376,3 +376,13 @@ This section makes the existing phased plan measurable without changing any impl
 A production release remains blocked until the release owner records evidence for: (1) all in-scope PRD requirements mapped to passing tests; (2) zero unresolved Critical findings and explicit disposition of High findings; (3) clean, reproducible build and integration test run on the release commit; (4) reviewed SAST, dependency/SCA, secret and license results; (5) container/IaC scan where applicable; (6) SBOM and artifact integrity/provenance evidence; (7) protected branch and least-privilege CI review; (8) successful migration rehearsal on a restored representative database; (9) successful backup restore and rollback rehearsal; and (10) approved HTTPS, network-boundary, monitoring and incident-response evidence.
 
 No owner, production deployment state, test result or verification status is inferred by this documentation addition. Existing findings and their status are unchanged.
+
+## Reporting Manager approval workflow — approved requirement
+
+The product decision is recorded in [the Reporting Manager Approval Workflow specification](REPORTING-MANAGER-APPROVAL-WORKFLOW.md) and [PRD v1.1](PRD.md).
+
+| ID | Task | Priority | Status | Acceptance evidence |
+|---|---|---:|---|---|
+| LV-WF-001 | Implement optional Reporting Manager routing, unnumbered drafts, manager approval/rejection, self-approval only when no manager is assigned, and atomic reference allocation on approval. Preserve all existing issued references. | High | IN PROGRESS | Schema-upgrade tests; manager assignment/cycle tests; direct-route authorization tests; rejection/resubmission tests; concurrent numbering and rollback tests; audit assertions; current-commit CI and staging acceptance |
+
+The application workflow is implemented on this feature branch and passed GitHub Actions run #459, including the full SQL Server/Docker Compose end-to-end smoke test. New records remain unnumbered until approval; manager routing, self-approval without a manager, rejection/resubmission and concurrent numbering are exercised by CI. The work item remains **IN PROGRESS** because a restored pre-feature database upgrade rehearsal, failure-injection rollback verification, administrative edge-case tests and staging acceptance are still required. No production database or deployment has been changed.

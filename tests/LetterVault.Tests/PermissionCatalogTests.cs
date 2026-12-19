@@ -34,7 +34,8 @@ public class PermissionCatalogTests
     {
         Assert.False(PermissionCatalog.IsValid(["letters.create"]));
         Assert.False(PermissionCatalog.IsValid(["letters.edit", "letters.pdf"]));
-        Assert.True(PermissionCatalog.IsValid(["letters.view", "letters.create"]));
+        Assert.False(PermissionCatalog.IsValid(["letters.view", "letters.create"]));
+        Assert.True(PermissionCatalog.IsValid(["letters.view", "letters.create", "letters.approve"]));
     }
 
     [Fact]

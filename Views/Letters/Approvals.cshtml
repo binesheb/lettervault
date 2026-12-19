@@ -1,0 +1,13 @@
+@model IEnumerable<Letter>
+@{ ViewData["Title"] = "My approvals"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h1 class="h3 mb-1">My approvals</h1><p class="text-secondary mb-0">Letters assigned to you for approval, including self-approvals where no Reporting Manager is assigned.</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Correspondence archive</a>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+<thead><tr><th>Submitted</th><th>Creator</th><th>Subject</th><th>Department</th><th>Showroom</th><th></th></tr></thead><tbody>
+@foreach (var letter in Model) {
+<tr><td>@letter.SubmittedDate?.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td><td>@letter.CreatedBy?.DisplayName (@letter.CreatedBy?.Username)</td><td>@letter.Subject</td><td>@letter.Department</td><td>@letter.Showroom</td><td><a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@letter.Id">Review</a></td></tr>
+}
+@if (!Model.Any()) { <tr><td colspan="6" class="text-center text-secondary py-4">No letters are waiting for your approval.</td></tr> }
+</tbody></table></div></div>

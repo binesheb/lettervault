@@ -15,13 +15,13 @@
         <form method="post" class="card card-body letter-form">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="alert alert-info py-2 small mb-3">The reference number is generated when you save the letter.</div>
+            <div class="alert alert-info py-2 small mb-3">This letter will be saved as a draft. A reference number is assigned only after approval.</div>
             <div class="mb-3"><label asp-for="LetterDate" class="form-label">Letter date</label><input asp-for="LetterDate" id="letterDate" type="date" class="form-control" value="@Model.LetterDate.ToString("yyyy-MM-dd")" /><span asp-validation-for="LetterDate" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Showroom" class="form-label"></label><select asp-for="Showroom" class="form-select" required><option value="">Select showroom</option>@foreach (var showroom in (IEnumerable<Showroom>)ViewBag.Showrooms) { <option value="@showroom.Name" data-display="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-gstin="@showroom.GSTIN" data-phone="@showroom.Phone">@showroom.Name</option> }</select><span asp-validation-for="Showroom" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Department" class="form-label"></label><select asp-for="Department" class="form-select" required><option value="">Select department</option>@foreach (var department in (IEnumerable<Department>)ViewBag.Departments) { <option value="@department.Name">@department.Name</option> }</select><span asp-validation-for="Department" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" id="letterSubject" class="form-control" required maxlength="250" /><span asp-validation-for="Subject" class="text-danger"></span></div>
             <div class="mb-3"><label class="form-label">Letter content</label><textarea asp-for="ContentHtml" id="editor" class="form-control" rows="16"></textarea><span asp-validation-for="ContentHtml" class="text-danger"></span></div>
-            <div class="d-flex flex-wrap gap-2 mt-2"><button type="submit" class="btn btn-primary">Save letter</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+            <div class="d-flex flex-wrap gap-2 mt-2"><button type="submit" class="btn btn-primary">Save draft</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
         </form>
     </section>
     <section class="letter-preview-panel">
@@ -36,7 +36,7 @@
                     @if (!string.IsNullOrWhiteSpace(header)) { <div class="a4-letterhead-extra">@header</div> }
                 </div></div><div class="a4-rule"></div></header>
                 <main class="a4-document-content">
-                    <div class="a4-meta-row"><strong>Ref: <span class="text-secondary">Assigned on save</span></strong><span id="previewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
+                    <div class="a4-meta-row"><strong>Ref: <span class="text-secondary">Assigned after approval</span></strong><span id="previewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
                     <h3 class="a4-subject" id="previewSubject">@(string.IsNullOrWhiteSpace(Model.Subject) ? "Subject" : Model.Subject)</h3>
                     <div class="a4-body" id="previewBody"></div>
                 </main>

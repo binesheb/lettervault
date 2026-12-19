@@ -28,7 +28,7 @@ The installer preserves existing database secrets and persistent Docker volumes.
 
 ## Runtime and developer tooling
 
-The application and test projects target **.NET 10**. The Docker build uses the .NET 10 SDK and ASP.NET runtime images, so Docker-based installation does not require a host .NET SDK. Contributors running builds/tests directly need the .NET 10 SDK. Keep the CI workflow SDK selector aligned with this target framework before merging or relying on CI; until that workflow change is accepted, the existing .NET 8 workflow will fail to build this branch.
+The application and test projects target **.NET 10**. The Docker build and GitHub Actions workflow use the .NET 10 SDK and ASP.NET runtime images, so Docker-based installation does not require a host .NET SDK. Contributors running builds/tests directly need the .NET 10 SDK.
 
 ## Company branding
 
@@ -40,25 +40,28 @@ Users with organization-management permission maintain each showroom's official 
 
 ## Correspondence workflow
 
-- Create letters with date, showroom, department, subject and rich-text content.
+- Create and save letters as **Draft** records. Drafts have no reference number and do not consume a sequence.
+- Submit a draft for approval. If the creator has an active Reporting Manager, only that manager can approve or reject it. If no Reporting Manager is assigned, the creator can approve their own draft.
+- Rejection requires a reason; the creator can correct and resubmit. Rejected and pending letters remain unnumbered.
+- A reference number is allocated transactionally only after successful approval. Approved correspondence is immutable through the normal edit workflow; archived approved records retain their reference.
 - Generate references in the fixed format `JSPL/SHOWROOM-CODE/DEPARTMENT-CODE/YYYY-YY/000001`. Administrators can set a 2–12 character alphanumeric shortcode for every showroom and department in **Administration → Organization setup**. Blank codes are suggested automatically (e.g. `Palarivattom` → `PAL`, `Human Resources` → `HR`, `Accounts` → `ACC`); codes must be unique within the showroom or department list. Each showroom-code + department-code pair has its own six-digit sequence for each financial year (1 April–31 March), based on the letter date. The sequence resets to `000001` on 1 April for every pair. Changing a shortcode affects new references only; existing references are never rewritten.
 - Search by reference, subject, department, creator and date range, with server-side pagination (25 records per page).
-- Download generated PDF copies.
-- Administrators can archive and restore correspondence; the archive list can be filtered by Active, Archived or All.
-- Audit events record creation, updates, PDF downloads and administrative archive actions.
+- Generate and download official PDF copies only after approval.
+- Archive and restore approved correspondence; the correspondence list can be filtered by Active, Draft, Pending Approval, Rejected, Approved, Archived or All.
+- Audit events record draft creation/updates, submission, approval/rejection decisions, rejection reasons, reference allocation, Reporting Manager assignment changes, PDF downloads and archive actions.
 - Login POST attempts are limited to five per client IP per minute; first-run setup POST attempts are limited to three per client IP per minute.
 
 ## Roles, permissions and Superadmin
 
 The first-run browser wizard creates the initial Superadmin account and company identity. Superadmin has global access and is the only role that can create or change role permission sets. Existing databases with users are treated as already configured; the first active Administrator is promoted to Superadmin by an additive upgrade. Only a Superadmin can promote or demote other Superadmins; the last active Superadmin cannot be disabled or demoted.
 
-Superadmin can create custom roles with explicit module/action permissions: dashboard view; correspondence view, create, edit, PDF download and archive/restore; user administration; organization administration; company settings; and audit viewing. Permissions are stored against the role, issued as claims at sign-in, enforced by controller policies, and refreshed by invalidating stale sessions when a role's permissions change. Correspondence permissions require the base correspondence-view permission. Delegated user managers can assign the standard User/ReadOnly profiles or a custom role whose permissions are a subset of their own; they cannot grant themselves or others additional privileges.
+Superadmin can create custom roles with explicit module/action permissions: dashboard view; correspondence view, create, edit, PDF download, approve/reject and archive/restore; user administration; organization administration; company settings; and audit viewing. Permissions are stored against the role, issued as claims at sign-in, enforced by controller policies, and refreshed by invalidating stale sessions when a role's permissions change. Correspondence actions require the base correspondence-view permission. A role that can create letters must also have approval permission so its users can self-approve only when no Reporting Manager is assigned. Delegated user managers can assign the standard User/ReadOnly profiles or a custom role whose permissions are a subset of their own; they cannot grant themselves or others additional privileges.
 
 ## Letter visibility and access scopes
 
 Letter access is enforced server-side. Superadmin can access all letters. Other users can access (a) letters they created, or (b) letters whose **department AND showroom** both match their active assignments. Department and showroom are an intersection for shared-scope access, not independent alternatives. A user with no valid scope assignments can access only their own letters.
 
-The correspondence list, dashboard counts, search, details and PDF download use the same authorization scope. Superadmin is the only global-scope bypass; all other accounts, including Administrator-profile users, remain subject to their assigned scope. Unauthorized or unknown letter IDs return HTTP 404. All non-Superadmin accounts must have at least one active department and one active showroom assignment. Existing letters are not automatically assigned a showroom during upgrade: they remain accessible only to their creator and Administrators until reviewed. The showroom field is required for new letters. Active account and role changes are revalidated against the database on each request so a disabled or demoted user cannot retain old cookie permissions. PDF files must remain outside public/static paths.
+The correspondence list, dashboard counts, search, details and PDF download use the same authorization scope. A letter's explicitly assigned approver receives access to that pending item and to the final record/PDF for the decision they personally made; this does not grant broader department/showroom access. Superadmin is the only global-scope bypass; all other accounts, including Administrator-profile users, remain subject to their assigned scope except for that narrow approval assignment. Out-of-scope detail and PDF requests return HTTP 404; in-scope actions the user is not permitted to perform are denied server-side. All non-Superadmin accounts must have at least one active department and one active showroom assignment. Existing letters are not automatically assigned a showroom during upgrade: they remain accessible only to their creator and Administrators until reviewed. The showroom field is required for new letters. Active account and role changes are revalidated against the database on each request so a disabled or demoted user cannot retain old cookie permissions. PDF files must remain outside public/static paths.
 
 See [the access-control test plan](docs/ACCESS_CONTROL_TEST_PLAN.md) before staff rollout.
 
@@ -101,4 +104,4 @@ Proprietary — Jayalakshmi Silks Pvt Ltd. All rights reserved.
 
 ### Staff display names and PDF sign-off
 
-Each user account has a required **Display name**, separate from the login username. It is used in generated PDFs: **Prepared by** identifies the letter creator, and **Printed by** identifies the signed-in user who downloads the PDF. Existing accounts are backfilled with their current username so upgrades remain non-disruptive. Showrooms use their official showroom name; there is no separate showroom display-name field. An **Approved by** line is not shown because the application does not currently have an approval workflow or recorded approver.
+Each user account has a required **Display name**, separate from the login username. It is used in generated PDFs: **Prepared by** identifies the letter creator, and **Printed by** identifies the signed-in user who downloads the PDF. Existing accounts are backfilled with their current username so upgrades remain non-disruptive. Showrooms use their official showroom name; there is no separate showroom display-name field. Approval decisions and approver identity are recorded in the workflow and audit history. The generated PDF currently does not print an **Approved by** line; **Prepared by** and **Printed by** remain distinct.

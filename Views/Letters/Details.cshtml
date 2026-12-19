@@ -1,4 +1,91 @@
 @model Letter
-@{ViewData["Title"]=Model.ReferenceNo;}
-<div class="d-flex justify-content-between align-items-start mb-3"><div><h1 class="h3 mb-1">@Model.Subject</h1><div class="text-secondary">@Model.ReferenceNo · @Model.LetterDate.ToString("dd MMMM yyyy") · @Model.Department · @Model.Showroom</div><div class="mt-2">Status: @if(Model.Status=="Archived"){<span class="badge text-bg-secondary">Archived</span>}else{<span class="badge text-bg-success">Active</span>}</div></div><div class="d-flex flex-wrap gap-2">@if(User.HasClaim("LetterVault.Permission","letters.pdf")||User.IsInRole("Superadmin")){<a class="btn btn-outline-dark" asp-action="Pdf" asp-route-id="@Model.Id">Download PDF</a>}@if((User.HasClaim("LetterVault.Permission","letters.edit")||User.IsInRole("Superadmin"))&&Model.Status!="Archived"){<a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>}@if(User.HasClaim("LetterVault.Permission","letters.archive")||User.IsInRole("Superadmin")){@if(Model.Status=="Archived"){<form asp-action="Restore" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id"/><button class="btn btn-success">Restore</button></form>}else{<form asp-action="Archive" method="post" onsubmit="return confirm('Archive this correspondence?')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id"/><button class="btn btn-outline-danger">Archive</button></form>}}</div></div>
-<div class="card"><div class="card-body"><div class="row text-secondary small mb-3"><div class="col">Created by: <strong class="text-dark">@Model.CreatedBy?.Username</strong></div><div class="col">Created: @Model.CreatedDate.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div></div><hr/><article class="letter-content">@Html.Raw(Model.ContentHtml)</article></div></div><div class="text-secondary small mt-3">Last modified: @(Model.ModifiedDate?.ToLocalTime().ToString("dd MMM yyyy HH:mm")??"Not modified")</div>
+@using System.Security.Claims
+@{
+    ViewData["Title"] = Model.ReferenceNo ?? "Draft correspondence";
+    var currentUserId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedUserId) ? parsedUserId : 0;
+    var isCreator = Model.CreatedById == currentUserId;
+    var isAssignedApprover = Model.Status == "Pending Approval" && Model.ApproverUserId == currentUserId;
+    var canApprove = User.HasClaim("LetterVault.Permission", "letters.approve") || User.IsInRole("Superadmin");
+    var canEditDraft = isCreator && (Model.Status is "Draft" or "Rejected")
+        && (User.HasClaim("LetterVault.Permission", "letters.edit") || User.IsInRole("Superadmin"));
+    var canSubmit = isCreator && (Model.Status is "Draft" or "Rejected")
+        && (User.HasClaim("LetterVault.Permission", "letters.create") || User.IsInRole("Superadmin"));
+    var isIssued = Model.Status is "Approved" or "Archived";
+}
+@if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+    <div>
+        <h1 class="h3 mb-1">@Model.Subject</h1>
+        <div class="text-secondary">@(Model.ReferenceNo ?? "Reference number not yet assigned") · @Model.LetterDate.ToString("dd MMMM yyyy") · @Model.Department · @Model.Showroom</div>
+        <div class="mt-2">Status: <span class="badge @(Model.Status switch { "Approved" => "text-bg-success", "Archived" => "text-bg-dark", "Pending Approval" => "text-bg-warning", "Rejected" => "text-bg-danger", _ => "text-bg-secondary" })">@Model.Status</span></div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (isIssued && (User.HasClaim("LetterVault.Permission","letters.pdf") || User.IsInRole("Superadmin"))) {
+            <a class="btn btn-outline-dark" asp-action="Pdf" asp-route-id="@Model.Id">Download PDF</a>
+        }
+        @if (canEditDraft) { <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Edit draft</a> }
+        @if (canSubmit) {
+            <form asp-action="SubmitForApproval" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="btn btn-primary">@(Model.Status == "Rejected" ? "Resubmit for approval" : "Submit for approval")</button>
+            </form>
+        }
+        @if (isAssignedApprover && canApprove) {
+            <form asp-action="Approve" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="btn btn-success">Approve and assign number</button>
+            </form>
+        }
+        @if (User.HasClaim("LetterVault.Permission","letters.archive") || User.IsInRole("Superadmin")) {
+            @if (Model.Status == "Archived") {
+                <form asp-action="Restore" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button class="btn btn-outline-success">Restore</button>
+                </form>
+            } else if (Model.Status == "Approved") {
+                <form asp-action="Archive" method="post" onsubmit="return confirm('Archive this correspondence?')">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button class="btn btn-outline-danger">Archive</button>
+                </form>
+            }
+        }
+    </div>
+</div>
+@if (Model.Status == "Pending Approval") {
+    <div class="alert alert-info">
+        <strong>Approval pending.</strong>
+        Assigned approver: @Model.ApproverUser?.DisplayName (@Model.ApproverUser?.Username).
+        @if (isAssignedApprover && canApprove) {
+            <form asp-action="Reject" method="post" class="mt-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <label for="rejection-reason" class="form-label">Rejection reason (required to reject)</label>
+                <textarea id="rejection-reason" name="reason" class="form-control mb-2" rows="3" minlength="3" maxlength="2000" required></textarea>
+                <button class="btn btn-outline-danger">Reject and return to creator</button>
+            </form>
+        }
+    </div>
+}
+@if (Model.Status == "Rejected") {
+    <div class="alert alert-danger"><strong>Returned for correction.</strong><div class="mt-1">@Model.RejectionReason</div></div>
+}
+@if (Model.Status == "Draft") {
+    <div class="alert alert-secondary">This is an unnumbered draft. Save your changes, then submit it for approval when ready.</div>
+}
+<div class="card">
+    <div class="card-body">
+        <div class="row text-secondary small mb-3">
+            <div class="col">Created by: <strong class="text-dark">@Model.CreatedBy?.DisplayName (@Model.CreatedBy?.Username)</strong></div>
+            <div class="col">Created: @Model.CreatedDate.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div>
+            @if (Model.SubmittedDate.HasValue) { <div class="col">Submitted: @Model.SubmittedDate.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div> }
+        </div>
+        <hr />
+        <article class="letter-content">@Html.Raw(Model.ContentHtml)</article>
+    </div>
+</div>
+<div class="text-secondary small mt-3">Last modified: @(Model.ModifiedDate?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? "Not modified")</div>

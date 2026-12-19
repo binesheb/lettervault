@@ -200,7 +200,9 @@ jobs:
             --data-urlencode "permissions=letters.view" \
             --data-urlencode "permissions=letters.create" \
             --data-urlencode "permissions=letters.edit" \
+            --data-urlencode "permissions=letters.pdf" \
             --data-urlencode "permissions=letters.archive" \
+            --data-urlencode "permissions=letters.approve" \
             --data-urlencode "permissions=users.manage" \
             "$BASE/Admin/SaveRole" -o /dev/null
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
@@ -228,6 +230,27 @@ jobs:
           grep -q 'data-phone="0000000000"' "$LETTER_CREATE_HTML" || { echo "Showroom phone is missing from the letter preview data."; exit 1; }
 
           EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000001"
+          submit_letter() {
+            local letter_id="$1"
+            curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Details/$letter_id" -o "$LETTER_DETAILS_HTML"
+            local submit_token
+            submit_token="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+            [[ -n "$submit_token" ]] || { echo "Submit anti-forgery token missing for letter $letter_id."; exit 1; }
+            curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+              --data-urlencode "__RequestVerificationToken=$submit_token" --data-urlencode "id=$letter_id" \
+              "$BASE/Letters/SubmitForApproval" -o "$LETTER_DETAILS_HTML"
+          }
+          approve_letter() {
+            local letter_id="$1"
+            curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Details/$letter_id" -o "$LETTER_DETAILS_HTML"
+            local approve_token
+            approve_token="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+            [[ -n "$approve_token" ]] || { echo "Approval anti-forgery token missing for letter $letter_id."; exit 1; }
+            curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+              --data-urlencode "__RequestVerificationToken=$approve_token" --data-urlencode "id=$letter_id" \
+              "$BASE/Letters/Approve" -o "$LETTER_DETAILS_HTML"
+          }
+
           LETTER_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --write-out '%{url_effective}' \
             --data-urlencode "__RequestVerificationToken=$LETTER_CREATE_TOKEN" \
@@ -239,7 +262,12 @@ jobs:
             "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
           [[ "$LETTER_DETAILS_URL" == */Letters/Details/* ]] || { echo "Letter create did not reach Details: $LETTER_DETAILS_URL"; cat "$LETTER_DETAILS_HTML"; exit 1; }
           LETTER_ID="${LETTER_DETAILS_URL##*/}"
-          grep -q "$EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Expected reference $EXPECTED_REFERENCE missing from saved letter."; cat "$LETTER_DETAILS_HTML"; exit 1; }
+          grep -q "Draft" "$LETTER_DETAILS_HTML" || { echo "New letter was not saved as Draft."; exit 1; }
+          grep -q "Reference number not yet assigned" "$LETTER_DETAILS_HTML" || { echo "Draft unexpectedly received a reference number."; exit 1; }
+          submit_letter "$LETTER_ID"
+          grep -q "Pending Approval" "$LETTER_DETAILS_HTML" || { echo "Letter did not enter Pending Approval."; exit 1; }
+          approve_letter "$LETTER_ID"
+          grep -q "$EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Expected reference $EXPECTED_REFERENCE missing after approval."; cat "$LETTER_DETAILS_HTML"; exit 1; }
 
           PDF_STATUS="$(curl --silent --show-error --output "$PDF_FILE" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID")"
           [[ "$PDF_STATUS" == "200" ]] || { echo "PDF download failed with HTTP $PDF_STATUS."; exit 1; }
@@ -256,7 +284,10 @@ jobs:
             --data-urlencode "ContentHtml=<p>Second department scope test</p>" \
             "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
           SECOND_LETTER_ID="${SECOND_DETAILS_URL##*/}"
-          grep -q "$SECOND_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Second department reference $SECOND_EXPECTED_REFERENCE missing."; exit 1; }
+          grep -q "Reference number not yet assigned" "$LETTER_DETAILS_HTML" || { echo "Second draft was numbered before approval."; exit 1; }
+          submit_letter "$SECOND_LETTER_ID"
+          approve_letter "$SECOND_LETTER_ID"
+          grep -q "$SECOND_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Second department reference $SECOND_EXPECTED_REFERENCE missing after approval."; exit 1; }
 
           THIRD_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000002"
           THIRD_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
@@ -269,7 +300,9 @@ jobs:
             --data-urlencode "ContentHtml=<p>Sequence increment test</p>" \
             "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
           THIRD_LETTER_ID="${THIRD_DETAILS_URL##*/}"
-          grep -q "$THIRD_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Sequential reference $THIRD_EXPECTED_REFERENCE missing."; exit 1; }
+          submit_letter "$THIRD_LETTER_ID"
+          approve_letter "$THIRD_LETTER_ID"
+          grep -q "$THIRD_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Sequential reference $THIRD_EXPECTED_REFERENCE missing after approval."; exit 1; }
 
           CONCURRENT_PIDS=()
           for n in 1 2 3; do
@@ -279,20 +312,45 @@ jobs:
               --data-urlencode "LetterDate=2026-12-13" \
               --data-urlencode "Showroom=CI Test Showroom" \
               --data-urlencode "Department=Administration" \
-              --data-urlencode "Subject=CI Concurrent Reference $n" \
+              --data-urlencode "Subject=CI Concurrent Approval $n" \
               --data-urlencode "ContentHtml=<p>Concurrent counter test $n</p>" \
               "$BASE/Letters/Create" -o "$CONCURRENT_DIR/details-$n.html" > "$CONCURRENT_DIR/url-$n" &
             CONCURRENT_PIDS+=("$!")
           done
-          for pid in "${CONCURRENT_PIDS[@]}"; do wait "$pid" || { echo "Concurrent letter creation failed."; exit 1; }; done
+          for pid in "${CONCURRENT_PIDS[@]}"; do wait "$pid" || { echo "Concurrent draft creation failed."; exit 1; }; done
+
           for n in 1 2 3; do
             CONCURRENT_URL="$(cat "$CONCURRENT_DIR/url-$n")"
             CONCURRENT_ID="${CONCURRENT_URL##*/}"
+            grep -q "Reference number not yet assigned" "$CONCURRENT_DIR/details-$n.html" || { echo "Concurrent draft $n was numbered before approval."; exit 1; }
+            curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Details/$CONCURRENT_ID" -o "$CONCURRENT_DIR/details-$n.html"
+            SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$CONCURRENT_DIR/details-$n.html" | head -n1)"
+            [[ -n "$SUBMIT_TOKEN" ]] || { echo "Concurrent submit token missing for letter $CONCURRENT_ID."; exit 1; }
+            curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+              --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$CONCURRENT_ID" \
+              "$BASE/Letters/SubmitForApproval" -o "$CONCURRENT_DIR/submitted-$n.html"
+            APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$CONCURRENT_DIR/submitted-$n.html" | head -n1)"
+            [[ -n "$APPROVE_TOKEN" ]] || { echo "Concurrent approval token missing for letter $CONCURRENT_ID."; exit 1; }
+            printf '%s\n%s\n' "$CONCURRENT_ID" "$APPROVE_TOKEN" > "$CONCURRENT_DIR/approval-$n"
+          done
+
+          CONCURRENT_APPROVAL_PIDS=()
+          for n in 1 2 3; do
+            CONCURRENT_ID="$(sed -n '1p' "$CONCURRENT_DIR/approval-$n")"
+            APPROVE_TOKEN="$(sed -n '2p' "$CONCURRENT_DIR/approval-$n")"
+            curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" \
+              --data-urlencode "__RequestVerificationToken=$APPROVE_TOKEN" --data-urlencode "id=$CONCURRENT_ID" \
+              "$BASE/Letters/Approve" -o "$CONCURRENT_DIR/approved-$n.html" &
+            CONCURRENT_APPROVAL_PIDS+=("$!")
+          done
+          for pid in "${CONCURRENT_APPROVAL_PIDS[@]}"; do wait "$pid" || { echo "Concurrent approval failed."; exit 1; }; done
+          for n in 1 2 3; do
+            CONCURRENT_ID="$(sed -n '1p' "$CONCURRENT_DIR/approval-$n")"
             curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Details/$CONCURRENT_ID" -o "$CONCURRENT_DIR/verified-$n.html"
           done
           for n in 3 4 5; do
             CONCURRENT_REFERENCE="JSPL/CITEST/ADM/2026-27/00000$n"
-            grep -R -q "$CONCURRENT_REFERENCE" "$CONCURRENT_DIR"/verified-*.html || { echo "Concurrent reference $CONCURRENT_REFERENCE was not allocated exactly once."; exit 1; }
+            grep -R -q "$CONCURRENT_REFERENCE" "$CONCURRENT_DIR"/verified-*.html || { echo "Concurrent approval reference $CONCURRENT_REFERENCE was not allocated exactly once."; exit 1; }
           done
 
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Admin/Users" -o "$USERS_HTML"
@@ -395,17 +453,31 @@ jobs:
           [[ "$OUT_OF_SCOPE_CREATE_STATUS" == "200" ]] || { echo "Out-of-scope create should return validation view, got $OUT_OF_SCOPE_CREATE_STATUS."; exit 1; }
           grep -q "Select a department assigned to your account" "$DETAILS_HTML" || { echo "Out-of-scope create was not rejected by server-side scope validation."; exit 1; }
 
-          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Edit/$LETTER_ID" -o "$DETAILS_HTML"
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Create" -o "$DETAILS_HTML"
+          ARCHIVER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          [[ -n "$ARCHIVER_CREATE_TOKEN" ]] || { echo "Scoped creator form token missing."; exit 1; }
+          ARCHIVER_DRAFT_URL="$(curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --write-out '%{url_effective}' \
+            --data-urlencode "__RequestVerificationToken=$ARCHIVER_CREATE_TOKEN" \
+            --data-urlencode "LetterDate=2026-12-13" \
+            --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=Administration" \
+            --data-urlencode "Subject=CI Scoped Creator Draft" \
+            --data-urlencode "ContentHtml=<p>Owned draft for scope validation</p>" \
+            "$BASE/Letters/Create" -o "$DETAILS_HTML")"
+          ARCHIVER_DRAFT_ID="${ARCHIVER_DRAFT_URL##*/}"
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Edit/$ARCHIVER_DRAFT_ID" -o "$DETAILS_HTML"
           EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
-          [[ -n "$EDIT_TOKEN" ]] || { echo "Scoped edit form token missing."; exit 1; }
+          [[ -n "$EDIT_TOKEN" ]] || { echo "Owned draft edit form token missing."; exit 1; }
           OUT_OF_SCOPE_EDIT_STATUS="$(curl --silent --output "$DETAILS_HTML" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$EDIT_TOKEN" \
+            --data-urlencode "Id=$ARCHIVER_DRAFT_ID" \
             --data-urlencode "LetterDate=2026-12-13" \
             --data-urlencode "Showroom=CI Test Showroom" \
             --data-urlencode "Department=CI Other Department" \
             --data-urlencode "Subject=Tampered out of scope edit" \
             --data-urlencode "ContentHtml=<p>Must not be saved</p>" \
-            "$BASE/Letters/Edit/$LETTER_ID")"
+            "$BASE/Letters/Edit/$ARCHIVER_DRAFT_ID")"
           [[ "$OUT_OF_SCOPE_EDIT_STATUS" == "200" ]] || { echo "Out-of-scope edit should return validation view, got $OUT_OF_SCOPE_EDIT_STATUS."; exit 1; }
           grep -q "Select a department assigned to your account" "$DETAILS_HTML" || { echo "Out-of-scope edit was not rejected by server-side scope validation."; exit 1; }
 
@@ -444,6 +516,130 @@ jobs:
           PY
           )"
           [[ -n "$CIARCHIVER_ID" && -n "$CIADMIN_ID" ]] || { echo "Could not resolve Superadmin toggle target IDs."; exit 1; }
+          # Use the existing scoped creator/archivist account as a manager so the
+          # end-to-end workflow tests do not exceed the per-IP login attempt limit.
+          CI_BASIC_ID="$(python3 - "$USERS_HTML" ci-basic <<'PY'
+          import re, sys
+          html = open(sys.argv[1], encoding="utf-8").read()
+          match = re.search(r'data-username="' + re.escape(sys.argv[2]) + r'" data-user-id="(\d+)"', html)
+          print(match.group(1) if match else "")
+          PY
+          )"
+          [[ -n "$CI_BASIC_ID" ]] || { echo "Could not resolve basic user account ID."; exit 1; }
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SUPERADMIN_USERS_TOKEN" \
+            --data-urlencode "id=$CIARCHIVER_ID" --data-urlencode "displayName=CI Archiver" \
+            --data-urlencode "role=CI Scoped Creator Archivist" --data-urlencode "departmentIds=2" \
+            --data-urlencode "showroomIds=1" --data-urlencode "reportingManagerId=" \
+            "$BASE/Admin/UpdateUserAssignment" -o /dev/null
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SUPERADMIN_USERS_TOKEN" \
+            --data-urlencode "id=$CI_BASIC_ID" --data-urlencode "displayName=CI Basic" \
+            --data-urlencode "role=User" --data-urlencode "departmentIds=1" \
+            --data-urlencode "showroomIds=1" --data-urlencode "reportingManagerId=$CIARCHIVER_ID" \
+            "$BASE/Admin/UpdateUserAssignment" -o /dev/null
+
+          # A non-Superadmin creator with no Reporting Manager must be able to self-approve.
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$ARCHIVER_DRAFT_ID" -o "$DETAILS_HTML"
+          SELF_SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SELF_SUBMIT_TOKEN" --data-urlencode "id=$ARCHIVER_DRAFT_ID" \
+            "$BASE/Letters/SubmitForApproval" -o "$DETAILS_HTML"
+          grep -q "No Reporting Manager is assigned. You can approve this draft yourself." "$DETAILS_HTML" || { echo "Unassigned creator was not offered self-approval."; exit 1; }
+          SELF_APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SELF_APPROVE_TOKEN" --data-urlencode "id=$ARCHIVER_DRAFT_ID" \
+            "$BASE/Letters/Approve" -o "$DETAILS_HTML"
+          SELF_USER_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000006"
+          grep -q "$SELF_USER_EXPECTED_REFERENCE" "$DETAILS_HTML" || { echo "Unassigned standard user could not self-approve and receive a reference."; exit 1; }
+
+          : > "$READER_COOKIE_JAR"
+          curl --silent --show-error --fail --cookie-jar "$READER_COOKIE_JAR" "$BASE/Account/Login" -o "$READER_LOGIN_HTML"
+          SUBORDINATE_LOGIN_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$READER_LOGIN_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SUBORDINATE_LOGIN_TOKEN" \
+            --data-urlencode "username=ci-basic" --data-urlencode "password=CiBasicPassword123!Aa" \
+            "$BASE/Account/Login" -o /dev/null
+
+          curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Create" -o "$LETTER_CREATE_HTML"
+          SUBORDINATE_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
+          MANAGER_LETTER_URL="$(curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
+            --write-out '%{url_effective}' \
+            --data-urlencode "__RequestVerificationToken=$SUBORDINATE_CREATE_TOKEN" \
+            --data-urlencode "LetterDate=2026-12-13" --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=Administration" --data-urlencode "Subject=CI Manager Approval Test" \
+            --data-urlencode "ContentHtml=<p>Approval must be by the assigned manager</p>" \
+            "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
+          MANAGER_LETTER_ID="${MANAGER_LETTER_URL##*/}"
+          curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$MANAGER_LETTER_ID" -o "$LETTER_DETAILS_HTML"
+          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$MANAGER_LETTER_ID" \
+            "$BASE/Letters/SubmitForApproval" -o "$LETTER_DETAILS_HTML"
+          grep -q "CI Archiver" "$LETTER_DETAILS_HTML" || { echo "Submitted letter was not routed to its Reporting Manager."; exit 1; }
+          SELF_APPROVE_STATUS="$(curl --silent --output /dev/null --dump-header "$AUTH_HEADERS" --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$MANAGER_LETTER_ID" "$BASE/Letters/Approve")"
+          [[ "$SELF_APPROVE_STATUS" == "302" ]] && grep -qi "/Account/Denied" "$AUTH_HEADERS" || { echo "Creator bypassed assigned Reporting Manager approval (HTTP $SELF_APPROVE_STATUS)."; exit 1; }
+
+          APPROVALS_STATUS="$(curl --silent --output "$DETAILS_HTML" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Approvals")"
+          [[ "$APPROVALS_STATUS" == "200" ]] || { echo "Assigned manager cannot open approval inbox (HTTP $APPROVALS_STATUS)."; exit 1; }
+          grep -q "CI Manager Approval Test" "$DETAILS_HTML" || { echo "Assigned approval is missing from the manager inbox."; exit 1; }
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$MANAGER_LETTER_ID" -o "$DETAILS_HTML"
+          MANAGER_APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$MANAGER_APPROVE_TOKEN" --data-urlencode "id=$MANAGER_LETTER_ID" \
+            "$BASE/Letters/Approve" -o "$DETAILS_HTML"
+          MANAGER_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000007"
+          grep -q "$MANAGER_EXPECTED_REFERENCE" "$DETAILS_HTML" || { echo "Assigned manager did not approve and number the letter."; exit 1; }
+          MANAGER_PDF_STATUS="$(curl --silent --output "$PDF_FILE" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Pdf/$MANAGER_LETTER_ID")"
+          [[ "$MANAGER_PDF_STATUS" == "200" && "$(head -c 4 "$PDF_FILE")" == "%PDF" ]] || { echo "Approver could not retrieve the issued PDF outside their normal scope."; exit 1; }
+
+          # Rejection must retain no reference; creator can correct and resubmit.
+          curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Create" -o "$LETTER_CREATE_HTML"
+          SUBORDINATE_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
+          REJECT_LETTER_URL="$(curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
+            --write-out '%{url_effective}' \
+            --data-urlencode "__RequestVerificationToken=$SUBORDINATE_CREATE_TOKEN" \
+            --data-urlencode "LetterDate=2026-12-13" --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=Administration" --data-urlencode "Subject=CI Rejection and Resubmission Test" \
+            --data-urlencode "ContentHtml=<p>Initial rejected draft</p>" \
+            "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
+          REJECT_LETTER_ID="${REJECT_LETTER_URL##*/}"
+          curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$LETTER_DETAILS_HTML"
+          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
+            "$BASE/Letters/SubmitForApproval" -o /dev/null
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$DETAILS_HTML"
+          REJECT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          REJECT_STATUS="$(curl --silent --show-error --output "$DETAILS_HTML" --write-out '%{http_code}' --cookie "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$REJECT_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
+            --data-urlencode "reason=Incorrect recipient details" "$BASE/Letters/Reject")"
+          [[ "$REJECT_STATUS" == "302" ]] || { echo "Manager rejection failed (HTTP $REJECT_STATUS)."; exit 1; }
+          curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$LETTER_DETAILS_HTML"
+          grep -q "Incorrect recipient details" "$LETTER_DETAILS_HTML" || { echo "Rejection reason was not returned to creator."; exit 1; }
+          grep -q "Reference number not yet assigned" "$LETTER_DETAILS_HTML" || { echo "Rejected draft unexpectedly received a reference number."; exit 1; }
+          curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Edit/$REJECT_LETTER_ID" -o "$LETTER_CREATE_HTML"
+          EDIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
+          RESUBMIT_STATUS="$(curl --silent --show-error --output "$LETTER_DETAILS_HTML" --write-out '%{http_code}' --cookie "$READER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$EDIT_TOKEN" --data-urlencode "Id=$REJECT_LETTER_ID" \
+            --data-urlencode "LetterDate=2026-12-13" --data-urlencode "Showroom=CI Test Showroom" \
+            --data-urlencode "Department=Administration" --data-urlencode "Subject=CI Corrected Resubmitted Letter" \
+            --data-urlencode "ContentHtml=<p>Corrected content</p>" "$BASE/Letters/Edit/$REJECT_LETTER_ID")"
+          [[ "$RESUBMIT_STATUS" == "302" ]] || { echo "Creator could not edit rejected draft (HTTP $RESUBMIT_STATUS)."; exit 1; }
+          curl --silent --show-error --fail --cookie "$READER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$LETTER_DETAILS_HTML"
+          SUBMIT_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$READER_COOKIE_JAR" --cookie-jar "$READER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$SUBMIT_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
+            "$BASE/Letters/SubmitForApproval" -o /dev/null
+          curl --silent --show-error --fail --cookie "$ARCHIVER_COOKIE_JAR" "$BASE/Letters/Details/$REJECT_LETTER_ID" -o "$DETAILS_HTML"
+          MANAGER_APPROVE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$DETAILS_HTML" | head -n1)"
+          curl --silent --show-error --fail --location --cookie "$ARCHIVER_COOKIE_JAR" --cookie-jar "$ARCHIVER_COOKIE_JAR" \
+            --data-urlencode "__RequestVerificationToken=$MANAGER_APPROVE_TOKEN" --data-urlencode "id=$REJECT_LETTER_ID" \
+            "$BASE/Letters/Approve" -o "$DETAILS_HTML"
+          RESUBMITTED_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000008"
+          grep -q "$RESUBMITTED_EXPECTED_REFERENCE" "$DETAILS_HTML" || { echo "Resubmitted letter was not approved and numbered."; exit 1; }
+
           PROMOTE_RESULT="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
             --data-urlencode "__RequestVerificationToken=$SUPERADMIN_USERS_TOKEN" --data-urlencode "id=$CIARCHIVER_ID" \
             "$BASE/Admin/ToggleSuperAdmin")"
