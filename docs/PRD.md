@@ -96,4 +96,6 @@ See [the current-state architecture and operational trust boundaries](ARCHITECTU
 - V3: employee/vendor integration, digital signatures, template library and API integrations.
 
 ## 9. Acceptance criteria
+
+See the [requirements traceability matrix](REQUIREMENTS_TRACEABILITY.md) for source and test evidence, current implementation disposition and remaining acceptance gates.
 Users can create and save drafts without consuming a reference number; letters are approved by the assigned Reporting Manager or self-approved only when no manager is assigned; each successfully approved letter receives exactly one unique reference; correspondence and PDFs are centrally retained; archive searches return the right letter quickly; output matches approved stationery; and creation, submission, decisions, numbering and manager assignment changes are auditable. See [Reporting Manager Approval Workflow](REPORTING-MANAGER-APPROVAL-WORKFLOW.md) for detailed state, authorization, migration and acceptance requirements.
