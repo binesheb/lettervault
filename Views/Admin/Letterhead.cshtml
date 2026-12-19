@@ -112,7 +112,7 @@
                 <div class="row g-2"><div class="col-6"><label asp-for="ReferencePrefix" class="form-label">Prefix</label><input asp-for="ReferencePrefix" class="form-control" maxlength="20" required/></div><div class="col-6"><label asp-for="ReferenceSequencePadding" class="form-label">Sequence digits</label><input asp-for="ReferenceSequencePadding" class="form-control" type="number" min="1" max="12" required/></div></div>
                 <p class="form-text">Required tokens: {PREFIX}, {SHOWROOM}, {DEPARTMENT}, {YEAR}, {SEQ}. Existing issued references never change.</p>
             }
-            <details class="mt-2"><summary class="small">Legacy HTML header/footer fields</summary><div class="mt-2"><label asp-for="HeaderHtml" class="form-label">Header HTML</label><textarea asp-for="HeaderHtml" class="form-control" rows="3"></textarea><label asp-for="FooterHtml" class="form-label mt-2">Footer HTML</label><textarea asp-for="FooterHtml" class="form-control" rows="3"></textarea></div></details>
+            <details class="mt-2"><summary class="small">Legacy fallback HTML header/footer (used only when no master artwork is installed)</summary><div class="mt-2"><label asp-for="HeaderHtml" class="form-label">Header HTML</label><textarea asp-for="HeaderHtml" class="form-control" rows="3"></textarea><label asp-for="FooterHtml" class="form-label mt-2">Footer HTML</label><textarea asp-for="FooterHtml" class="form-control" rows="3"></textarea></div></details>
         </form>
     </div>
     <div class="col-xl-7">
