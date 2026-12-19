@@ -1,6 +1,6 @@
 # Implementation status — active development
 
-Last updated: 2026-12-17
+Last updated: 2026-12-19
 
 Architecture and security references: [Current-state architecture](ARCHITECTURE.md), [Security policy](../SECURITY.md), [Canonical implementation roadmap](IMPLEMENTATION-ROADMAP.md).
 
@@ -20,8 +20,8 @@ LetterVault is an active development build. The requested first-run setup, Super
 | User administration | Implemented; CI smoke-tested | Create, disable/enable, reset password, update role/organization assignments and optionally assign an active Reporting Manager with approval permission. Self/circular reporting is rejected; pending approvers cannot be disabled or stripped of approval permission. |
 | Department/showroom master | Implemented | Unique shortcodes, display name, address, state, GSTIN and individual phone fields. |
 | Letter creation/edit | Implemented; CI smoke-tested | Date → Showroom → Department; new letters save as unnumbered Drafts; only the creator can edit Draft/Rejected letters; content is sanitized. |
-| Reference numbering | Implemented; CI smoke-tested | JSPL/SHOWROOM-CODE/DEPARTMENT-CODE/YYYY-YY/000001; per showroom/department/FY counter; allocated only during successful approval; approval, counter, reference and audit event commit in one transaction. CI verifies sequential and concurrent allocation. |
-| Approval workflow | Implemented on feature branch; CI smoke-tested | Optional Reporting Manager routing; creator self-approval only when no manager is assigned; manager-only approval/rejection, reasoned rejection/resubmission, approval inbox and narrow approver access. |
+| Reference numbering | Implemented; CI smoke-tested | Configurable template defaults to `JSPL/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}`; per showroom/department/FY counter derived from letter date; allocated only during successful approval; approval, counter, reference and audit event commit in one transaction. CI verifies sequential and concurrent allocation. |
+| Approval workflow | Implemented on main; CI smoke-tested | Optional Reporting Manager routing; creator self-approval only when no manager is assigned; manager-only approval/rejection, reasoned rejection/resubmission, approval inbox and narrow approver access. |
 | Search and archive | Implemented; CI smoke-tested | Server-side scope, Draft/Pending/Rejected/Approved/Archived filters, pagination; only approved letters can be archived/restored. |
 | Company branding | Implemented | Logo stored in persistent volume; file-signature checks and 2 MB limit. |
 | Letterhead | Partially implemented | Showroom-specific details render in preview/PDF; final approved stationery geometry and print fidelity still require business approval. |
@@ -29,7 +29,7 @@ LetterVault is an active development build. The requested first-run setup, Super
 | Audit | Partially implemented | Draft creation/update, submission, approval/rejection, reference allocation, manager assignment, PDF download and archive/restore are recorded; broader login/view/search and security-event coverage remains. |
 | Database schema lifecycle | Not production-ready | Existing schema is upgraded with additive SQL and EnsureCreated; a formal EF Core migration/adoption process is still required. `ops/sqlserver-preflight.sql` provides read-only inventory before planning adoption. |
 | Docker deployment | Implemented, not production-certified | Compose stack and installer preserve persistent volumes; CI uses disposable containers only. |
-| CI | .NET 10 pipeline passed; security and dependency checks passed | Run #459 passed NuGet vulnerability audit, Release build, authorization/approval policy tests, installer syntax and full SQL Server/Docker Compose workflow smoke test. No staging or restored-legacy-database rehearsal has been performed. |
+| CI | .NET 10 pipeline passed; security and dependency checks passed | Run #466 passed NuGet vulnerability audit, Release build, authorization/approval policy tests, installer syntax and full SQL Server/Docker Compose workflow smoke test for the merged Reporting Manager workflow. No staging or restored-legacy-database rehearsal has been performed. |
 
 ## Required before production rollout
 
@@ -124,3 +124,12 @@ A .NET 10 migration has been committed to the application and test project, with
 - PRD updated to v1.1 and roadmap item LV-WF-001 added.
 - **Implementation status: IN PROGRESS on the feature branch.** Application changes now cover optional Reporting Manager assignment, cycle/self-assignment validation, approver snapshotting at submission, draft/pending/rejected/approved states, self-approval only without a manager, manager-only approval/rejection, transactional reference allocation, approval inbox, PDF access for assigned approvers, audit events and legacy schema upgrade logic.
 - GitHub Actions run #466 on implementation commit `729a353` passed restore, NuGet vulnerability audit, Release build, authorization-policy tests, installer syntax validation and the full SQL Server/Docker Compose smoke test. The smoke test covers unnumbered drafts, self-approval without a manager, assigned-manager routing, creator bypass denial, manager inbox and cross-scope review, approval/PDF, rejection, correction/resubmission and concurrent reference allocation. Existing production data and deployment have not been touched; a restored legacy-database upgrade rehearsal and staging acceptance remain outstanding.
+
+
+## Main-branch merge verification — 2026-12-19
+
+- PR #17 (optional Reporting Manager approval workflow) is merged into `main` at commit `09d644e87fe508c8fe1f471335786a79d16ba51c`; CI run #466 passed the full workflow.
+- PR #18 (safe in-place updater) is merged into `main` at commit `38338833d893fc279b2b9941ad065fe8e3f090bd`; CI run #479 passed all nine workflow steps. `CookieSecurePolicy.Always` and loopback-only host binding remain in force.
+- PR #19 (reference-template single-source formatting and duplicate-token validation) is merged into `main` at commit `fab860be43b6d84777a766fdbab5e9a0f23a657e`; CI run #480 passed all nine workflow steps.
+- PR #20 is superseded by the current documentation reconciliation PR because its base branch moved during the engineering review.
+- Production readiness remains separate from repository merge status. Staging acceptance, restored legacy-database rehearsal, SQL Server certificate validation, QuestPDF licensing, backup/restore and production network verification remain open.
