@@ -394,4 +394,12 @@ The application workflow is implemented on this feature branch and passed GitHub
 - PR #18 merged the safe in-place updater. Its final CI run #479 passed all workflow steps. The merge deliberately retained `CookieSecurePolicy.Always` and loopback-only host binding; direct plaintext HTTP and default all-interface exposure were not adopted.
 - PR #19 merged reference-template single-source formatting and duplicate-token validation. Its final CI run #480 passed all workflow steps.
 - PR #21 merged the PRD/README/implementation-status reconciliation and the requirements traceability matrix into `main` at commit `0c6382fc2e9dae86a6f47a734ade1dc5511df344`.
-- Older branches and closed PRs are not to be merged again without a file-level comparison: some contain obsolete application trees or superseded product decisions. In particular, the unmerged Mailcow proxy experiment is outside this repository's approved application change scope.
+### Retired and unmerged work — merge disposition
+
+- **PR #2 / `feature/github-auto-deployment`: CLOSED, NOT MERGED.** The old auto-deployment proposal has unresolved P2 review findings: deploy-account access to root-owned mode-600 `.env`, SSH port not configurable, lock file under shared `/tmp` susceptible to symlink abuse, and a same-SHA early exit that can report success while the service is unhealthy. Do not merge this branch as-is. The manual `update.sh` from PR #18 is the current supported repository updater; a redesigned gated deployment can be proposed separately after these issues are addressed.
+- **PR #3: CLOSED, NOT MERGED; superseded by PR #4**, which is merged. Do not merge PR #3 again.
+- **PR #14 / `docs/rewrite-prd-baseline`: CLOSED, NOT MERGED.** Its calendar-year, organisation-wide numbering decision conflicts with the implemented showroom + department + financial-year model. The useful governance intent was recreated in PR #21 using the current product behaviour; do not merge the old PRD wholesale.
+- **`feat/mailcow-https-deployment`: no merged PR.** Its script edits Mailcow configuration, changes Mailcow ACME SANs, writes an Nginx virtual host and restarts Mailcow Nginx. This is an external infrastructure change, not an approved LetterVault application change; keep it out of `main` unless separately approved and reviewed.
+- **`feat/initial-foundation`: obsolete prototype tree** under `src/LetterVault.Web`, duplicating the current root application structure. Do not merge it.
+- Branches associated with already merged PRs are historical refs. Because several PRs were squash-merged, Git commit ancestry may still show those branches as ahead/diverged; compare resulting file content and PR merge records rather than re-merging their commits.
+
