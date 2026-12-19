@@ -24,13 +24,17 @@ jobs:
       - name: Run authorization policy tests
         run: dotnet test tests/LetterVault.Tests/LetterVault.Tests.csproj --configuration Release
       - name: Validate installer syntax
-        run: bash -n install.sh
+        run: |
+          bash -n install.sh
+          bash -n update.sh
+          ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
       - name: Compose and container smoke test
         env:
           SA_PASSWORD: "CiStrongPassword123!Aa"
           LETTERVAULT_COMPANY_NAME: "LetterVault CI"
           LETTERVAULT_SETUP_TOKEN: "CiFirstRunSetupToken_ChangeMe_2026"
           LETTERVAULT_PORT: "31888"
+          LETTERVAULT_BIND_ADDRESS: "127.0.0.1"
         run: |
           set -euo pipefail
           docker compose config -q

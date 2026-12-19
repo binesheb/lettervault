@@ -33,8 +33,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.Name = "LetterVault.Auth";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Lax;
-        // Authentication cookies must never be sent over an HTTP connection, including direct-IP access.
-        // The trusted reverse proxy must terminate public HTTPS and forward X-Forwarded-Proto.
+        // Authentication cookies must never be sent over an HTTP connection.
+        // Production access must use the approved HTTPS edge/reverse proxy.
         o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         o.SlidingExpiration = true;
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
