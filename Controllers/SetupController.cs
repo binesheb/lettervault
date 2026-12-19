@@ -53,15 +53,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-            await db.Database.ExecuteSqlRawAsync("""
-                DECLARE @result int;
-                EXEC @result = sp_getapplock
-                    @Resource = 'LetterVault_FirstRunSetup',
-                    @LockMode = 'Exclusive',
-                    @LockOwner = 'Transaction',
-                    @LockTimeout = 15000;
-                IF @result < 0 THROW 51000, 'Could not acquire first-run setup lock.', 1;
-                """);
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(742901001)");
 
             if (await db.SetupStates.AnyAsync(x => x.Id == 1 && x.IsComplete) || await db.Users.AnyAsync())
             {
