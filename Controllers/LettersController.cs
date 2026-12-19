@@ -195,9 +195,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             (x.Status == "Approved" || x.Status == "Archived"));
         if (letter is null) return NotFound();
         if (letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
-        var printer = await db.Users.AsNoTracking().Where(x => x.Id == CurrentUserId())
-            .Select(x => x.DisplayName).SingleOrDefaultAsync();
-        var bytes = await pdf.GenerateAsync(letter, printer);
+        var bytes = await GetIssuedPdfAsync(letter);
         await audit.WriteAsync(CurrentUserId(), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
     }
@@ -210,8 +208,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         letter ??= await db.Letters.FirstOrDefaultAsync(x => x.Id == id && x.ApproverUserId == userId && x.DecisionById == userId && (x.Status == "Approved" || x.Status == "Archived"));
         if (letter is null || letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
-        var printer = await db.Users.AsNoTracking().Where(x => x.Id == userId).Select(x => x.DisplayName).SingleOrDefaultAsync();
-        var bytes = await pdf.GenerateAsync(letter, printer);
+        var bytes = await GetIssuedPdfAsync(letter);
         await audit.WriteAsync(userId, "PDF opened for printing", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf");
     }
@@ -378,7 +375,9 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.PreviewCompanyName = string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name;
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
-        ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(head?.TemplateArtworkPath);
+        var artworkRoot = configuration["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "branding");
+        ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(head?.TemplateArtworkPath) &&
+            System.IO.File.Exists(Path.Combine(artworkRoot, head.TemplateArtworkPath));
         ViewBag.PreviewArtworkUrl = Url.Action("LetterheadArtwork", "Admin") + "?v=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         ViewBag.HeaderDetailsLeftPercent = head?.HeaderDetailsLeftPercent ?? 66;
         ViewBag.HeaderDetailsTopPercent = head?.HeaderDetailsTopPercent ?? 2.2;
@@ -397,6 +396,27 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         safe = System.Text.RegularExpressions.Regex.Replace(safe, "<[^>]+>", " ");
         var decoded = System.Net.WebUtility.HtmlDecode(safe).Replace("\u00a0", " ");
         return System.Text.RegularExpressions.Regex.Replace(decoded, @"[ \t]+", " ").Replace(" \r\n", "\r\n").Trim();
+    }
+
+    private async Task<byte[]> GetIssuedPdfAsync(Letter letter)
+    {
+        var directory = Path.GetFullPath(configuration["LETTERVAULT_STORAGE_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "letters"));
+        if (!string.IsNullOrWhiteSpace(letter.PdfFilePath))
+        {
+            var storedPath = Path.GetFullPath(letter.PdfFilePath);
+            if (storedPath.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.Ordinal) && System.IO.File.Exists(storedPath))
+                return await System.IO.File.ReadAllBytesAsync(storedPath);
+        }
+
+        // Older issued records without a stored PDF are rendered once using the
+        // currently approved master, then pinned for subsequent print/download.
+        var bytes = await pdf.GenerateAsync(letter);
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, $"letter-{letter.Id}.pdf");
+        await System.IO.File.WriteAllBytesAsync(path, bytes);
+        letter.PdfFilePath = path;
+        await db.SaveChangesAsync();
+        return bytes;
     }
 
     private async Task<byte[]> StorePdfAsync(Letter letter)
