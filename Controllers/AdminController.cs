@@ -61,7 +61,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "That username already exists.";
             return RedirectToAction(nameof(Users));
         }
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         if (reportingManagerId.HasValue && !await CanBeReportingManagerAsync(reportingManagerId.Value))
         {
             await transaction.RollbackAsync();
@@ -86,7 +86,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "users.manage")]
     public async Task<IActionResult> ToggleActive(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         await AcquireSuperadminGovernanceLockAsync();
         var user = await db.Users.FindAsync(id);
         if (user is null)
@@ -129,7 +129,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "superadmin")]
     public async Task<IActionResult> ToggleSuperAdmin(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         await AcquireSuperadminGovernanceLockAsync();
         var user = await db.Users.FindAsync(id);
         if (user is null)
@@ -193,7 +193,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "users.manage")]
     public async Task<IActionResult> UpdateUserAssignment(int id, string? displayName, string? role, int[]? departmentIds, int[]? showroomIds, int? reportingManagerId)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var user = await db.Users.Include(x => x.DepartmentAssignments).Include(x => x.ShowroomAssignments)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (user is null) return NotFound();
@@ -343,7 +343,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (name.Length is < 2 or > 80 || !validProfile ||
             (isCustom && !PermissionCatalog.IsValid(selectedPermissions)))
         { TempData["Error"] = "Enter a valid role name and select at least one valid module/action permission for a custom role."; return RedirectToAction(nameof(Organization)); }
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var item = id.HasValue ? await db.Roles.FindAsync(id.Value) : new AppRole { Name = name, PermissionProfile = permissionProfile!, PermissionsJson = "[]" };
         if (item is null) return NotFound();
         if (await db.Roles.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
