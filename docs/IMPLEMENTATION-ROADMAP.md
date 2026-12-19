@@ -4,6 +4,21 @@
 
 Repository: `binesheb/lettervault`. This roadmap governs requirements, implementation, security, testing, release and operations. Establish project scope, users, data classes, supported platforms and integrations from repository evidence; unknowns remain NOT ASSESSED.
 
+## Current database platform change — 2026-12-19
+
+The PostgreSQL 18 clean-install conversion is being developed on branch feat/postgresql-clean-reinstall and pull request #24. This supersedes the earlier SQL Server production-edition and SQL TLS work items as the active database direction. The old SQL Server notes below are historical evidence for the previous deployment, not requirements for the new PostgreSQL stack.
+
+- Provider: Npgsql EF Core 10.
+- Database: PostgreSQL 18, private Compose service, no host-published database port.
+- Runtime role: lettervault_app, non-superuser, owns application schema for EF migrations.
+- Schema lifecycle: checked-in initial PostgreSQL migration and model snapshot; startup uses Database.MigrateAsync().
+- Reference numbering: atomic PostgreSQL ON CONFLICT upsert in the approval transaction.
+- Setup and Superadmin governance: transaction-scoped PostgreSQL advisory locks.
+- Correspondence state changes: PostgreSQL FOR UPDATE row locks.
+- Reset boundary: clean reinstall only; existing SQL Server database/PDF/branding data is not imported and is permanently removed only after explicit reset confirmation.
+
+Verification must include PostgreSQL Compose startup, migration history/schema assertions, non-superuser role assertion, end-to-end approval/PDF tests, concurrent reference allocation and clean-reinstall shell checks. Production host, backup/restore, HTTPS/firewall and business acceptance remain separate gates.
+
 ## Industry baseline
 
 - [NIST SSDF SP 800-218 v1.1](https://csrc.nist.gov/pubs/sp/800/218/final) — secure development lifecycle.
@@ -26,7 +41,7 @@ Repository: `binesheb/lettervault`. This roadmap governs requirements, implement
 |---|---|---|
 | P0 Discovery | Scoped review of primary PRD, application services, tests, dependencies/CI evidence, deployment docs, branches and PRs | COMPLETED — not an exhaustive file-by-file or production audit |
 | P1 Design | Architecture and data flows documented; threat model, ADRs and acceptance criteria still require completion | IN PROGRESS |
-| P2 Foundation | .NET 10 build, dependency audit, policy tests and Docker/SQL smoke harness exist; further supply-chain hardening remains | IN PROGRESS |
+| P2 Foundation | .NET 10 build, dependency audit, policy tests and Docker/PostgreSQL smoke harness exist; further supply-chain hardening remains | IN PROGRESS |
 | P3 Implementation | Core correspondence and approval workflows implemented; migration and several acceptance items remain | IN PROGRESS |
 | P4 Assurance | Dependency audit, policy tests and CI smoke tests exist; broader security/integration/recovery evidence remains | IN PROGRESS |
 | P5 Release | Production release blocked by open critical/high gates, licensing, staging and recovery evidence | BLOCKED |
@@ -106,7 +121,7 @@ Authoritative product requirements: [PRD](PRD.md). Current-state architecture: [
 | LV-DB-001 | Replace startup `EnsureCreated` plus hand-written schema alterations with reviewed, versioned EF Core migrations and a safe adoption path for existing databases. A read-only preflight inventory script and a detailed adoption runbook now support the discovery and planning phases; no migrations have been created or applied. | Critical | OPEN | Migration from empty DB and representative restored legacy DB; idempotency, data preservation, rollback/forward recovery documented |
 | LV-OPS-001 | Resolve production SQL Server edition/licensing. Compose now supports `MSSQL_PID` override but defaults to Developer for compatibility; Developer cannot be used for production. A read-only SQL preflight script reports current edition, version, data/log size, recovery model, compatibility level and approximate table counts. | Critical | IN PROGRESS | Run `ops/sqlserver-preflight.sql` on the current database, select Express only if 10 GB/compute/memory limits and measured workload fit, otherwise select licensed Standard; validate backup/restore |
 | LV-SEC-001 | Enforce HTTPS at the production edge and secure authentication cookies. Application cookie policy is now `CookieSecurePolicy.Always` (commit `3eef25d1c11d98c07fae63c1cb2e58d76af5cd0a`; run #346 passed). External HTTPS enforcement, trusted-proxy configuration, actual deployed host-port binding and production firewall remain unverified. Compose and the installer now default the host binding to loopback; run #383 will verify the effective Compose port mapping. | Critical | IN PROGRESS | CI run #358 success for cookie attributes; HTTPS-only staging, trusted-proxy spoofing tests, host binding and firewall evidence still required |
-| LV-QA-001 | Add authenticated MVC + EF Core integration coverage for `GET /Letters`, login/session, scoped and unscoped users, empty and populated DB, rendered Razor markup, direct PDF and negative authorization routes. Historical review notes existing CI's login-endpoint smoke test did not authenticate or request the correspondence list. | Critical | OPEN | CI runs against disposable SQL Server; assertions cover status, rendered content, cookies, scope and direct endpoints |
+| LV-QA-001 | Add authenticated MVC + EF Core integration coverage for `GET /Letters`, login/session, scoped and unscoped users, empty and populated DB, rendered Razor markup, direct PDF and negative authorization routes. Historical review notes existing CI's login-endpoint smoke test did not authenticate or request the correspondence list. | Critical | OPEN | CI runs against disposable PostgreSQL; assertions cover status, rendered content, cookies, scope and direct endpoints |
 | LV-SEC-002 | Maintain output sanitization before `Html.Raw` rendering and add regression tests for legacy stored correspondence HTML. Current `LettersController.Details` sanitizes stored content before the Razor view renders it; create/edit paths also sanitize. Regression tests cover script elements, event handlers, JavaScript URLs and supported safe formatting. | High | VERIFIED | Source rechecked; HtmlSanitizerTests passed in GitHub Actions run #359 (`49337499304`) on 2026-12-14 |
 | LV-SEC-003 | Add production exception handling, structured request logging and correlation IDs; never expose stack traces, SQL details, secrets or personal data to clients. | High | OPEN | Integration tests for safe error responses; structured logs correlate failed request without sensitive values |
 | LV-AUD-001 | Make audit records transactionally consistent with the business action, or use a durable outbox; expand audit coverage to authentication, viewing/download policy, permission changes, user/role changes and organization settings as risk requires. | High | OPEN | Failure-injection tests prove no silent unaudited commit; event coverage matrix and tamper/access controls |
