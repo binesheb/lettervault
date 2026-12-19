@@ -11,6 +11,7 @@
     var canSubmit = isCreator && (Model.Status is "Draft" or "Rejected")
         && (User.HasClaim("LetterVault.Permission", "letters.create") || User.IsInRole("Superadmin"));
     var isIssued = Model.Status is "Approved" or "Archived";
+    var canViewPdf = User.HasClaim("LetterVault.Permission", "letters.pdf") || User.IsInRole("Superadmin");
 }
 @if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
 @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
@@ -83,20 +84,27 @@
     <div class="col">Created: @Model.CreatedDate.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div>
     @if (Model.SubmittedDate.HasValue) { <div class="col">Submitted: @Model.SubmittedDate.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div> }
 </div>
-<div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Document preview</h2><span class="small text-secondary">Same master used by the PDF renderer</span></div>
-<div class="a4-preview-stage letter-detail-preview">
-    <div class="a4-preview-pages">
-        <article class="a4-paper has-letterhead-layer letter-document-preview" id="letterDocumentPreview"
-            style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
-            <partial name="_LetterheadLayer" />
-            <main class="a4-document-content">
-                <div class="a4-meta-row"><strong>Ref: @(Model.ReferenceNo ?? "Pending approval")</strong><span>@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
-                <h3 class="a4-subject">@Model.Subject</h3>
-                <div class="a4-body">@Html.Raw(Model.ContentHtml)</div>
-                <div class="mt-4 small fw-semibold">Prepared by : @Model.CreatedBy?.DisplayName</div>
-            </main>
-            <footer class="a4-page-footer">Page 1</footer>
-        </article>
+<div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Document preview</h2><span class="small text-secondary">Approved stationery · A4 portrait</span></div>
+@if (isIssued && canViewPdf) {
+    <div class="letter-issued-pdf-preview border rounded overflow-hidden">
+        <iframe title="Issued letter PDF preview" src="@Url.Action("Print", new { id = Model.Id })" loading="lazy"></iframe>
     </div>
-</div>
+} else {
+    <div class="a4-preview-stage letter-detail-preview">
+        <div class="a4-preview-pages">
+            <article class="a4-paper has-letterhead-layer letter-document-preview" id="letterDocumentPreview"
+                style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
+                <partial name="_LetterheadLayer" />
+                <main class="a4-document-content">
+                    <div class="a4-meta-row"><strong>Ref: @(Model.ReferenceNo ?? "Pending approval")</strong><span>@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
+                    <h3 class="a4-subject">@Model.Subject</h3>
+                    <div class="a4-body">@Html.Raw(Model.ContentHtml)</div>
+                    <div class="mt-4 small fw-semibold">Prepared by : @Model.CreatedBy?.DisplayName</div>
+                </main>
+                <footer class="a4-page-footer">Page 1</footer>
+            </article>
+        </div>
+    </div>
+}
+
 <div class="text-secondary small mt-3">Last modified: @(Model.ModifiedDate?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? "Not modified")</div>
