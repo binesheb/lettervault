@@ -55,8 +55,8 @@
 /* Letterhead Studio: A4 master artwork and movable showroom placeholder. */
 .letterhead-studio-stage{background:#e9edf2;border:1px solid #dfe4ea;border-radius:14px;padding:1rem;display:flex;justify-content:center;overflow:auto;max-height:calc(100vh - 180px)}
 .letterhead-studio-page{position:relative;isolation:isolate;width:min(100%,210mm);aspect-ratio:210/297;background:#fff;box-shadow:0 8px 28px rgba(20,35,50,.18);overflow:hidden;flex:0 0 auto;color:#20242a}
-.letterhead-studio-artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1}
-.letterhead-dynamic-block{position:absolute;left:var(--header-left,66%);top:var(--header-top,2.2%);width:var(--header-width,29%);height:var(--header-height,9.5%);font-size:var(--header-font,7.2pt);line-height:1.25;color:var(--header-color,#fff);text-align:var(--header-align,right);display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:1px 3px;cursor:move;touch-action:none;user-select:none;outline:1px dashed rgba(255,255,255,.75);outline-offset:2px;text-shadow:0 1px 1px rgba(0,0,0,.15)}
+.letterhead-studio-artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:0}
+.letterhead-dynamic-block{z-index:2;position:absolute;left:var(--header-left,66%);top:var(--header-top,2.2%);width:var(--header-width,29%);height:var(--header-height,9.5%);font-size:var(--header-font,7.2pt);line-height:1.25;color:var(--header-color,#fff);text-align:var(--header-align,right);display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:1px 3px;cursor:move;touch-action:none;user-select:none;outline:1px dashed rgba(255,255,255,.75);outline-offset:2px;text-shadow:0 1px 1px rgba(0,0,0,.15)}
 .letterhead-dynamic-block strong{font-weight:700;font-size:1.08em}
 .letterhead-preview-body{position:absolute;left:10%;right:10%;top:16%;bottom:12%;color:#98a2b3;font-size:10pt;opacity:.45;border-top:1px solid rgba(200,200,200,.35);padding-top:4mm;pointer-events:none}
 .letterhead-fallback-header{position:absolute;inset:0 0 auto;height:13%;background:#e51d2a;display:flex;align-items:center;justify-content:space-between;padding:2% 5%;color:#fff}
@@ -69,3 +69,27 @@
 .letterhead-fallback-footer hr{border:0;border-top:1px solid #d5aa6b;margin:4px 0}
 .letterhead-fallback-footer span{margin-left:12%}
 @media(max-width:767px){.letterhead-studio-stage{padding:.5rem;max-height:70vh}.letterhead-dynamic-block{font-size:5.5pt}}
+
+
+/* Shared letterhead layer used by the designer, composer, editor and review screen. */
+.a4-paper.has-letterhead-layer{padding:0;overflow:hidden}
+.a4-letterhead-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.a4-letterhead-artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.a4-showroom-details{position:absolute;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:1.22;font-family:"Clash Grotesk",Arial,sans-serif;font-size:7.2pt;font-weight:500;padding:0 2px}
+.a4-showroom-details strong{font-weight:700;font-size:1.08em}
+.a4-fallback-red-header{position:absolute;left:0;right:0;top:0;height:13%;background:#e51d2a;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:2% 5%;font-family:Georgia,serif;font-style:italic}
+.a4-fallback-lines{width:32%;height:45%;border-top:1px solid #fff;border-bottom:1px solid rgba(255,255,255,.6);position:relative}
+.a4-fallback-lines:after{content:"";position:absolute;left:0;right:0;top:33%;border-top:1px solid rgba(255,255,255,.8);box-shadow:0 5px 0 rgba(255,255,255,.6)}
+.a4-fallback-watermark{position:absolute;right:5%;top:30%;font-family:Georgia,serif;font-size:240pt;font-weight:bold;color:rgba(180,180,180,.08);line-height:1}
+.a4-fallback-gold-line{position:absolute;left:5%;right:5%;top:87%;border-top:1px solid #c99a52}
+.a4-fallback-footer{position:absolute;left:5%;right:5%;bottom:2.5%;text-align:center;font-size:7pt;color:#333}
+.a4-fallback-footer hr{border:0;border-top:1px solid #d5aa6b;margin:4px 0}
+.a4-fallback-footer span{margin-left:12%}
+.a4-paper.has-letterhead-layer .a4-document-content{position:relative;z-index:1;padding:var(--body-top-margin,43mm) 20mm var(--body-bottom-margin,27mm);flex:1 1 auto;min-height:0}
+.a4-paper.has-letterhead-layer .a4-page-footer{position:absolute;z-index:2;right:15mm;bottom:6mm;margin:0;padding:0;text-align:right;font-size:7pt}
+.a4-paper.has-letterhead-layer .a4-footer-text{display:none}
+.a4-paper.has-letterhead-layer .a4-body{overflow:visible}
+@media print{
+  .a4-paper.has-letterhead-layer{width:210mm;height:297mm;min-height:297mm;aspect-ratio:auto;padding:0;box-shadow:none;break-after:page;page-break-after:always}
+  .a4-paper.has-letterhead-layer .a4-document-content{padding-top:var(--body-top-margin,43mm);padding-bottom:var(--body-bottom-margin,27mm)}
+}
