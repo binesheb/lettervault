@@ -24,4 +24,19 @@ public class LetterHead
     public string CompanyGSTIN { get; set; } = "32AABCJ9829N1Z3";
     [StringLength(30)]
     public string CompanyCIN { get; set; } = "U52321KL1994PTC007763";
+
+    /// <summary>Full-page A4 artwork exported from the approved CorelDRAW master.</summary>
+    [StringLength(500)]
+    public string? TemplateArtworkPath { get; set; }
+
+    /// <summary>Position and size of the dynamic showroom details block, as percentages of the A4 page.</summary>
+    [Range(0, 95)] public double HeaderDetailsLeftPercent { get; set; } = 66;
+    [Range(0, 20)] public double HeaderDetailsTopPercent { get; set; } = 2.2;
+    [Range(5, 34)] public double HeaderDetailsWidthPercent { get; set; } = 29;
+    [Range(5, 14)] public double HeaderDetailsHeightPercent { get; set; } = 9.5;
+    [Range(5, 12)] public double HeaderDetailsFontSizePt { get; set; } = 7.2;
+    [StringLength(8)] public string HeaderDetailsColor { get; set; } = "#FFFFFF";
+    [StringLength(10)] public string HeaderDetailsAlignment { get; set; } = "right";
+    [Range(30, 65)] public double BodyTopMarginMm { get; set; } = 43;
+    [Range(15, 35)] public double BodyBottomMarginMm { get; set; } = 27;
 }
