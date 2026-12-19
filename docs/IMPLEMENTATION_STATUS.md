@@ -14,7 +14,7 @@ LetterVault is an active development build. The requested first-run setup, Super
 | Superadmin | Implemented; CI smoke-tested | Global module and record access; server-side bypass; legacy upgrade promotes the first active Administrator; last active Superadmin cannot be disabled or demoted; additional Superadmins can be granted/revoked by an existing Superadmin; stale sessions are invalidated; last-admin protection is serialized with a SQL application lock. |
 | Custom roles and permissions | Implemented; unit-tested and CI smoke-tested | Explicit module/action permission list stored with each role; controller policies enforce permissions; role changes invalidate stale sessions; delegated user managers cannot assign permissions they do not hold. |
 | User organization scope | Implemented; CI smoke-tested | Non-Superadmin accounts remain limited to own letters or matching department AND showroom assignments. CI verifies list/details/PDF scope, server-side Create/Edit validation and Archive/Restore scope. |
-| Authentication | Implemented, basic | Cookie auth and BCrypt password hashing; role and permission claims are checked against current database state on each request. |
+| Authentication | Implemented, basic | Cookie auth and BCrypt password hashing; role and permission claims are checked against current database state on each request. Secure cookies are the default; the explicit trusted-LAN HTTP installer mode uses SameAsRequest and therefore does not encrypt credentials/session cookies on HTTP. |
 | Login protection | Implemented, basic | Five POST attempts per client IP per minute; no persistent account lockout or alerting. |
 | Reverse proxy support | Implemented, configurable | Only explicitly trusted proxy IP is accepted through LETTERVAULT_TRUSTED_PROXY. |
 | User administration | Implemented; CI smoke-tested | Create, disable/enable, reset password, update role/organization assignments and optionally assign an active Reporting Manager with approval permission. Self/circular reporting is rejected; pending approvers cannot be disabled or stripped of approval permission. |
@@ -28,7 +28,7 @@ LetterVault is an active development build. The requested first-run setup, Super
 | PDF generation | Partially implemented; generation smoke-tested | Private PDF storage, valid PDF output and sanitised content; rich-text rendering and print acceptance still need work. |
 | Audit | Partially implemented | Draft creation/update, submission, approval/rejection, reference allocation, manager assignment, PDF download and archive/restore are recorded; broader login/view/search and security-event coverage remains. |
 | Database schema lifecycle | Not production-ready | Existing schema is upgraded with additive SQL and EnsureCreated; a formal EF Core migration/adoption process is still required. `ops/sqlserver-preflight.sql` provides read-only inventory before planning adoption. |
-| Docker deployment | Implemented, not production-certified | Compose stack and installer preserve persistent volumes; CI uses disposable containers only. |
+| Docker deployment | Implemented, not production-certified | Installer publishes the app on all host interfaces for trusted-LAN HTTP with an explicit cookie-policy opt-in; SQL Server remains unpublished. Firewall rules are operator-managed; Nginx HTTPS is a later deployment step. CI uses disposable containers only. |
 | CI | .NET 10 pipeline passed; security and dependency checks passed | Run #466 passed NuGet vulnerability audit, Release build, authorization/approval policy tests, installer syntax and full SQL Server/Docker Compose workflow smoke test for the merged Reporting Manager workflow. No staging or restored-legacy-database rehearsal has been performed. |
 
 ## Required before production rollout
@@ -37,7 +37,7 @@ LetterVault is an active development build. The requested first-run setup, Super
 2. Run the first-run and existing-database upgrade test plan in an isolated environment with a copy of the current SQL database.
 3. Deploy to a staging instance on jsplserver and complete the access-control acceptance matrix, including direct URL tests and showroom/department scope.
 4. Adopt a controlled EF Core migration strategy for future schema changes.
-5. Configure and verify HTTPS/reverse proxy, trusted proxy IP, host port binding and firewall. Application authentication cookies now always carry Secure; CI run #346 passed.
+5. Before staff/public access beyond a secured LAN, configure and verify Nginx HTTPS, the exact trusted proxy IP, forwarded HTTPS headers and firewall restrictions. The cookie policy defaults to Secure=Always; the installer-managed LAN HTTP exception uses SameAsRequest only because the operator explicitly opted in. Plain HTTP must remain limited to a trusted isolated LAN.
 6. Run `ops/sqlserver-preflight.sql` against the existing database and confirm production SQL Server edition/licensing. Compose supports `MSSQL_PID`; it still defaults to Developer, which is not for production.
 7. Validate PDF output and letterhead geometry against the approved company stationery.
 8. Complete audit coverage and operational monitoring.
@@ -58,8 +58,8 @@ A .NET 10 migration has been committed to the application and test project, with
 
 ## Follow-up implementation and CI — 2026-12-14
 
-- `Program.cs` now sets authentication cookies to `CookieSecurePolicy.Always` (commit `3eef25d1c11d98c07fae63c1cb2e58d76af5cd0a`). Run #346 passed restore, build, authorization tests, installer syntax and Compose/container smoke test.
-- `docs/DEPLOYMENT.md` and `README.md` now correctly require the HTTPS reverse-proxy URL for setup and describe the one-time setup token; the initial Superadmin password is created in the browser wizard, not printed by the installer.
+- `Program.cs` originally set authentication cookies to `CookieSecurePolicy.Always` (commit `3eef25d1c11d98c07fae63c1cb2e58d76af5cd0a`). The trusted-LAN HTTP change preserves Always as the default and uses SameAsRequest only when `LETTERVAULT_ALLOW_INSECURE_HTTP=true`.
+- `docs/DEPLOYMENT.md` and `README.md` describe trusted-LAN HTTP for initial installation, its transport-security limitations, and the planned Nginx HTTPS transition; the initial Superadmin password is created in the browser wizard, not printed by the installer.
 - Source review confirmed `LettersController.Details` sanitizes stored HTML before the Razor view renders it. Legacy HTML regression tests remain a gap.
 - Production is still NOT READY: no staging or live-host test has been performed. SQL Server Developer licensing, formal EF Core migrations, proxy/firewall/host-port validation, container hardening, PDF licensing/fidelity, audit completeness and recovery/load testing remain open.
 

@@ -30,8 +30,8 @@ info "Fetching and fast-forwarding the main branch..."
 git fetch origin main
 git pull --ff-only origin main
 
-# Preserve the operator's existing bind address. If the variable is absent,
-# Compose uses its loopback-only default; never widen network exposure on update.
+# Preserve the operator's existing bind address and HTTP opt-in. Updates never widen
+# network exposure or change the deployment security mode automatically.
 chmod 600 .env
 
 info "Validating Compose configuration..."
@@ -73,6 +73,12 @@ done
 
 info "Update completed and HTTP endpoint responded with $STATUS."
 info "Published endpoint: $PUBLISHED"
-info "Use the configured HTTPS reverse-proxy URL. The application host port remains loopback-bound by default."
+BIND_ADDRESS="$(sed -n 's/^LETTERVAULT_BIND_ADDRESS=//p' .env | tail -n1)"
+BIND_ADDRESS="${BIND_ADDRESS:-127.0.0.1}"
+if [[ "$BIND_ADDRESS" == "0.0.0.0" || "$BIND_ADDRESS" == "::" ]]; then
+  info "LAN URL: http://<SERVER-LAN-IP>:$PUBLISHED_PORT (replace with this server's LAN IP)."
+else
+  info "Published host binding: $BIND_ADDRESS:$PUBLISHED_PORT"
+fi
 info "No database, PDF, branding, or other named Docker volume was deleted."
-info "Authentication cookies require HTTPS. Verify the trusted proxy and firewall before staff/public use."
+info "If trusted-LAN HTTP is enabled, firewall this port to trusted LAN clients only; use Nginx HTTPS before broader access."

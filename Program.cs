@@ -33,9 +33,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.Name = "LetterVault.Auth";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Lax;
-        // Authentication cookies must never be sent over an HTTP connection.
-        // Production access must use the approved HTTPS edge/reverse proxy.
-        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        // Explicit trusted-LAN HTTP opt-in. SameAsRequest allows LAN HTTP,
+        // while forwarded HTTPS requests from the trusted Nginx proxy still get
+        // Secure cookies because UseForwardedHeaders runs before authentication.
+        // Without the opt-in, the secure default remains CookieSecurePolicy.Always.
+        var allowInsecureLanHttp = builder.Configuration.GetValue<bool>("LETTERVAULT_ALLOW_INSECURE_HTTP");
+        o.Cookie.SecurePolicy = allowInsecureLanHttp
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
         o.SlidingExpiration = true;
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
