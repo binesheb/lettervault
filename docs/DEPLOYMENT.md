@@ -20,7 +20,9 @@ The interactive installer:
 5. Validates Compose configuration, builds the web image and starts the application and SQL Server.
 6. Waits for the application endpoint and prints the URL. When a setup token is newly generated, it displays that one-time token; it does not generate or print an Administrator password.
 
-Use the installer's HTTP endpoint only for local health checks and container troubleshooting. Configure the trusted HTTPS reverse proxy first, then open its HTTPS hostname for the one-time setup wizard. Enter the setup token there and create the company profile and initial Superadmin account. The installer does not create or print the Superadmin password. Keep `.env` private; it contains the SQL Server password and setup token.
+The installer publishes the application on all host IPv4 interfaces by default. Open `http://<SERVER-IP>:<PORT>` from a reachable network; the installer prints detected host addresses and the selected port. The default port is 3000 unless an existing `.env` or your installer input specifies another port. The first-run setup wizard is available at this address. Enter the one-time setup token printed by the installer and create the company profile and initial Superadmin account. The installer does not create or print the Superadmin password. Keep `.env` private; it contains the SQL Server password and setup token.
+
+**HTTP is unencrypted.** Use direct IP:port access only on a trusted LAN or during controlled initial testing. Do not submit credentials or use LetterVault for staff operations over an untrusted/public network. Before staff/public use, put the site behind HTTPS and restrict the host port so only the trusted proxy can reach it.
 
 ## Company logo and letterhead
 
@@ -51,7 +53,9 @@ docker compose up -d --build
 
 ## Ports and network exposure
 
-SQL Server port 1433 is not published to the host. The application port defaults to a loopback-only host binding: `127.0.0.1:${LETTERVAULT_PORT:-3000}:8080`. This is the safe default when the HTTPS reverse proxy runs as a service on the Docker host. Port 3000 is the default, but the installer allows another available TCP port.
+SQL Server port 1433 is not published to the host. The application port defaults to `0.0.0.0:${LETTERVAULT_PORT:-3000}:8080`, making it reachable through the server's IP address on the selected TCP port. SQL Server port 1433 remains private and is not published. Set `LETTERVAULT_BIND_ADDRESS=127.0.0.1` only when using a host-based reverse proxy. Port 3000 is the default, but the installer allows another available TCP port.
+
+The installer and updater do not automatically change UFW, nftables, cloud security groups or router/NAT rules. For access from outside the server's LAN, the relevant firewall and upstream router must permit TCP on the selected port and route it to this server. Prefer allowing only the required trusted source IPs; do not expose the setup/login port broadly. The direct HTTP login cookie is issued for the effective request scheme so the initial IP:port flow works; when HTTPS is terminated by a correctly configured trusted proxy, forwarded HTTPS makes the cookie Secure. This does not encrypt direct HTTP traffic.
 
 If the reverse proxy itself runs in Docker, do not blindly change the binding to `0.0.0.0` on a publicly reachable host. Prefer attaching the application and proxy to a dedicated private Docker network and routing to the application container on port 8080 without publishing its port. If the existing proxy architecture requires a host-published port, bind only to a private host interface and enforce host firewall rules that allow only the proxy's source address. Document the exact proxy address and set `LETTERVAULT_TRUSTED_PROXY` to that single trusted IP before enabling forwarded headers. Never trust all forwarded headers or an internet-facing client network.
 
@@ -81,7 +85,7 @@ Before selecting an edition, run the read-only [SQL Server preflight script](../
 
 The current application bootstraps with EF Core `EnsureCreated`; replace this with reviewed EF Core migrations and a controlled migration process. See the [EF Core migration adoption runbook](EF-CORE-MIGRATION-ADOPTION.md) for the fresh-database and existing-database baseline strategy. This is a plan, not an implemented migration. PDF generation now includes the uploaded logo and company header, but content is still rendered as sanitised text rather than a fully faithful rich-text layout. The approved stationery design, fonts, margins, tables, image placement and page breaks must be implemented and validated. CKEditor 5 and QuestPDF licensing must be reviewed for the intended deployment. Complete HTTPS edge and network verification, monitoring, comprehensive audit coverage and backup/restore testing before production. Authentication cookie attributes are CI-tested, but that does not enforce TLS on the public network path.
 
-The installer does not modify host firewall rules, reverse-proxy configuration, existing Mailcow services or MikroTik configuration.
+The installer and updater do not modify host firewall rules, reverse-proxy configuration, existing Mailcow services or MikroTik configuration. `update.sh` fast-forwards the checked-out `main` branch, rebuilds/recreates the application and verifies its HTTP endpoint; it preserves `.env` and named volumes and never runs `docker compose down -v`.
 
 ### QuestPDF licence eligibility — production gate
 
