@@ -16,9 +16,9 @@ sudo bash install.sh
 
 The interactive installer asks for the Web GUI port (default: `3000`), creates private database settings and a one-time setup token, builds the application, starts the containers and waits for the web application to respond. For a manual Compose deployment, set `LETTERVAULT_SETUP_TOKEN` in `.env` to the output of `openssl rand -hex 24` and protect the file with `chmod 600 .env`. On a fresh install, the browser presents a first-run wizard to configure the company identity and create the initial Superadmin account. The one-time token printed by the installer is required to claim the initial Superadmin account; do not expose it or paste it into a URL.
 
-**Initial trusted-LAN deployment:** the installer binds the web application to all host interfaces and enables the explicit `LETTERVAULT_ALLOW_INSECURE_HTTP=true` compatibility setting. Open `http://<SERVER-LAN-IP>:<PORT>` from a trusted device on the same isolated LAN and complete the first-run wizard. Replace the placeholders with the server LAN IP and the port selected during installation (default `3000`). HTTP does not encrypt credentials or session cookies: never expose this port to the internet, guest Wi-Fi or an untrusted network. Restrict the port with the host/network firewall to trusted LAN clients. SQL Server remains private and is not published to the host.
+**Initial trusted-LAN deployment:** the installer binds the web application to all host interfaces and enables the explicit `LETTERVAULT_ALLOW_INSECURE_HTTP=true` compatibility setting. Open `http://<SERVER-LAN-IP>:<PORT>` from a trusted device on the same isolated LAN and complete the first-run wizard. Replace the placeholders with the server LAN IP and the port selected during installation (default `3000`). HTTP does not encrypt credentials or session cookies: never expose this port to the internet, guest Wi-Fi or an untrusted network. Restrict the port with the host/network firewall to trusted LAN clients. PostgreSQL remains private on the Compose network and is not published to the host.
 
-**Later HTTPS deployment:** terminate TLS at Nginx, configure the application to trust only the Nginx proxy address via `LETTERVAULT_TRUSTED_PROXY`, and ensure Nginx sends `X-Forwarded-Proto: https`. Forwarded headers are processed before authentication, so `CookieSecurePolicy.SameAsRequest` will issue Secure cookies for HTTPS requests. Restrict direct access to the application port once Nginx is in place. The secure-cookie default remains `Always` unless the explicit LAN HTTP opt-in is enabled. The Superadmin password is hashed before storage in SQL Server.
+**Later HTTPS deployment:** terminate TLS at Nginx, configure the application to trust only the Nginx proxy address via `LETTERVAULT_TRUSTED_PROXY`, and ensure Nginx sends `X-Forwarded-Proto: https`. Forwarded headers are processed before authentication, so `CookieSecurePolicy.SameAsRequest` will issue Secure cookies for HTTPS requests. Restrict direct access to the application port once Nginx is in place. The secure-cookie default remains `Always` unless the explicit LAN HTTP opt-in is enabled. The Superadmin password is hashed before storage in PostgreSQL.
 
 To change the port or rerun deployment later:
 
@@ -26,7 +26,7 @@ To change the port or rerun deployment later:
 sudo bash install.sh
 ```
 
-The installer preserves existing database secrets and persistent Docker volumes. Existing installations with user accounts are recognised as already configured; the first active Administrator is safely promoted to Superadmin during the additive upgrade.
+The installer preserves existing PostgreSQL secrets and persistent Docker volumes. It is not a reset command. Existing SQL Server installations must use the explicit clean-reinstall process; this process deletes the old database, PDFs and branding assets.
 
 ## Runtime and developer tooling
 
@@ -82,7 +82,7 @@ docker compose up -d --build
 ## Stack
 
 - ASP.NET Core 10 MVC web application
-- Entity Framework Core 10 / Microsoft SQL Server
+- Entity Framework Core 10 / PostgreSQL 18 (Npgsql provider)
 - BCrypt password hashing and role-based access
 - Bootstrap 5 and CKEditor 5
 - QuestPDF and HtmlSanitizer
@@ -94,11 +94,17 @@ docker compose up -d --build
 - Generated PDF archive: Docker volume `lettervault_files`
 - Uploaded company logo: Docker volume `lettervault_branding`
 
-Back up all three volumes and test restoration together. The SQL Server container is not published to the host.
+Back up all three volumes and test restoration together. The PostgreSQL container is not published to the host; the app connects using a dedicated non-superuser database role.
 
 ## Production readiness
 
-The installer provides convenient deployment, not automatic production certification. Trusted-LAN HTTP is a temporary mode only; before access beyond a secured LAN, configure HTTPS through Nginx, set `LETTERVAULT_TRUSTED_PROXY` to the proxy IP in `.env`, ensure forwarded HTTPS is configured, and firewall the direct application port. Also review SQL Server edition/licensing, implement EF Core migrations, validate the approved letterhead/PDF layout, complete security and audit hardening, and test backups/restores. See the [PRD](docs/PRD.md), [requirements traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md), [canonical implementation roadmap](docs/IMPLEMENTATION-ROADMAP.md), [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+The installer provides convenient deployment, not automatic production certification. Trusted-LAN HTTP is a temporary mode only; before access beyond a secured LAN, configure HTTPS through Nginx, set `LETTERVAULT_TRUSTED_PROXY` to the proxy IP in `.env`, ensure forwarded HTTPS is configured, and firewall the direct application port. The clean-install PostgreSQL baseline is versioned with EF Core migrations. Existing SQL Server data is not migrated by this reset. Validate the approved letterhead/PDF layout, complete security and audit hardening, and test PostgreSQL backups/restores. See the [PRD](docs/PRD.md), [requirements traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md), [canonical implementation roadmap](docs/IMPLEMENTATION-ROADMAP.md), [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+
+## Clean PostgreSQL reinstall (destructive)
+
+Run sudo bash reinstall.sh only when you intend to permanently delete all LetterVault database records, user accounts, archived PDFs and branding/logo assets. The script verifies the PostgreSQL Compose service and data volume, requires the exact confirmation phrase ERASE LETTERVAULT DATA, removes only the LetterVault project resources and explicitly named legacy SQL Server resources, deletes the old .env, and starts install.sh. It does not delete source files or intentionally touch unrelated Docker projects.
+
+This is a clean-install conversion, not an import of existing SQL Server data. Existing users, letters, references, audit records, PDFs and branding are not migrated. If any of that data must be retained, do not run reinstall.sh; arrange a separate tested export/import project.
 
 ## Licence
 
