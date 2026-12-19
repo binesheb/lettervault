@@ -28,6 +28,22 @@
             } else {
                 <div class="border rounded bg-light p-2 mb-3"><img src="@artworkUrl?v=@DateTimeOffset.UtcNow.ToUnixTimeSeconds()" alt="Approved A4 letterhead artwork" class="img-fluid" style="max-height:260px;display:block;margin:auto"/></div>
             }
+            <hr />
+            <div class="mb-2">
+                <h3 class="h6 mb-1">Application brand mark</h3>
+                <p class="small text-secondary mb-2">This logo is used in the application navigation. The letterhead logo remains part of the approved master artwork.</p>
+                @if ((bool)(ViewBag.HasCompanyLogo ?? false)) {
+                    <img src="/Admin/CompanyLogo?v=@DateTimeOffset.UtcNow.ToUnixTimeSeconds()" alt="Application logo" style="max-width:220px;max-height:64px;object-fit:contain" class="border rounded p-2 mb-2"/>
+                }
+                <form asp-action="UploadCompanyLogo" method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <div class="flex-grow-1"><label class="form-label" for="logo">Upload app logo (PNG/JPEG/WebP · max 2 MB)</label><input class="form-control" id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" required/></div>
+                    <button class="btn btn-outline-primary">Upload logo</button>
+                </form>
+                @if ((bool)(ViewBag.HasCompanyLogo ?? false)) {
+                    <form asp-action="RemoveCompanyLogo" method="post" class="mt-2">@Html.AntiForgeryToken()<button class="btn btn-outline-danger btn-sm" onclick="return confirm('Remove the application navigation logo?')">Remove app logo</button></form>
+                }
+            </div>
             @if (User.IsInRole("Superadmin")) {
                 <form asp-action="UploadLetterheadArtwork" method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end">
                     @Html.AntiForgeryToken()
@@ -76,11 +92,10 @@
                     <div class="col-6"><label asp-for="BodyBottomMarginMm" class="form-label">Footer reserve (mm)</label><input asp-for="BodyBottomMarginMm" class="form-control" type="number" min="15" max="35" step="0.5"/></div>
                 </div>
             </fieldset>
-            @if (User.IsInRole("Superadmin")) {
-                <button class="btn btn-primary align-self-start">Save shared layout</button>
-            } else {
-                <p class="small text-secondary mb-0">Only Superadmin can change the shared placeholder layout.</p>
+            @if (!User.IsInRole("Superadmin")) {
+                <p class="small text-secondary mb-2">Only Superadmin can change the shared placeholder layout.</p>
             }
+            <button class="btn btn-primary align-self-start">@(User.IsInRole("Superadmin") ? "Save shared layout and settings" : "Save permitted settings")</button>
             <hr />
             <h2 class="h6">03 · Corporate footer and numbering</h2>
             @if (User.IsInRole("Superadmin")) {
@@ -113,7 +128,8 @@
                     <span id="previewShowroomEmail">E-mail : showroom_email</span>
                     <span>website : www.jayalakshmisilks.com</span>
                 </div>
-                <div class="letterhead-preview-body">Letter content begins here</div>
+                <div class="letterhead-preview-body" id="letterheadBodyArea"
+                 style="top:@((Model.BodyTopMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@((Model.BodyBottomMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content begins here</div>
             </div>
         </div>
         <p class="small text-secondary mt-2">The preview uses the shared artwork and saved placeholder geometry. Changes become the common showroom standard after saving.</p>
@@ -140,7 +156,9 @@
         height: document.getElementById('HeaderDetailsHeightPercent'),
         font: document.getElementById('HeaderDetailsFontSizePt'),
         color: document.getElementById('HeaderDetailsColor'),
-        align: document.getElementById('HeaderDetailsAlignment')
+        align: document.getElementById('HeaderDetailsAlignment'),
+        bodyTop: document.getElementById('BodyTopMarginMm'),
+        bodyBottom: document.getElementById('BodyBottomMarginMm')
     };
     const set = (key, value) => {
         const v = Number(value);
@@ -151,6 +169,8 @@
         if (key === 'font') canvas.style.setProperty('--header-font', v + 'pt');
         if (key === 'color') canvas.style.setProperty('--header-color', value);
         if (key === 'align') canvas.style.setProperty('--header-align', value);
+        if (key === 'bodyTop') document.getElementById('letterheadBodyArea').style.top = (v / 297 * 100) + '%';
+        if (key === 'bodyBottom') document.getElementById('letterheadBodyArea').style.bottom = (v / 297 * 100) + '%';
         const output = document.getElementById(key + 'Value');
         if (output) output.textContent = v.toFixed(1) + '%';
     };
