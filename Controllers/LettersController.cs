@@ -64,6 +64,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.create"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Letter input)
     {
+        input.LetterDate = DateTime.SpecifyKind(input.LetterDate.Date, DateTimeKind.Unspecified);
         ModelState.Remove(nameof(input.ReferenceNo));
         var departments = await GetAvailableDepartmentsAsync();
         var showrooms = await GetAvailableShowroomsAsync();
@@ -122,6 +123,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.edit"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Letter input)
     {
+        input.LetterDate = DateTime.SpecifyKind(input.LetterDate.Date, DateTimeKind.Unspecified);
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var query = await access.ApplyAsync(db.Letters, User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
