@@ -582,7 +582,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             current.HeaderDetailsWidthPercent = input.HeaderDetailsWidthPercent;
             current.HeaderDetailsHeightPercent = input.HeaderDetailsHeightPercent;
             current.HeaderDetailsFontSizePt = input.HeaderDetailsFontSizePt;
-            current.HeaderDetailsColor = input.HeaderDetailsColor.ToUpperInvariant();
+            current.HeaderDetailsColor = (input.HeaderDetailsColor ?? "#FFFFFF").ToUpperInvariant();
             current.HeaderDetailsAlignment = input.HeaderDetailsAlignment;
             current.BodyTopMarginMm = input.BodyTopMarginMm;
             current.BodyBottomMarginMm = input.BodyBottomMarginMm;
