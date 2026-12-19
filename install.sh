@@ -43,22 +43,36 @@ if command -v ss >/dev/null 2>&1 && ss -ltnH | awk -v suffix=":${PORT}" '$4 ~ (s
   fi
 fi
 
+NEW_SETUP_TOKEN=0
+PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR")}"
 if [[ ! -f .env ]]; then
+  if docker volume inspect "${PROJECT_NAME}_postgres_data" >/dev/null 2>&1; then
+    fail "An existing PostgreSQL volume was found but .env is missing. Restore the original .env or use the approved credential-recovery procedure; refusing to generate replacement credentials."
+  fi
   info "Creating private environment configuration..."
+  POSTGRES_ADMIN_PASSWORD="$(openssl rand -hex 32)"
+  LETTERVAULT_DB_PASSWORD="$(openssl rand -hex 32)"
+  SETUP_TOKEN="$(openssl rand -hex 24)"
   cat > .env <<EOF
-POSTGRES_ADMIN_PASSWORD=$(openssl rand -hex 32)
-LETTERVAULT_DB_PASSWORD=$(openssl rand -hex 32)
+POSTGRES_ADMIN_PASSWORD=$POSTGRES_ADMIN_PASSWORD
+LETTERVAULT_DB_PASSWORD=$LETTERVAULT_DB_PASSWORD
 LETTERVAULT_COMPANY_NAME=Jayalakshmi Silks Pvt Ltd
-LETTERVAULT_SETUP_TOKEN=$(openssl rand -hex 24)
+LETTERVAULT_SETUP_TOKEN=$SETUP_TOKEN
 LETTERVAULT_PORT=$PORT
 LETTERVAULT_BIND_ADDRESS=0.0.0.0
 LETTERVAULT_ALLOW_INSECURE_HTTP=true
 EOF
+  NEW_SETUP_TOKEN=1
 else
   info "Existing .env found. Preserving current settings and generating only missing PostgreSQL secrets."
   [[ -n "$(sed -n 's/^POSTGRES_ADMIN_PASSWORD=//p' .env | tail -n1)" ]] || set_env_value POSTGRES_ADMIN_PASSWORD "$(openssl rand -hex 32)"
   [[ -n "$(sed -n 's/^LETTERVAULT_DB_PASSWORD=//p' .env | tail -n1)" ]] || set_env_value LETTERVAULT_DB_PASSWORD "$(openssl rand -hex 32)"
-  [[ -n "$(sed -n 's/^LETTERVAULT_SETUP_TOKEN=//p' .env | tail -n1)" ]] || set_env_value LETTERVAULT_SETUP_TOKEN "$(openssl rand -hex 24)"
+  SETUP_TOKEN="$(sed -n 's/^LETTERVAULT_SETUP_TOKEN=//p' .env | tail -n1)"
+  if [[ -z "$SETUP_TOKEN" ]]; then
+    SETUP_TOKEN="$(openssl rand -hex 24)"
+    set_env_value LETTERVAULT_SETUP_TOKEN "$SETUP_TOKEN"
+    NEW_SETUP_TOKEN=1
+  fi
   set_env_value LETTERVAULT_PORT "$PORT"
   grep -q '^LETTERVAULT_BIND_ADDRESS=' .env || set_env_value LETTERVAULT_BIND_ADDRESS 0.0.0.0
 fi
@@ -107,8 +121,12 @@ echo "Local access: http://127.0.0.1:$PORT"
 warn "Trusted-LAN HTTP is enabled. HTTP does not encrypt credentials or session cookies; firewall this port to trusted LAN clients only."
 warn "Do not expose this port to the internet or guest Wi-Fi. Configure Nginx HTTPS and trusted proxy before wider use."
 warn "Keep .env private (mode 600); it contains PostgreSQL credentials and the one-time setup token."
-info "Complete first-run setup in your browser using the one-time token from .env:"
-echo "  grep '^LETTERVAULT_SETUP_TOKEN=' .env"
+if [[ "$NEW_SETUP_TOKEN" -eq 1 ]]; then
+  info "Use this one-time setup token in the browser. Store it securely; it is shown only when generated:"
+  echo "$SETUP_TOKEN"
+else
+  info "The existing setup token was preserved. Retrieve it locally from the protected .env file if first-run setup is still pending."
+fi
 echo
 echo "Useful commands:"
 echo "  docker compose ps"
