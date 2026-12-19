@@ -90,7 +90,7 @@ docker compose up -d --build
 
 ## Persistent data
 
-- SQL Server data: Docker volume `lettervault_sql`
+- PostgreSQL data: Docker volume `lettervault_postgres_data`
 - Generated PDF archive: Docker volume `lettervault_files`
 - Uploaded company logo: Docker volume `lettervault_branding`
 
