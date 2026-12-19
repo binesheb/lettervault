@@ -20,7 +20,7 @@ The interactive installer:
 5. Validates Compose configuration, builds the web image and starts the application and SQL Server.
 6. Waits for the application endpoint and prints the URL. When a setup token is newly generated, it displays that one-time token; it does not generate or print an Administrator password.
 
-Use the installer's HTTP endpoint only for local health checks and container troubleshooting. Configure the trusted HTTPS reverse proxy first, then open its HTTPS hostname for the one-time setup wizard. Enter the setup token there and create the company profile and initial Superadmin account. The installer does not create or print the Superadmin password. Keep `.env` private; it contains the SQL Server password and setup token.
+The installer enables the explicitly selected trusted-LAN HTTP mode: the web port binds to all host interfaces and the application uses request-aware authentication cookies. Open `http://<SERVER-LAN-IP>:<PORT>` from a trusted device on the same isolated LAN, enter the one-time setup token and create the company profile and initial Superadmin account. HTTP does not encrypt credentials or session cookies; use only on a trusted LAN, never on guest Wi-Fi or an untrusted network, and never expose this port to the internet. The installer does not modify host firewall rules, so restrict the port to trusted LAN source addresses yourself. The installer does not create or print the Superadmin password. Keep `.env` private; it contains the SQL Server password and setup token.
 
 ## Company logo and letterhead
 
@@ -51,11 +51,22 @@ docker compose up -d --build
 
 ## Ports and network exposure
 
-SQL Server port 1433 is not published to the host. The application port defaults to a loopback-only host binding: `127.0.0.1:${LETTERVAULT_PORT:-3000}:8080`. This is the safe default when the HTTPS reverse proxy runs as a service on the Docker host. SQL Server port 1433 remains private and is not published. Port 3000 is the default, but the installer allows another available TCP port.
+SQL Server port 1433 is not published to the host. The SQL Server container remains private on the Compose network. The application listens inside the container on port 8080; the installer publishes the selected host port (default 3000) on `0.0.0.0` so trusted LAN clients can reach `http://<SERVER-LAN-IP>:<PORT>`.
 
-The installer and updater do not modify UFW, nftables, cloud security groups or router/NAT rules. Keep the application port private to the approved reverse-proxy path; do not expose it directly to the internet.
+The installer sets `LETTERVAULT_ALLOW_INSECURE_HTTP=true` as an explicit deployment opt-in. This changes the authentication cookie policy from the secure default `CookieSecurePolicy.Always` to `SameAsRequest`: cookies can work over the selected LAN HTTP connection, and they are marked Secure when the request scheme is HTTPS. This mode is a deliberate temporary compromise. Plain HTTP exposes login credentials and session cookies to anyone able to observe the network traffic. Restrict the app port using UFW/nftables and network firewall rules to trusted LAN source ranges; do not expose it through router/NAT, a public security group, guest Wi-Fi or the internet.
 
-If the reverse proxy itself runs in Docker, do not blindly change the binding to `0.0.0.0` on a publicly reachable host. Prefer attaching the application and proxy to a dedicated private Docker network and routing to the application container on port 8080 without publishing its port. If the existing proxy architecture requires a host-published port, bind only to a private host interface and enforce host firewall rules that allow only the proxy's source address. Document the exact proxy address and set `LETTERVAULT_TRUSTED_PROXY` to that single trusted IP before enabling forwarded headers. Never trust all forwarded headers or an internet-facing client network.
+The installer and updater do not modify UFW, nftables, cloud security groups or router/NAT rules. Verify the effective firewall policy from another LAN device before entering real credentials. The SQL Server port remains unpublished.
+
+### Later Nginx HTTPS deployment
+
+When Nginx is introduced:
+1. Terminate TLS at Nginx and expose only the HTTPS hostname/port to users.
+2. Configure Nginx to proxy to the LetterVault app port and send `X-Forwarded-For` and `X-Forwarded-Proto: https`.
+3. Set `LETTERVAULT_TRUSTED_PROXY` in the protected `.env` file to the exact proxy IP as observed by the app container. Do not trust arbitrary forwarded headers.
+4. Keep forwarded-header middleware ahead of authentication. With `LETTERVAULT_ALLOW_INSECURE_HTTP=true`, `CookieSecurePolicy.SameAsRequest` will still mark cookies Secure when Nginx forwards the HTTPS scheme.
+5. Restrict the app host port to the Nginx proxy source or move both services onto a dedicated private Docker network. Do not leave the direct LAN HTTP port broadly accessible after the HTTPS edge is active.
+
+If Nginx runs in Docker, prefer a dedicated private Docker network and route to the app container on port 8080 without publishing the app port to all host interfaces. If the existing proxy architecture requires a host-published port, bind only to a private host interface and enforce firewall rules that allow only the proxy source address.
 
 ## SQL Server transport encryption
 
