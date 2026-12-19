@@ -3,7 +3,7 @@
 - Product: LetterVault
 - Formal system name: Jayalakshmi Correspondence Management System (JCMS)
 - Organisation: Jayalakshmi Silks Pvt Ltd
-- PRD version: 1.1
+- PRD version: 1.2
 - Target: Internal web application on jsplserver (Ubuntu Server)
 
 ## 1. Purpose
@@ -11,7 +11,7 @@ Centralise the creation, numbering, PDF generation, archiving and retrieval of o
 
 ## 2. Business outcomes
 - One centrally managed approved letterhead.
-- Unique sequential yearly references using an administrator-configurable format; default JS/YYYY/000001.
+- Unique sequential references scoped by showroom, department and financial year (April–March), using an administrator-configurable format. Default: `JSPL/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}` with a six-digit sequence.
 - Rich-text letter creation and editing.
 - Print-ready PDF generation.
 - Central archive and fast retrieval.
@@ -56,8 +56,8 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 | ID | Requirement |
 |---|---|
 | FR-001 | Create correspondence as an unnumbered Draft with date, required department, subject and body. |
-| FR-002 | Allocate a unique sequential reference number only after successful approval, using the active administrator-configured format. Default: JS/YYYY/000001. Existing references remain immutable. |
-| FR-013 | Administrator can configure reference prefix, token order/separators and sequence padding; supported tokens are {PREFIX}, {YEAR} and {SEQ}. Existing references remain immutable when settings change. |
+| FR-002 | Allocate a unique sequential reference only after successful approval. The sequence is independent for each showroom + department + financial-year combination, with the financial year derived from the letter date (1 April–31 March). Default template: `JSPL/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}`; default prefix `JSPL`, six-digit sequence. Existing references remain immutable. |
+| FR-013 | An authorized administrator can configure the reference prefix, token order/separators and sequence padding. Supported tokens are `{PREFIX}`, `{SHOWROOM}`, `{DEPARTMENT}`, `{YEAR}` and `{SEQ}`; each supported token must appear exactly once. Existing references remain immutable when settings change. |
 | FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
 | FR-004 | Administrator-managed fixed header/footer; users cannot alter approved stationery. |
 | FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
@@ -92,8 +92,10 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 See [the current-state architecture and operational trust boundaries](ARCHITECTURE.md).
 
 ## 8. Future roadmap
-- V2: department-level numbering, multiple letterheads, QR verification and email dispatch.
+- V2: multiple letterheads, QR verification and email dispatch. Showroom/department/financial-year numbering is part of the current V1 baseline.
 - V3: employee/vendor integration, digital signatures, template library and API integrations.
 
 ## 9. Acceptance criteria
+
+See the [requirements traceability matrix](REQUIREMENTS_TRACEABILITY.md) for source and test evidence, current implementation disposition and remaining acceptance gates.
 Users can create and save drafts without consuming a reference number; letters are approved by the assigned Reporting Manager or self-approved only when no manager is assigned; each successfully approved letter receives exactly one unique reference; correspondence and PDFs are centrally retained; archive searches return the right letter quickly; output matches approved stationery; and creation, submission, decisions, numbering and manager assignment changes are auditable. See [Reporting Manager Approval Workflow](REPORTING-MANAGER-APPROVAL-WORKFLOW.md) for detailed state, authorization, migration and acceptance requirements.
