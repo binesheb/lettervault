@@ -67,7 +67,7 @@ for attempt in $(seq 1 90); do
   sleep 2
 done
 [[ "$READY" -eq 1 ]] || {
-  docker compose logs --tail=100 lettervault sqlserver || true
+  docker compose logs --tail=100 lettervault postgres || true
   fail "Health check timed out. Persistent volumes were not removed."
 }
 
