@@ -15,12 +15,12 @@ fail(){ printf '[LetterVault HTTPS] ERROR: %s\n' "$*" >&2; exit 1; }
 read_env(){
   local key="$1"
   [[ -f "$ENV_FILE" ]] || return 0
-  sed -n "s/^\${key}=//p" "$ENV_FILE" | tail -n1
+  sed -n "s/^${key}=//p" "$ENV_FILE" | tail -n1
 }
 set_env(){
   local key="$1" value="$2"
-  if grep -q "^\${key}=" "$ENV_FILE"; then
-    sed -i "s|^\${key}=.*|\${key}=\${value}|" "$ENV_FILE"
+  if grep -q "^${key}=" "$ENV_FILE"; then
+    sed -i "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
   else
     printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
   fi
