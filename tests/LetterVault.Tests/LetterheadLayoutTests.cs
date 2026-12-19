@@ -24,6 +24,13 @@ public class LetterheadLayoutTests
     }
 
     [Fact]
+    public void LetterCalendarDateUsesUnspecifiedKindForPostgreSql()
+    {
+        var letter = new Letter { Department = "HR", Showroom = "Kochi", Subject = "Test", ContentHtml = "<p>Test</p>" };
+        Assert.Equal(DateTimeKind.Unspecified, letter.LetterDate.Kind);
+    }
+
+    [Fact]
     public void DefaultPlaceholderGeometryPassesModelValidation()
     {
         var model = new LetterHead { Name = "Jayalakshmi Silks — Default" };
