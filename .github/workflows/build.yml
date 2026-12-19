@@ -30,6 +30,17 @@ jobs:
           bash -n reinstall.sh
           bash -n ops/postgres/10-create-app-role.sh
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
+      - name: Verify installer repairs PostgreSQL init script permissions
+        run: |
+          set -euo pipefail
+          [[ "$(git ls-tree HEAD ops/postgres/10-create-app-role.sh | awk '{print $1}')" == "100644" ]] || { echo "PostgreSQL init script must be committed as Git mode 100644."; exit 1; }
+          chmod 0600 ops/postgres/10-create-app-role.sh
+          bash ops/postgres/prepare-init-script.sh ops/postgres/10-create-app-role.sh
+          [[ "$(stat -c '%a' ops/postgres/10-create-app-role.sh)" == "644" ]]
+          docker run --rm \
+            --mount "type=bind,src=$PWD/ops/postgres/10-create-app-role.sh,dst=/docker-entrypoint-initdb.d/10-create-app-role.sh,readonly" \
+            --entrypoint bash postgres:18 -ec 'test -r /docker-entrypoint-initdb.d/10-create-app-role.sh'
+          bash -n ops/postgres/prepare-init-script.sh
       - name: Compose and container smoke test
         env:
           POSTGRES_ADMIN_PASSWORD: "CiPostgresAdminPassword123!Aa"

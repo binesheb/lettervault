@@ -25,6 +25,11 @@ compose_preflight(){
 }
 
 [[ -f docker-compose.yml && -f ops/postgres/10-create-app-role.sh ]] || fail "Run this script from a complete PostgreSQL LetterVault checkout."
+
+# PostgreSQL sources this init script as its unprivileged OS user. Git checkouts,
+# archives or restrictive umasks can leave it unreadable; normalize it before
+# Docker mounts it. This is part of installation, not a manual host-side step.
+bash ops/postgres/prepare-init-script.sh "$APP_DIR/ops/postgres/10-create-app-role.sh" || fail "Could not prepare PostgreSQL init script permissions."
 command -v docker >/dev/null 2>&1 || fail "Docker is not installed."
 docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 plugin is required."
 command -v curl >/dev/null 2>&1 || fail "curl is required."
