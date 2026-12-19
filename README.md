@@ -16,7 +16,9 @@ sudo bash install.sh
 
 The interactive installer asks for the Web GUI port (default: `3000`), creates private database settings and a one-time setup token, builds the application, starts the containers and waits for the web application to respond. For a manual Compose deployment, set `LETTERVAULT_SETUP_TOKEN` in `.env` to the output of `openssl rand -hex 24` and protect the file with `chmod 600 .env`. On a fresh install, the browser presents a first-run wizard to configure the company identity and create the initial Superadmin account. The one-time token printed by the installer is required to claim the initial Superadmin account; do not expose it or paste it into a URL.
 
-Open the application through its approved HTTPS reverse-proxy URL and complete the first-run setup. Do not submit the one-time token or Superadmin credentials over plaintext HTTP. The Superadmin password is set in the browser and only its hash is stored in SQL Server.
+**Initial trusted-LAN deployment:** the installer binds the web application to all host interfaces and enables the explicit `LETTERVAULT_ALLOW_INSECURE_HTTP=true` compatibility setting. Open `http://<SERVER-LAN-IP>:<PORT>` from a trusted device on the same isolated LAN and complete the first-run wizard. Replace the placeholders with the server LAN IP and the port selected during installation (default `3000`). HTTP does not encrypt credentials or session cookies: never expose this port to the internet, guest Wi-Fi or an untrusted network. Restrict the port with the host/network firewall to trusted LAN clients. SQL Server remains private and is not published to the host.
+
+**Later HTTPS deployment:** terminate TLS at Nginx, configure the application to trust only the Nginx proxy address via `LETTERVAULT_TRUSTED_PROXY`, and ensure Nginx sends `X-Forwarded-Proto: https`. Forwarded headers are processed before authentication, so `CookieSecurePolicy.SameAsRequest` will issue Secure cookies for HTTPS requests. Restrict direct access to the application port once Nginx is in place. The secure-cookie default remains `Always` unless the explicit LAN HTTP opt-in is enabled. The Superadmin password is hashed before storage in SQL Server.
 
 To change the port or rerun deployment later:
 
@@ -96,7 +98,7 @@ Back up all three volumes and test restoration together. The SQL Server containe
 
 ## Production readiness
 
-The installer provides convenient deployment, not automatic production certification. Before staff use, configure HTTPS/reverse proxy (set `LETTERVAULT_TRUSTED_PROXY` to the proxy IP in `.env` when applicable), review SQL Server edition/licensing, implement EF Core migrations, validate the approved letterhead/PDF layout, complete security and audit hardening, and test backups/restores. See the [PRD](docs/PRD.md), [requirements traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md), [canonical implementation roadmap](docs/IMPLEMENTATION-ROADMAP.md), [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+The installer provides convenient deployment, not automatic production certification. Trusted-LAN HTTP is a temporary mode only; before access beyond a secured LAN, configure HTTPS through Nginx, set `LETTERVAULT_TRUSTED_PROXY` to the proxy IP in `.env`, ensure forwarded HTTPS is configured, and firewall the direct application port. Also review SQL Server edition/licensing, implement EF Core migrations, validate the approved letterhead/PDF layout, complete security and audit hardening, and test backups/restores. See the [PRD](docs/PRD.md), [requirements traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md), [canonical implementation roadmap](docs/IMPLEMENTATION-ROADMAP.md), [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
 ## Licence
 
