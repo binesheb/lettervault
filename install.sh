@@ -14,6 +14,15 @@ set_env_value(){
   if grep -q "^${key}=" .env; then sed -i "s|^${key}=.*|${key}=${value}|" .env
   else printf '\n%s=%s\n' "$key" "$value" >> .env; fi
 }
+# Compose interpolates required secrets even for read-only commands such as
+# "config --services". Use disposable values for the service-name preflight
+# before a fresh .env exists; real credentials are generated below before any
+# Compose validation, build or startup operation.
+compose_preflight(){
+  POSTGRES_ADMIN_PASSWORD="${POSTGRES_ADMIN_PASSWORD:-lettervault-preflight-only}" \
+  LETTERVAULT_DB_PASSWORD="${LETTERVAULT_DB_PASSWORD:-lettervault-preflight-only}" \
+    docker compose "$@"
+}
 
 [[ -f docker-compose.yml && -f ops/postgres/10-create-app-role.sh ]] || fail "Run this script from a complete PostgreSQL LetterVault checkout."
 command -v docker >/dev/null 2>&1 || fail "Docker is not installed."
@@ -31,7 +40,7 @@ if docker volume inspect lettervault_lettervault_sql >/dev/null 2>&1; then
   fail "Legacy SQL Server data volume detected. Do not run install.sh over it. Use reinstall.sh only if all old LetterVault data may be permanently deleted."
 fi
 
-SERVICES="$(docker compose config --services)"
+SERVICES="$(compose_preflight config --services)"
 grep -qx postgres <<<"$SERVICES" || fail "PostgreSQL Compose service is missing."
 if grep -qx sqlserver <<<"$SERVICES"; then fail "SQL Server is still configured; refusing to install."; fi
 
@@ -47,7 +56,8 @@ PORT="${PORT:-$DEFAULT_PORT}"
 if command -v ss >/dev/null 2>&1 && ss -ltnH | awk -v suffix=":${PORT}" '$4 ~ (suffix "$") { found=1 } END { exit !found }'; then
   EXISTING_PORT=""
   [[ -f .env ]] && EXISTING_PORT="$(sed -n 's/^LETTERVAULT_PORT=//p' .env | tail -n1)"
-  if [[ "$EXISTING_PORT" != "$PORT" ]] || ! docker compose ps --status running --services 2>/dev/null | grep -qx lettervault; then
+  LETTERVAULT_RUNNING="$(docker container inspect --format '{{.State.Running}}' lettervault 2>/dev/null || true)"
+  if [[ "$EXISTING_PORT" != "$PORT" ]] || [[ "$LETTERVAULT_RUNNING" != "true" ]]; then
     fail "Port $PORT is already in use. Choose another port."
   fi
 fi
