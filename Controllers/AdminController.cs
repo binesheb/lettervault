@@ -12,7 +12,8 @@ namespace LetterVault.Controllers;
 [Authorize]
 public class AdminController(AppDbContext db, AuditService audit, IWebHostEnvironment env, IConfiguration config) : Controller
 {
-    private string BrandingPath => Path.Combine(config["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(env.ContentRootPath, "App_Data", "branding"), "company-logo");
+    private string BrandingDirectory => config["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(env.ContentRootPath, "App_Data", "branding");
+    private string BrandingPath => Path.Combine(BrandingDirectory, "company-logo");
 
     [Authorize(Policy = "users.manage")]
     public async Task<IActionResult> Users()
@@ -61,7 +62,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "That username already exists.";
             return RedirectToAction(nameof(Users));
         }
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         if (reportingManagerId.HasValue && !await CanBeReportingManagerAsync(reportingManagerId.Value))
         {
             await transaction.RollbackAsync();
@@ -86,7 +87,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "users.manage")]
     public async Task<IActionResult> ToggleActive(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         await AcquireSuperadminGovernanceLockAsync();
         var user = await db.Users.FindAsync(id);
         if (user is null)
@@ -129,7 +130,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "superadmin")]
     public async Task<IActionResult> ToggleSuperAdmin(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         await AcquireSuperadminGovernanceLockAsync();
         var user = await db.Users.FindAsync(id);
         if (user is null)
@@ -193,7 +194,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "users.manage")]
     public async Task<IActionResult> UpdateUserAssignment(int id, string? displayName, string? role, int[]? departmentIds, int[]? showroomIds, int? reportingManagerId)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var user = await db.Users.Include(x => x.DepartmentAssignments).Include(x => x.ShowroomAssignments)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (user is null) return NotFound();
@@ -343,7 +344,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (name.Length is < 2 or > 80 || !validProfile ||
             (isCustom && !PermissionCatalog.IsValid(selectedPermissions)))
         { TempData["Error"] = "Enter a valid role name and select at least one valid module/action permission for a custom role."; return RedirectToAction(nameof(Organization)); }
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var item = id.HasValue ? await db.Roles.FindAsync(id.Value) : new AppRole { Name = name, PermissionProfile = permissionProfile!, PermissionsJson = "[]" };
         if (item is null) return NotFound();
         if (await db.Roles.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
@@ -401,6 +402,10 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var model = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive)
             ?? new LetterHead { Name = "Default", HeaderHtml = "", FooterHtml = "" };
         ViewBag.HasCompanyLogo = LogoExists();
+        ViewBag.HasTemplateArtwork = !string.IsNullOrWhiteSpace(model.TemplateArtworkPath) &&
+            System.IO.File.Exists(Path.Combine(BrandingDirectory, model.TemplateArtworkPath));
+        ViewBag.TemplateArtworkUrl = Url.Action(nameof(LetterheadArtwork), "Admin");
+        ViewBag.Showrooms = await db.Showrooms.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         return View(model);
     }
 
@@ -440,6 +445,85 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(30 * 1024 * 1024)]
+    [Authorize(Policy = "superadmin")]
+    public async Task<IActionResult> UploadLetterheadArtwork(IFormFile? artwork)
+    {
+        if (artwork is null || artwork.Length < 24 || artwork.Length > 30 * 1024 * 1024)
+        { TempData["Error"] = "Choose an A4 portrait PNG between 24 bytes and 30 MB."; return RedirectToAction(nameof(Letterhead)); }
+        var header = new byte[24];
+        await using (var input = artwork.OpenReadStream())
+        {
+            var read = 0;
+            while (read < header.Length)
+            {
+                var count = await input.ReadAsync(header.AsMemory(read));
+                if (count == 0) break;
+                read += count;
+            }
+            var isPng = read == 24 && header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+            if (!isPng) { TempData["Error"] = "The master artwork must be a PNG exported from the approved CorelDRAW file."; return RedirectToAction(nameof(Letterhead)); }
+            var width = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(16, 4));
+            var height = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(20, 4));
+            var ratio = height > 0 ? width / (double)height : 0;
+            if (width < 2480 || height < 3508 || width > 4961 || height > 7016 || Math.Abs(ratio - (210d / 297d)) > 0.01)
+            { TempData["Error"] = "Artwork must be A4 portrait between 300 and 600 DPI (2480 × 3508 to 4961 × 7016 px)."; return RedirectToAction(nameof(Letterhead)); }
+        }
+        var current = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
+        if (current is null) { current = new LetterHead { Name = "Jayalakshmi Silks — Default" }; db.LetterHeads.Add(current); }
+        Directory.CreateDirectory(BrandingDirectory);
+        var fileName = $"letterhead-master-{Guid.NewGuid():N}.png";
+        var destination = Path.Combine(BrandingDirectory, fileName);
+        var temporary = destination + ".upload";
+        try
+        {
+            await using (var output = System.IO.File.Create(temporary))
+            await using (var input = artwork.OpenReadStream()) await input.CopyToAsync(output);
+            System.IO.File.Move(temporary, destination);
+            current.TemplateArtworkPath = fileName;
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            if (System.IO.File.Exists(temporary)) System.IO.File.Delete(temporary);
+            if (System.IO.File.Exists(destination)) System.IO.File.Delete(destination);
+            throw;
+        }
+        // Keep the previous version: approved letters may still reference it
+        // through their immutable LetterheadSnapshotJson until their PDF is pinned.
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork replaced", current.Id.ToString(), "A4 portrait PNG; " + artwork.Length + " bytes");
+        TempData["Success"] = "The shared A4 letterhead master artwork has been replaced.";
+        return RedirectToAction(nameof(Letterhead));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Policy = "superadmin")]
+    public async Task<IActionResult> RemoveLetterheadArtwork()
+    {
+        var current = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
+        if (current is not null && !string.IsNullOrWhiteSpace(current.TemplateArtworkPath))
+        {
+            current.TemplateArtworkPath = null;
+            await db.SaveChangesAsync();
+            // Retain the previous asset because issued letters may still reference it.
+            await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork removed", current.Id.ToString(), "Built-in fallback restored; historical asset retained");
+        }
+        TempData["Success"] = "The uploaded master artwork was removed. The built-in fallback template is active.";
+        return RedirectToAction(nameof(Letterhead));
+    }
+
+    [HttpGet]
+    [Authorize(Policy = "letters.view")]
+    public async Task<IActionResult> LetterheadArtwork()
+    {
+        var path = await db.LetterHeads.AsNoTracking().Where(x => x.IsActive).Select(x => x.TemplateArtworkPath).FirstOrDefaultAsync();
+        if (string.IsNullOrWhiteSpace(path)) return NotFound();
+        var fullPath = Path.Combine(BrandingDirectory, path);
+        if (!System.IO.File.Exists(fullPath)) return NotFound();
+        Response.Headers["Cache-Control"] = "private, max-age=300";
+        return PhysicalFile(fullPath, "image/png");
+    }
+    [HttpPost, ValidateAntiForgeryToken]
     [Authorize(Policy = "settings.manage")]
     public async Task<IActionResult> RemoveCompanyLogo()
     {
@@ -478,6 +562,31 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         current.FooterHtml = sanitizer.Sanitize(input.FooterHtml ?? "");
         if (User.IsInRole("Superadmin"))
         {
+            if (input.HeaderDetailsLeftPercent is < 0 or > 95 ||
+                input.HeaderDetailsTopPercent is < 0 or > 20 ||
+                input.HeaderDetailsWidthPercent is < 5 or > 34 ||
+                input.HeaderDetailsHeightPercent is < 5 or > 14 ||
+                input.HeaderDetailsFontSizePt is < 5 or > 12 ||
+                input.BodyTopMarginMm is < 30 or > 65 ||
+                input.BodyBottomMarginMm is < 15 or > 35 ||
+                input.HeaderDetailsAlignment is not ("left" or "center" or "right") ||
+                !System.Text.RegularExpressions.Regex.IsMatch(input.HeaderDetailsColor ?? "", "^#[0-9A-Fa-f]{6}$"))
+            {
+                TempData["Error"] = "Check the letterhead placeholder position, size, font and colour values.";
+                return RedirectToAction(nameof(Letterhead));
+            }
+            current.HeaderDetailsLeftPercent = input.HeaderDetailsLeftPercent;
+            current.HeaderDetailsTopPercent = input.HeaderDetailsTopPercent;
+            current.HeaderDetailsWidthPercent = input.HeaderDetailsWidthPercent;
+            current.HeaderDetailsHeightPercent = input.HeaderDetailsHeightPercent;
+            current.HeaderDetailsFontSizePt = input.HeaderDetailsFontSizePt;
+            current.HeaderDetailsColor = (input.HeaderDetailsColor ?? "#FFFFFF").ToUpperInvariant();
+            current.HeaderDetailsAlignment = input.HeaderDetailsAlignment;
+            current.BodyTopMarginMm = input.BodyTopMarginMm;
+            current.BodyBottomMarginMm = input.BodyBottomMarginMm;
+        }
+        if (User.IsInRole("Superadmin"))
+        {
             current.FooterLocations = (input.FooterLocations ?? "").Trim();
             current.CompanyGSTIN = (input.CompanyGSTIN ?? "").Trim().ToUpperInvariant();
             current.CompanyCIN = (input.CompanyCIN ?? "").Trim().ToUpperInvariant();
@@ -513,18 +622,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
     private async Task AcquireSuperadminGovernanceLockAsync()
     {
-        await db.Database.ExecuteSqlRawAsync("""
-            DECLARE @lockResult int;
-            EXEC @lockResult = sp_getapplock
-                @Resource = N'LetterVault.Superadmin.Governance',
-                @LockMode = N'Exclusive',
-                @LockOwner = N'Transaction',
-                @LockTimeout = 10000;
-            IF @lockResult < 0
-            BEGIN
-                THROW 51000, 'Unable to acquire Superadmin governance lock.', 1;
-            END;
-            """);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(742901002)");
     }
 
     private async Task<bool> CanBeReportingManagerAsync(int managerId)

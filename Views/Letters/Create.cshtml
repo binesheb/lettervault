@@ -17,7 +17,7 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="alert alert-info py-2 small mb-3">This letter will be saved as a draft. A reference number is assigned only after approval.</div>
             <div class="mb-3"><label asp-for="LetterDate" class="form-label">Letter date</label><input asp-for="LetterDate" id="letterDate" type="date" class="form-control" value="@Model.LetterDate.ToString("yyyy-MM-dd")" /><span asp-validation-for="LetterDate" class="text-danger"></span></div>
-            <div class="mb-3"><label asp-for="Showroom" class="form-label"></label><select asp-for="Showroom" class="form-select" required><option value="">Select showroom</option>@foreach (var showroom in (IEnumerable<Showroom>)ViewBag.Showrooms) { <option value="@showroom.Name" data-display="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-gstin="@showroom.GSTIN" data-phone="@showroom.Phone">@showroom.Name</option> }</select><span asp-validation-for="Showroom" class="text-danger"></span></div>
+            <div class="mb-3"><label asp-for="Showroom" class="form-label"></label><select asp-for="Showroom" class="form-select" required><option value="">Select showroom</option>@foreach (var showroom in (IEnumerable<Showroom>)ViewBag.Showrooms) { <option value="@showroom.Name" data-display="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-location="@showroom.Location" data-gstin="@showroom.GSTIN" data-phone="@showroom.Phone" data-email="@showroom.Email">@showroom.Name</option> }</select><span asp-validation-for="Showroom" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Department" class="form-label"></label><select asp-for="Department" class="form-select" required><option value="">Select department</option>@foreach (var department in (IEnumerable<Department>)ViewBag.Departments) { <option value="@department.Name">@department.Name</option> }</select><span asp-validation-for="Department" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" id="letterSubject" class="form-control" required maxlength="250" /><span asp-validation-for="Subject" class="text-danger"></span></div>
             <div class="mb-3"><label class="form-label">Letter content</label><textarea asp-for="ContentHtml" id="editor" class="form-control" rows="16"></textarea><span asp-validation-for="ContentHtml" class="text-danger"></span></div>
@@ -31,10 +31,9 @@
             <span id="previewPageCount" class="small text-secondary">1 page</span>
         </div>
         <div class="a4-preview-stage"><div class="a4-preview-pages" id="a4PreviewPages">
-            <article class="a4-paper" id="a4Paper">
-                <header class="a4-letterhead"><div class="a4-brand-row"><img class="a4-company-logo" src="/Admin/CompanyLogo" alt="" onerror="this.hidden=true" /><div class="a4-brand-copy"><div class="a4-company-name">@company</div><div id="previewShowroomTitle" class="fw-bold small"></div><div id="previewShowroomDetails" class="small"></div>
-                    @if (!string.IsNullOrWhiteSpace(header)) { <div class="a4-letterhead-extra">@header</div> }
-                </div></div><div class="a4-rule"></div></header>
+            <article class="a4-paper has-letterhead-layer" id="a4Paper"
+                style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
+                <partial name="_LetterheadLayer" />
                 <main class="a4-document-content">
                     <div class="a4-meta-row"><strong>Ref: <span class="text-secondary">Assigned after approval</span></strong><span id="previewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
                     <h3 class="a4-subject" id="previewSubject">@(string.IsNullOrWhiteSpace(Model.Subject) ? "Subject" : Model.Subject)</h3>
@@ -81,19 +80,18 @@
     const showroomSelect = document.getElementById('Showroom');
     const updateShowroomPreview = () => {
         const option = showroomSelect?.selectedOptions?.[0];
-        const title = document.getElementById('previewShowroomTitle');
-        const details = document.getElementById('previewShowroomDetails');
-        if (!title || !details) return;
-        const display = option?.dataset.display || '';
-        const detailText = [option?.dataset.address, option?.dataset.state,
-            option?.dataset.gstin ? 'GSTIN: ' + option.dataset.gstin : '',
-            option?.dataset.phone ? 'Phone: ' + option.dataset.phone : ''].filter(Boolean).join(' | ');
-        title.textContent = display;
-        details.textContent = detailText;
-        const templateTitle = pageTemplate.querySelector('#previewShowroomTitle');
-        const templateDetails = pageTemplate.querySelector('#previewShowroomDetails');
-        if (templateTitle) templateTitle.textContent = display;
-        if (templateDetails) templateDetails.textContent = detailText;
+        if (!option || !option.dataset.display) return;
+        const updateBlock = root => {
+            const block = root.querySelector('#previewShowroomDetailsBlock');
+            if (!block) return;
+            block.querySelector('[data-letterhead-field="name"]').textContent = option.dataset.display || option.textContent;
+            block.querySelector('[data-letterhead-field="address"]').textContent = option.dataset.address || 'Address not configured';
+            block.querySelector('[data-letterhead-field="state"]').textContent = [option.dataset.state, option.dataset.location].filter(Boolean).join(', ') || 'State / location not configured';
+            block.querySelector('[data-letterhead-field="phone"]').textContent = 'Ph No : ' + (option.dataset.phone || 'Not configured');
+            block.querySelector('[data-letterhead-field="email"]').textContent = 'E-mail : ' + (option.dataset.email || 'Not configured');
+        };
+        updateBlock(firstPage);
+        updateBlock(pageTemplate);
     };
     showroomSelect?.addEventListener('change', updateShowroomPreview);
     updateShowroomPreview();

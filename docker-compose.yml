@@ -1,4 +1,25 @@
 services:
+  postgres:
+    image: postgres:18
+    container_name: lettervault-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lettervault
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD must be set in .env}"
+      LETTERVAULT_DB_PASSWORD: "${LETTERVAULT_DB_PASSWORD:?LETTERVAULT_DB_PASSWORD must be set in .env}"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./ops/postgres/10-create-app-role.sh:/docker-entrypoint-initdb.d/10-create-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lettervault"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
   lettervault:
     build: .
     container_name: lettervault
@@ -9,34 +30,25 @@ services:
       - ALL
     restart: unless-stopped
     depends_on:
-      sqlserver:
-        condition: service_started
+      postgres:
+        condition: service_healthy
     ports:
       - "${LETTERVAULT_BIND_ADDRESS:-127.0.0.1}:${LETTERVAULT_PORT:-3000}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=LetterVault;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=lettervault;Username=lettervault_app;Password=${LETTERVAULT_DB_PASSWORD};Pooling=true;Timeout=15;Command Timeout=30"
       LETTERVAULT_COMPANY_NAME: "${LETTERVAULT_COMPANY_NAME:-Jayalakshmi Silks Pvt Ltd}"
+      LETTERVAULT_TIME_ZONE: "${LETTERVAULT_TIME_ZONE:-Asia/Kolkata}"
       LETTERVAULT_SETUP_TOKEN: "${LETTERVAULT_SETUP_TOKEN:-}"
       LETTERVAULT_TRUSTED_PROXY: "${LETTERVAULT_TRUSTED_PROXY:-}"
-      # Explicit opt-in for trusted-LAN HTTP; default remains secure-cookie-only.
       LETTERVAULT_ALLOW_INSECURE_HTTP: "${LETTERVAULT_ALLOW_INSECURE_HTTP:-false}"
       LETTERVAULT_STORAGE_PATH: /app/App_Data/letters
       LETTERVAULT_BRANDING_PATH: /app/App_Data/branding
     volumes:
       - lettervault_files:/app/App_Data/letters
       - lettervault_branding:/app/App_Data/branding
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: lettervault-sql
-    restart: unless-stopped
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_PID: "${MSSQL_PID:-Developer}"
-      MSSQL_SA_PASSWORD: "${SA_PASSWORD}"
-    volumes:
-      - lettervault_sql:/var/opt/mssql
+
 volumes:
-  lettervault_sql:
+  postgres_data:
   lettervault_files:
   lettervault_branding:

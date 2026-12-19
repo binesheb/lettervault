@@ -4,6 +4,21 @@
 
 Repository: `binesheb/lettervault`. This roadmap governs requirements, implementation, security, testing, release and operations. Establish project scope, users, data classes, supported platforms and integrations from repository evidence; unknowns remain NOT ASSESSED.
 
+## Current database platform change — 2026-12-19
+
+The PostgreSQL 18 clean-install conversion is being developed on branch feat/postgresql-clean-reinstall and pull request #24. This supersedes the earlier SQL Server production-edition and SQL TLS work items as the active database direction. The old SQL Server notes below are historical evidence for the previous deployment, not requirements for the new PostgreSQL stack.
+
+- Provider: Npgsql EF Core 10.
+- Database: PostgreSQL 18, private Compose service, no host-published database port.
+- Runtime role: lettervault_app, non-superuser, owns application schema for EF migrations.
+- Schema lifecycle: checked-in initial PostgreSQL migration and model snapshot; startup uses Database.MigrateAsync().
+- Reference numbering: atomic PostgreSQL ON CONFLICT upsert in the approval transaction.
+- Setup and Superadmin governance: transaction-scoped PostgreSQL advisory locks.
+- Correspondence state changes: PostgreSQL FOR UPDATE row locks.
+- Reset boundary: clean reinstall only; existing SQL Server database/PDF/branding data is not imported and is permanently removed only after explicit reset confirmation.
+
+Verification must include PostgreSQL Compose startup, migration history/schema assertions, non-superuser role assertion, end-to-end approval/PDF tests, concurrent reference allocation and clean-reinstall shell checks. Production host, backup/restore, HTTPS/firewall and business acceptance remain separate gates.
+
 ## Industry baseline
 
 - [NIST SSDF SP 800-218 v1.1](https://csrc.nist.gov/pubs/sp/800/218/final) — secure development lifecycle.
@@ -26,7 +41,7 @@ Repository: `binesheb/lettervault`. This roadmap governs requirements, implement
 |---|---|---|
 | P0 Discovery | Scoped review of primary PRD, application services, tests, dependencies/CI evidence, deployment docs, branches and PRs | COMPLETED — not an exhaustive file-by-file or production audit |
 | P1 Design | Architecture and data flows documented; threat model, ADRs and acceptance criteria still require completion | IN PROGRESS |
-| P2 Foundation | .NET 10 build, dependency audit, policy tests and Docker/SQL smoke harness exist; further supply-chain hardening remains | IN PROGRESS |
+| P2 Foundation | .NET 10 build, dependency audit, policy tests and Docker/PostgreSQL smoke harness exist; further supply-chain hardening remains | IN PROGRESS |
 | P3 Implementation | Core correspondence and approval workflows implemented; migration and several acceptance items remain | IN PROGRESS |
 | P4 Assurance | Dependency audit, policy tests and CI smoke tests exist; broader security/integration/recovery evidence remains | IN PROGRESS |
 | P5 Release | Production release blocked by open critical/high gates, licensing, staging and recovery evidence | BLOCKED |
@@ -103,10 +118,10 @@ Authoritative product requirements: [PRD](PRD.md). Current-state architecture: [
 | ID | Finding / required work | Priority | Status | Acceptance evidence |
 |---|---|---:|---|---|
 | LV-PLAT-001 | Upgrade .NET 8 / ASP.NET Core 8 / EF Core 8 to supported .NET 10 LTS, including SDK/runtime images, package versions, tests and deployment compatibility. Project, test project, Dockerfile and workflow now target .NET 10; CI run #342 passed all workflow steps, including container smoke test. Staging compatibility and rollback are still unverified. | Critical | FIXED—UNVERIFIED | Run #342 success; staging smoke/upgrade and rollback evidence still required |
-| LV-DB-001 | Replace startup `EnsureCreated` plus hand-written schema alterations with reviewed, versioned EF Core migrations and a safe adoption path for existing databases. A read-only preflight inventory script and a detailed adoption runbook now support the discovery and planning phases; no migrations have been created or applied. | Critical | OPEN | Migration from empty DB and representative restored legacy DB; idempotency, data preservation, rollback/forward recovery documented |
-| LV-OPS-001 | Resolve production SQL Server edition/licensing. Compose now supports `MSSQL_PID` override but defaults to Developer for compatibility; Developer cannot be used for production. A read-only SQL preflight script reports current edition, version, data/log size, recovery model, compatibility level and approximate table counts. | Critical | IN PROGRESS | Run `ops/sqlserver-preflight.sql` on the current database, select Express only if 10 GB/compute/memory limits and measured workload fit, otherwise select licensed Standard; validate backup/restore |
-| LV-SEC-001 | Enforce HTTPS at the production edge and secure authentication cookies. Application cookie policy is now `CookieSecurePolicy.Always` (commit `3eef25d1c11d98c07fae63c1cb2e58d76af5cd0a`; run #346 passed). External HTTPS enforcement, trusted-proxy configuration, actual deployed host-port binding and production firewall remain unverified. Compose and the installer now default the host binding to loopback; run #383 will verify the effective Compose port mapping. | Critical | IN PROGRESS | CI run #358 success for cookie attributes; HTTPS-only staging, trusted-proxy spoofing tests, host binding and firewall evidence still required |
-| LV-QA-001 | Add authenticated MVC + EF Core integration coverage for `GET /Letters`, login/session, scoped and unscoped users, empty and populated DB, rendered Razor markup, direct PDF and negative authorization routes. Historical review notes existing CI's login-endpoint smoke test did not authenticate or request the correspondence list. | Critical | OPEN | CI runs against disposable SQL Server; assertions cover status, rendered content, cookies, scope and direct endpoints |
+| LV-DB-001 | Implement and verify a versioned PostgreSQL clean-install migration and model snapshot; startup now uses Database.MigrateAsync(). This branch does not provide SQL Server data import. | Critical | IN PROGRESS | CI fresh-database migration, schema parity, role privilege and end-to-end PostgreSQL tests; production backup/restore and staging acceptance |
+| LV-OPS-001 | Harden PostgreSQL 18 operations: verified backup/restore, monitoring, resource limits, patching and staging acceptance. The database is private to Compose and the app uses a non-superuser role. | Critical | IN PROGRESS | Rehearse PostgreSQL/PDF/branding backup and restore, set resource/monitoring policy, verify staging and production network controls |
+| LV-SEC-001 | Enforce HTTPS at the production edge and secure authentication cookies. Cookie policy remains Secure by default; installer explicitly enables trusted-LAN HTTP and binds the application on all host interfaces. | Critical | IN PROGRESS | Trusted-LAN firewall restriction, HTTPS-only staging, trusted-proxy spoofing tests and host binding evidence required |
+| LV-QA-001 | Add authenticated MVC + EF Core integration coverage for `GET /Letters`, login/session, scoped and unscoped users, empty and populated DB, rendered Razor markup, direct PDF and negative authorization routes. Historical review notes existing CI's login-endpoint smoke test did not authenticate or request the correspondence list. | Critical | OPEN | CI runs against disposable PostgreSQL; assertions cover status, rendered content, cookies, scope and direct endpoints |
 | LV-SEC-002 | Maintain output sanitization before `Html.Raw` rendering and add regression tests for legacy stored correspondence HTML. Current `LettersController.Details` sanitizes stored content before the Razor view renders it; create/edit paths also sanitize. Regression tests cover script elements, event handlers, JavaScript URLs and supported safe formatting. | High | VERIFIED | Source rechecked; HtmlSanitizerTests passed in GitHub Actions run #359 (`49337499304`) on 2026-12-14 |
 | LV-SEC-003 | Add production exception handling, structured request logging and correlation IDs; never expose stack traces, SQL details, secrets or personal data to clients. | High | OPEN | Integration tests for safe error responses; structured logs correlate failed request without sensitive values |
 | LV-AUD-001 | Make audit records transactionally consistent with the business action, or use a durable outbox; expand audit coverage to authentication, viewing/download policy, permission changes, user/role changes and organization settings as risk requires. | High | OPEN | Failure-injection tests prove no silent unaudited commit; event coverage matrix and tamper/access controls |
@@ -143,7 +158,7 @@ Authoritative product requirements: [PRD](PRD.md). Current-state architecture: [
 
 | File | Change | Commit |
 |---|---|---|
-| `LetterVault.csproj` | Target `net10.0`; upgrade EF Core SQL Server provider from 8.0.11 to 10.0.16 | `6dcbf6ac4fdfa065626ac0c7471b06487b90038a` |
+| `LetterVault.csproj` | Target `net10.0`; PostgreSQL branch replaces SQL Server provider with Npgsql EF Core 10 | PR #24 |
 | `Dockerfile` | Build and runtime stages use .NET 10 images | `15e1c7054f6649a723a06d0b71aa514b362c68c6` |
 | `tests/LetterVault.Tests/LetterVault.Tests.csproj` | Test project targets `net10.0` | `94ac962f3b253abcfe4c71192a04aabc785e8877` |
 | `README.md` | Documents .NET 10 developer tooling and CI alignment requirement | `92bcdea8017069d42275241e5f1584780d24ed23` |
@@ -215,7 +230,7 @@ This is a source/configuration finding only. The current review did not inspect 
 ## Release-gate evidence update — 2026-12-15
 
 - CI run #401 passed for the source-level EF model inventory commit. This is repository CI evidence only; it does not validate a deployed host or database.
-- `LV-OPS-001` remains Critical / IN PROGRESS: Compose still defaults to SQL Server Developer and the installer warns rather than enforcing an explicitly licensed production edition. Require a production edition selection and verify the live edition before release.
+- LV-OPS-001 remains Critical / IN PROGRESS for PostgreSQL backup/restore, monitoring, resource limits, patching and staging acceptance. The former SQL Server Developer-edition/licensing issue is historical and superseded.
 - `LV-PDF-001` remains High / OPEN: source sets QuestPDF Community, but eligibility for the legal licensee has not been documented. Under the current 6 July 2026 Community License v3.0, ordinary businesses must be below USD 1,000,000 consolidated annual gross revenue; publicly traded and public-sector entities are excluded. Finance/legal must confirm eligibility or procure a paid licence. The code must select and test the corresponding licence.
 - `LV-SEC-004` remains High / OPEN: app container still runs as root; read-only root filesystem and durable Data Protection key storage remain unresolved. Capability-drop and no-new-privileges assertions are verified, not full container hardening.
 - Sanitization source paths were rechecked: create/edit sanitize before storage, details sanitizes legacy content before `Html.Raw`, and PDF generation sanitizes before parsing. Dedicated regression tests for legacy persisted HTML and PDF conversion remain outstanding.
@@ -261,14 +276,14 @@ These observations do not establish that every controller, deployment path, prox
 | Existing ID | Current evidence / assessment | Status |
 |---|---|---|
 | LV-PLAT-001 | `LetterVault.csproj` targets net10.0; Dockerfile uses .NET 10 SDK/runtime; current workflow selects .NET 10; run #415 passed. Staging upgrade/rollback is still not evidenced. | FIXED—UNVERIFIED |
-| LV-DB-001 | `Program.cs:90` still calls `EnsureCreatedAsync` and subsequent hand-written SQL schema alterations; no EF migration files appear in the recursive tree. Migration/adoption runbook exists but implementation remains absent. | OPEN |
-| LV-OPS-001 | `docker-compose.yml:33` still defaults `MSSQL_PID` to Developer. README and roadmap correctly state Developer is not production-licensed. Production edition decision and live edition verification remain absent. | IN PROGRESS |
-| LV-SEC-001 | `Program.cs:38` Secure cookie and `docker-compose.yml:15` loopback default are present; actual production HTTPS, proxy trust, host binding and firewall remain uninspected. | IN PROGRESS |
-| LV-SEC-002 | `docker-compose.yml:18` still has `Encrypt=True;TrustServerCertificate=True`; `appsettings.json` fallback also retains certificate-validation bypass. Encryption is requested but SQL Server identity is not validated. | IN PROGRESS |
+| LV-DB-001 | PostgreSQL startup now calls MigrateAsync; initial migration and model snapshot are present on PR #24. CI and staging validation remain release gates. | IN PROGRESS |
+| LV-OPS-001 | PostgreSQL 18 replaces SQL Server on PR #24. Backup/restore, resource limits, monitoring and staging acceptance remain open. | IN PROGRESS |
+| LV-SEC-001 | Secure cookie defaults are present; the installer opts into trusted-LAN HTTP on all host interfaces. Actual HTTPS, proxy trust, host binding and firewall remain uninspected. | IN PROGRESS |
+| LV-SEC-002 | SQL Server certificate-validation finding is historical and superseded by the PostgreSQL private Compose-network design on PR #24. No host PostgreSQL port is published; production network topology still requires verification. | SUPERSEDED — REASSESS TOPOLOGY |
 | LV-QA-001 | Test project includes policy, reference-number and HTML sanitizer tests; CI run #415 succeeded. Comprehensive authenticated MVC/EF negative-route, production-like proxy and migration tests remain unproven. | OPEN |
 | LV-SEC-003 | Production exception handling, structured safe logging and correlation-ID requirements remain open; this review did not exercise failure responses/logs. | OPEN |
 | LV-AUD-001 | Audit service exists, but transactionally complete event coverage and failure-injection evidence remain absent. | OPEN |
-| LV-REF-001 | Serializable transaction, UPDLOCK/HOLDLOCK and composite counter scope are present in `Services/ReferenceNumberService.cs`; financial-year, concurrency and failed-letter-save gap policy tests remain incomplete in the reviewed evidence. | OPEN |
+| LV-REF-001 | PostgreSQL branch uses atomic INSERT ... ON CONFLICT counter allocation inside the approval transaction and FOR UPDATE row locks for workflow decisions. Financial-year, concurrency and failed-save semantics require current-commit PostgreSQL CI and staging evidence. | IN PROGRESS |
 | LV-UX-001 | Role-aware visibility of New Letter link was not rechecked in this targeted pass. | NOT ASSESSED |
 | LV-IMG-001 | Logo upload source validates size and file signature, but decode/re-encode and dimension/resource-bound tests were not established. | OPEN |
 | LV-DOC-001 (historical first-run instructions) | Current README, deployment guide and installer now consistently describe one-time setup token and browser-created Superadmin. This older documentation issue is already recorded VERIFIED in prior evidence; distinct runtime-version contradiction is tracked as LETTERVAULT-DOC-001 above. | VERIFIED — prior evidence retained |
@@ -334,9 +349,9 @@ Status: IN PROGRESS. The specific README stack contradiction was corrected in co
 
 ### Security and operations observations
 
-- docker-compose.yml sets Encrypt=True;TrustServerCertificate=True for the SQL connection. docs/DEPLOYMENT.md explicitly describes this as temporary compatibility: encryption is requested but server identity is not validated. Keep the existing certificate-validation task OPEN; production acceptance requires a trusted SQL certificate with the sqlserver SAN, CA trust in the application container, TrustServerCertificate=False, and negative tests for untrusted, expired and name-mismatched certificates.
-- Compose defaults MSSQL_PID to Developer; README/deployment docs correctly warn this is not production-licensed. The installer warns but does not enforce a production edition. Keep LV-OPS-001 IN PROGRESS until the authorised production edition is selected and verified on the actual instance.
-- Program.cs still performs EnsureCreated plus hand-written schema changes. The migration adoption runbook is detailed but is not an implementation. Keep LV-DB-001 OPEN/BLOCKED for production migration until fresh and representative restored legacy database tests and coordinated SQL/PDF/branding restore are evidenced.
+- Historical SQL Server TLS finding LETTERVAULT-SEC-002 is superseded by the PostgreSQL private Compose-network design. PostgreSQL is not host-published; confirm whether the actual Docker/network threat model requires database TLS before production rollout.
+- Historical SQL Server edition/licensing finding is superseded by the PostgreSQL clean-install direction on PR #24. Keep LV-OPS-001 IN PROGRESS for PostgreSQL operational hardening and backup/restore.
+- The PostgreSQL branch adds an initial migration and model snapshot and uses MigrateAsync. Keep LV-DB-001 IN PROGRESS until PostgreSQL CI, staging and coordinated backup/restore are evidenced. SQL Server data import is not part of this clean-install conversion.
 - install.sh creates .env with mode 0600 and defaults application binding to loopback. These are positive source-level controls; actual host permissions, reverse proxy and firewall remain NOT ASSESSED.
 - CI workflow .github/workflows/build.yml declares no explicit permissions block and uses mutable action tags (actions/checkout@v4, actions/setup-dotnet@v4). Dependency audit, build, authorization policy tests, installer syntax and Compose smoke test are present in workflow source. No fresh workflow execution was triggered by this audit.
 - LetterVault.csproj references QuestPDF 2024.12.3 while deployment documentation says Community licence eligibility must be assessed for the actual licensee. Keep LV-PDF-001 OPEN pending finance/legal determination and approved output validation.
@@ -372,7 +387,7 @@ This section makes the existing phased plan measurable without changing any impl
 
 ### Measurable release gates
 
-A production release remains blocked until the release owner records evidence for: (1) all in-scope PRD requirements mapped to passing tests; (2) zero unresolved Critical findings and explicit disposition of High findings; (3) clean, reproducible build and integration test run on the release commit; (4) reviewed SAST, dependency/SCA, secret and license results; (5) container/IaC scan where applicable; (6) SBOM and artifact integrity/provenance evidence; (7) protected branch and least-privilege CI review; (8) successful migration rehearsal on a restored representative database; (9) successful backup restore and rollback rehearsal; and (10) approved HTTPS, network-boundary, monitoring and incident-response evidence.
+A production release remains blocked until the release owner records evidence for: (1) all in-scope PRD requirements mapped to passing tests; (2) zero unresolved Critical findings and explicit disposition of High findings; (3) clean, reproducible build and integration test run on the release commit; (4) reviewed SAST, dependency/SCA, secret and license results; (5) container/IaC scan where applicable; (6) SBOM and artifact integrity/provenance evidence; (7) protected branch and least-privilege CI review; (8) successful fresh PostgreSQL migration rehearsal and coordinated backup/restore; (9) successful backup restore and rollback rehearsal; and (10) approved HTTPS, network-boundary, monitoring and incident-response evidence.
 
 No owner, production deployment state, test result or verification status is inferred by this documentation addition. Existing findings and their status are unchanged.
 

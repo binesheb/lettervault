@@ -33,9 +33,9 @@ This matrix links the PRD to current source and verification evidence. It does n
 |---|---|---|
 | Authentication/session security | BCrypt; HttpOnly, SameSite=Lax and Secure authentication cookie; active-user revalidation | HTTPS edge, trusted-proxy and spoofing tests on staging |
 | Authorization | Server-side permission policies and department AND showroom scope | Full authenticated MVC negative-route matrix and business acceptance |
-| Database lifecycle | SQL Server; additive startup schema bootstrap | Formal EF Core migration/adoption process and restored legacy-database rehearsal |
-| Data protection | SQL, PDF and branding use separate persistent volumes; SQL port is not published | Tested consistent backup/restore and recovery objectives |
-| SQL transport | `Encrypt=True` is configured | Trusted certificate chain/name validation; remove `TrustServerCertificate=True`; positive and negative tests |
+| Database lifecycle | PostgreSQL 18; versioned initial EF Core migration; startup uses MigrateAsync | CI PostgreSQL migration/concurrency smoke test; backup/restore and staging acceptance remain open |
+| Data protection | PostgreSQL, PDF and branding use separate persistent volumes; database port is not published | Tested consistent backup/restore and recovery objectives |
+| Database transport | PostgreSQL is private to the Compose network; app uses a dedicated non-superuser role | TLS/network controls for the actual deployment topology and staging verification |
 | PDF/stationery | QuestPDF generation and sanitised content rendering | Legal licence eligibility, approved stationery comparison and print fidelity |
 | Performance/capacity | PRD targets are documented | Load test for 100 concurrent users/100,000 documents and response-time objectives |
 | Operations | Installer, safe updater and Docker Compose configuration | Staging deployment, monitoring, rollback and disaster-recovery rehearsal |

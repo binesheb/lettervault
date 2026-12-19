@@ -10,7 +10,7 @@
 Centralise the creation, numbering, PDF generation, archiving and retrieval of official company correspondence using approved company letterheads.
 
 ## 2. Business outcomes
-- One centrally managed approved letterhead.
+- One centrally managed approved letterhead with an A4 master artwork, editable showroom placeholders and consistent rendering across browser preview, approval, print and PDF.
 - Unique sequential references scoped by showroom, department and financial year (April–March), using an administrator-configurable format. Default: `JSPL/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}` with a six-digit sequence.
 - Rich-text letter creation and editing.
 - Print-ready PDF generation.
@@ -59,7 +59,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 | FR-002 | Allocate a unique sequential reference only after successful approval. The sequence is independent for each showroom + department + financial-year combination, with the financial year derived from the letter date (1 April–31 March). Default template: `JSPL/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}`; default prefix `JSPL`, six-digit sequence. Existing references remain immutable. |
 | FR-013 | Superadmin can configure the reference prefix, token order/separators and sequence padding. Supported tokens are `{PREFIX}`, `{SHOWROOM}`, `{DEPARTMENT}`, `{YEAR}` and `{SEQ}`; each supported token must appear exactly once. Existing references remain immutable when settings change. |
 | FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
-| FR-004 | Administrator-managed fixed header/footer; users cannot alter approved stationery. |
+| FR-004 | Superadmin-managed shared A4 master artwork and showroom placeholders; users cannot alter approved stationery. The same master is used in create/edit/review previews and issued PDFs. |
 | FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
 | FR-006 | Archive letter metadata, content, PDF, creator and timestamps. |
 | FR-007 | Search by reference, subject, department, creator and date range. |
@@ -84,7 +84,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 ## 7. Technology direction
 - ASP.NET Core 10 LTS MVC
 - Entity Framework Core 10
-- Microsoft SQL Server (production edition/licensing to be approved)
+- PostgreSQL 18 using Npgsql EF Core provider (fresh-install baseline; SQL Server data import is out of scope)
 - Bootstrap 5 and a rich-text editor
 - QuestPDF (subject to licence eligibility)
 - Docker on Ubuntu 26.04 LTS

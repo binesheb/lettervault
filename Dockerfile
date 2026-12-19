@@ -5,8 +5,9 @@ RUN dotnet restore
 COPY . .
 RUN dotnet publish LetterVault.csproj -c Release -o /app/publish /p:UseAppHost=false
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_URLS=http://+:8080 TZ=Asia/Kolkata
 EXPOSE 8080
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet","LetterVault.dll"]

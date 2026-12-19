@@ -1,118 +1,74 @@
-# LetterVault deployment — jsplserver
+# LetterVault deployment and operations
 
-## Quick installation
+## Supported clean-install stack
 
-On Ubuntu, install Docker Engine and the Docker Compose plugin first. Then:
+- .NET 10 / ASP.NET Core 10
+- PostgreSQL 18 using the Npgsql Entity Framework Core provider
+- Docker Compose v2
+- PostgreSQL is private to the Compose network; no host port is published.
+- Application reporting uses `LETTERVAULT_TIME_ZONE` (default `Asia/Kolkata`) and converts local day/month/year boundaries to UTC before querying PostgreSQL `timestamptz` columns.
+- The application connects as lettervault_app, a non-superuser role that owns the LetterVault database/schema and can apply EF migrations.
+- PostgreSQL superuser and app-role passwords are separate generated secrets in .env (mode 0600).
 
-```bash
-sudo apt-get update
-sudo apt-get install -y git curl openssl
-git clone https://github.com/binesheb/lettervault.git
-cd lettervault
-sudo bash install.sh
-```
+## Fresh install
 
-The interactive installer:
-1. Prompts for the Web GUI host port (default 3000).
-2. Checks that the port is valid and not already listening.
-3. Creates a private `.env` file with a generated SQL Server password and a one-time first-run setup token on first install.
-4. Preserves existing secrets and data on subsequent runs, while allowing the port to be changed.
-5. Validates Compose configuration, builds the web image and starts the application and SQL Server.
-6. Waits for the application endpoint and prints the URL. When a setup token is newly generated, it displays that one-time token; it does not generate or print an Administrator password.
+    git clone https://github.com/binesheb/lettervault.git
+    cd lettervault
+    sudo bash install.sh
 
-The installer enables the explicitly selected trusted-LAN HTTP mode: the web port binds to all host interfaces and the application uses request-aware authentication cookies. Open `http://<SERVER-LAN-IP>:<PORT>` from a trusted device on the same isolated LAN, enter the one-time setup token and create the company profile and initial Superadmin account. HTTP does not encrypt credentials or session cookies; use only on a trusted LAN, never on guest Wi-Fi or an untrusted network, and never expose this port to the internet. The installer does not modify host firewall rules, so restrict the port to trusted LAN source addresses yourself. The installer does not create or print the Superadmin password. Keep `.env` private; it contains the SQL Server password and setup token.
+The installer generates missing PostgreSQL credentials and a one-time setup token, preserves an existing .env and volumes, validates Compose, builds the application, starts PostgreSQL and waits for PostgreSQL health and the application login endpoint. The app applies checked-in EF Core migrations before seeding roles, departments and the default letterhead.
 
-## Company logo and letterhead
+The installer defaults to trusted-LAN HTTP and binds the app port to all host interfaces. HTTP does not encrypt credentials or session cookies. Restrict the port to trusted LAN clients with the host/network firewall; never expose it to the internet, guest Wi-Fi or an untrusted network. Before wider use, configure Nginx HTTPS, set LETTERVAULT_TRUSTED_PROXY to the exact proxy IP and restrict direct app-port access.
 
-After installation, sign in using the initial Superadmin account created in the first-run wizard. Go to **Administration → Company branding & letterhead** and upload a PNG, JPEG or WebP company logo (maximum 2 MB). The uploaded logo is shown in the web application's navigation and in the header of generated correspondence PDFs. The same screen provides HTML header/footer settings. The uploaded logo is stored in a separate persistent Docker volume named `lettervault_branding`; it survives normal container rebuilds and restarts. Final PDF stationery geometry, typography, spacing and rich-text fidelity must still be reviewed against the approved company letterhead.
+## PostgreSQL configuration
 
-## Correspondence archive
+Compose defines:
 
-Administrators can archive and restore letters from the letter details page. The correspondence list provides Active, Archived and All filters, plus server-side pagination at 25 records per page. Archive actions are recorded in the audit log; archived records remain in the database and their PDF files remain in the PDF volume.
+- postgres: PostgreSQL 18; private service, health-checked with pg_isready.
+- postgres_data: persistent PostgreSQL data at the PostgreSQL 18 volume root.
+- lettervault_files: generated correspondence PDFs.
+- lettervault_branding: uploaded company logo and branding assets.
 
-## Login protection and reverse proxy
+The PostgreSQL entrypoint initialisation script creates lettervault_app as a non-superuser role and transfers ownership of the application database and public schema to it. The application role needs schema DDL rights to apply EF migrations. PostgreSQL superuser credentials are used only by the database container initialisation process and CI administration checks.
 
-Login submissions are limited to five attempts per client IP per minute. When placing LetterVault behind a reverse proxy, set `LETTERVAULT_TRUSTED_PROXY` in the `.env` file to the proxy's IP address (one IP supported). Forwarded headers are accepted only from explicitly trusted proxies; do not configure an untrusted address. The proxy should forward `X-Forwarded-For` and `X-Forwarded-Proto`.
+Do not publish port 5432. Do not put database passwords in Git, shell history, tickets or URLs. Keep .env private and back up all three named volumes together.
 
-## Container security
+## Normal operations
 
-The application container enables Docker `no-new-privileges`, drops all Linux capabilities and uses an init process. CI inspects the running container configuration to verify these settings. The container still runs as its image's configured user (currently root); non-root execution and read-only root filesystem are not yet enabled because the persistent PDF/branding volume ownership and ASP.NET Data Protection key paths must first be migrated and tested safely.
+    docker compose ps
+    docker compose logs -f lettervault
+    docker compose logs -f postgres
+    docker compose restart lettervault
+    sudo bash update.sh
 
-## Operations
+update.sh fast-forwards main, rebuilds and recreates only the application container, preserves .env and all named volumes, and does not restart PostgreSQL. The app runs pending EF migrations on startup. Take and verify a database/files/branding backup before production updates. The updater does not automatically roll back an application image or reverse a database migration.
 
-```bash
-docker compose ps
-docker compose logs -f
-docker compose restart
-docker compose up -d --build
-```
+docker compose down preserves named volumes. Never run docker compose down -v, docker volume prune, or a broad Docker prune unless the intended data loss has been explicitly approved.
 
-`docker compose down` stops containers but keeps named volumes. `docker compose down -v` deletes the database, PDF archive and uploaded logo; do not use it for routine maintenance.
+## Destructive clean reinstall
 
-## Ports and network exposure
+Use only when intentionally discarding all LetterVault records and files:
 
-SQL Server port 1433 is not published to the host. The SQL Server container remains private on the Compose network. The application listens inside the container on port 8080; the installer publishes the selected host port (default 3000) on `0.0.0.0` so trusted LAN clients can reach `http://<SERVER-LAN-IP>:<PORT>`.
+    sudo bash reinstall.sh
 
-The installer sets `LETTERVAULT_ALLOW_INSECURE_HTTP=true` as an explicit deployment opt-in. This changes the authentication cookie policy from the secure default `CookieSecurePolicy.Always` to `SameAsRequest`: cookies can work over the selected LAN HTTP connection, and they are marked Secure when the request scheme is HTTPS. This mode is a deliberate temporary compromise. Plain HTTP exposes login credentials and session cookies to anyone able to observe the network traffic. Restrict the app port using UFW/nftables and network firewall rules to trusted LAN source ranges; do not expose it through router/NAT, a public security group, guest Wi-Fi or the internet.
+The script refuses to proceed unless Compose contains postgres and postgres_data and no sqlserver service. It requires the exact confirmation phrase ERASE LETTERVAULT DATA. It removes the LetterVault Compose project and its named volumes, the exact legacy SQL Server container/volumes from the previous deployment, and the old .env, then invokes install.sh.
 
-The installer and updater do not modify UFW, nftables, cloud security groups or router/NAT rules. Verify the effective firewall policy from another LAN device before entering real credentials. The SQL Server port remains unpublished.
+This permanently deletes all database records and user accounts, all archived PDFs/correspondence files, all company logo/branding assets, and the old database credentials/setup token. It does not delete the Git checkout or intentionally remove unrelated Docker resources. Export anything that must be retained before confirming. The fresh setup wizard creates a new Superadmin.
 
-### Later Nginx HTTPS deployment
+## SQL Server to PostgreSQL boundary
 
-When Nginx is introduced:
-1. Terminate TLS at Nginx and expose only the HTTPS hostname/port to users.
-2. Configure Nginx to proxy to the LetterVault app port and send `X-Forwarded-For` and `X-Forwarded-Proto: https`.
-3. Set `LETTERVAULT_TRUSTED_PROXY` in the protected `.env` file to the exact proxy IP as observed by the app container. Do not trust arbitrary forwarded headers.
-4. Keep forwarded-header middleware ahead of authentication. With `LETTERVAULT_ALLOW_INSECURE_HTTP=true`, `CookieSecurePolicy.SameAsRequest` will still mark cookies Secure when Nginx forwards the HTTPS scheme.
-5. Restrict the app host port to the Nginx proxy source or move both services onto a dedicated private Docker network. Do not leave the direct LAN HTTP port broadly accessible after the HTTPS edge is active.
+This release is a clean-install conversion, not an in-place database migration. The SQL Server database volume is removed by the explicit reinstall workflow. There is no import of existing SQL Server users, letters, references, audit records, PDFs or branding. If those records must be retained, stop and request a separate tested data-export/import project; do not run reinstall.sh.
 
-If Nginx runs in Docker, prefer a dedicated private Docker network and route to the app container on port 8080 without publishing the app port to all host interfaces. If the existing proxy architecture requires a host-published port, bind only to a private host interface and enforce firewall rules that allow only the proxy source address.
+## Migration lifecycle and release gates
 
-## SQL Server transport encryption
+The initial PostgreSQL migration creates the complete current application schema. Startup uses Database.MigrateAsync(), not EnsureCreatedAsync() or SQL Server-specific startup DDL. Every future schema change must be a reviewed EF Core migration committed with the application. Never deploy model changes without their migration.
 
-The application connection string now requires TLS encryption with `Encrypt=True`. It still sets `TrustServerCertificate=True` as a temporary compatibility measure for the SQL Server container's self-signed/default certificate. This encrypts the app-to-database traffic but skips server-certificate identity validation; it is only a partial mitigation and must not be described as fully authenticated TLS.
+Before staff rollout:
+1. Confirm the release CI workflow is green, including PostgreSQL Compose smoke tests and concurrent approval/reference allocation.
+2. Test database backup and restore, and restore PDF and branding volumes as a coordinated set.
+3. Configure HTTPS and verify proxy trust and firewall rules from a separate client.
+4. Review QuestPDF and editor licensing for the intended legal entity.
+5. Validate official letterhead/PDF geometry and content with business owners.
+6. Test recovery, monitoring, audit retention and expected concurrent load.
 
-Before production release, provision a SQL Server certificate whose subject alternative name includes the Docker service DNS name `sqlserver`, mount the certificate and private key securely into the SQL Server container, configure SQL Server to use it, and install the issuing CA certificate in the LetterVault application container. Then set `TrustServerCertificate=False` (or omit it with the driver default) and verify both that the trusted certificate connects and that untrusted, expired and name-mismatched certificates are rejected. Do not place private keys or passwords in Git; provision them through protected deployment secrets and read-only mounts.
-
-## Persistence and backups
-
-- SQL data: named Docker volume `lettervault_sql`.
-- Generated PDFs: named Docker volume `lettervault_files`, mounted outside the web root at `/app/App_Data/letters`.
-- Company logo: named Docker volume `lettervault_branding`, mounted at `/app/App_Data/branding`.
-
-Back up all three volumes consistently and perform restore tests.
-
-## Licensing and production cautions
-
-Compose now exposes `MSSQL_PID` as an environment setting and defaults to `Developer` to preserve the existing development/test behavior. Developer edition is not licensed for production. Before staff rollout, select the production edition and set `MSSQL_PID` in `.env`:
-
-- **Express** is free and may be used for a small production workload. SQL Server 2022 Express is limited to a 10 GB relational database, the lesser of one socket or four cores, and a 1,410 MB database-engine buffer pool. It is a candidate only if the LetterVault database and measured workload fit these limits.
-- **Standard** is the commercial production option when database size, memory/compute needs or required features exceed Express. Confirm the applicable licence with the organisation's Microsoft licensing provider.
-- **Developer** is strictly for development, testing and demonstration; do not use it for staff production.
-
-Before selecting an edition, run the read-only [SQL Server preflight script](../ops/sqlserver-preflight.sql) through an authorised SQL Server session. It reports the current edition/version, LetterVault data/log file sizes, recovery model, compatibility level and approximate table row counts; it does not modify data. The PDF archive and branding assets are stored in separate Docker volumes, not inside the SQL database. Measure the current database size and expected growth before choosing Express. Never expose SQL Server directly to the internet. See [Microsoft's SQL Server 2022 edition limits](https://learn.microsoft.com/sql/sql-server/editions-and-components-of-sql-server-2022) and [edition comparison](https://www.microsoft.com/en-in/sql-server/sql-server-2022-comparison).
-
-The current application bootstraps with EF Core `EnsureCreated`; replace this with reviewed EF Core migrations and a controlled migration process. See the [EF Core migration adoption runbook](EF-CORE-MIGRATION-ADOPTION.md) for the fresh-database and existing-database baseline strategy. This is a plan, not an implemented migration. PDF generation now includes the uploaded logo and company header, but content is still rendered as sanitised text rather than a fully faithful rich-text layout. The approved stationery design, fonts, margins, tables, image placement and page breaks must be implemented and validated. CKEditor 5 and QuestPDF licensing must be reviewed for the intended deployment. Complete HTTPS edge and network verification, monitoring, comprehensive audit coverage and backup/restore testing before production. Authentication cookie attributes are CI-tested, but that does not enforce TLS on the public network path.
-
-The installer and updater do not modify host firewall rules, reverse-proxy configuration, existing Mailcow services or MikroTik configuration. `update.sh` serializes concurrent runs with a lock under `.git`, fast-forwards the checked-out `main` branch, rebuilds and recreates only the `lettervault` application container (`docker compose up -d --no-deps lettervault`), and verifies its HTTP endpoint. It preserves `.env` and named volumes, does not restart SQL Server, and never runs `docker compose down -v`. The updater does not perform an automatic application-code rollback; take a tested backup and follow the recovery procedure before production use.
-
-### QuestPDF licence eligibility — production gate
-
-The application currently sets `QuestPDF.Settings.License = LicenseType.Community`. This is not automatically valid for every commercial deployment. Under QuestPDF Community License v3.0 (effective 6 July 2026), ordinary businesses qualify only when annual gross revenue is below USD 1,000,000, measured on a consolidated basis across entities under common control. Publicly traded companies and public-sector entities are excluded regardless of revenue. Eligible users may use the Community licence commercially; organisations outside the eligibility categories must obtain the applicable paid licence before production use.
-
-Before enabling staff production use, the organisation's authorised finance/legal owner must record:
-- The relevant legal licensee and consolidated annual gross revenue for the most recently completed fiscal year, converted using a reasonable annual average exchange rate if reported in INR.
-- Whether the legal entity is publicly traded or falls into an excluded public-sector category.
-- The chosen Community, Professional or Enterprise licence and evidence of eligibility/purchase.
-
-Do not infer eligibility from the repository being public or from the software being used internally. LetterVault's source directly calls QuestPDF APIs, so the transitive-dependency exception does not apply. If the organisation is not eligible for Community, configure and validate the purchased licence before production. This repository currently hard-codes Community; the licence configuration must be changed and tested if a paid tier is required.
-
-Authoritative references: [QuestPDF licence selection guide](https://www.questpdf.com/license/guide.html), [Community licence](https://www.questpdf.com/license/community.html), and [licence configuration](https://www.questpdf.com/license/configuration.html).
-
-**Release status:** QuestPDF eligibility is NOT VERIFIED. This is a release blocker, not a statement that the company is or is not eligible.
-
-### SQL Server edition — production gate
-
-The Compose default remains `MSSQL_PID=Developer` for development/CI compatibility. The installer currently warns operators to select a production edition but does not enforce that selection. Do not treat a successful install or passing CI as evidence of production licensing. Before staff rollout, the operator must set `MSSQL_PID` explicitly in the protected `.env` file to an edition licensed for production and verify the running SQL Server edition with the read-only preflight. Express may be used in production under its limits; Standard/Enterprise require the applicable commercial licence. Never run Developer in production.
-
-The installer/Compose default is a known deployment safety gap and remains open for remediation; no production edition has been selected by this repository change.
+A green GitHub Actions run validates disposable CI containers, not the production host, firewall, reverse proxy, backup or restore process.

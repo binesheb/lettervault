@@ -53,16 +53,18 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpGet, Authorize(Policy = "letters.create")]
     public async Task<IActionResult> Create()
     {
-        await SetPreviewBrandingAsync();
         var departments = await GetAvailableDepartmentsAsync();
         var showrooms = await GetAvailableShowroomsAsync();
-        return View(new Letter { ReferenceNo = null, Department = departments.Count == 1 ? departments[0].Name : "",
-            Showroom = showrooms.Count == 1 ? showrooms[0].Name : "", Subject = "", ContentHtml = "" });
+        var model = new Letter { ReferenceNo = null, Department = departments.Count == 1 ? departments[0].Name : "",
+            Showroom = showrooms.Count == 1 ? showrooms[0].Name : "", Subject = "", ContentHtml = "" };
+        await SetPreviewBrandingAsync(model.Showroom);
+        return View(model);
     }
 
     [HttpPost, Authorize(Policy = "letters.create"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Letter input)
     {
+        input.LetterDate = DateTime.SpecifyKind(input.LetterDate.Date, DateTimeKind.Unspecified);
         ModelState.Remove(nameof(input.ReferenceNo));
         var departments = await GetAvailableDepartmentsAsync();
         var showrooms = await GetAvailableShowroomsAsync();
@@ -74,11 +76,11 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         {
             ViewBag.Departments = departments;
             ViewBag.Showrooms = showrooms;
-            await SetPreviewBrandingAsync();
+            await SetPreviewBrandingAsync(input.Showroom);
             return View(input);
         }
         var userId = CurrentUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var letter = new Letter { ReferenceNo = null, Status = "Draft", LetterDate = input.LetterDate,
             Department = input.Department.Trim(), Showroom = input.Showroom.Trim(), Subject = input.Subject.Trim(),
             ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml), CreatedById = userId };
@@ -103,6 +105,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         if (letter is null) return NotFound();
         // Legacy records may predate write-time sanitization; sanitize again before Html.Raw rendering.
         letter.ContentHtml = new HtmlSanitizer().Sanitize(letter.ContentHtml);
+        await SetPreviewBrandingAsync(letter.Showroom);
         return View(letter);
     }
 
@@ -113,15 +116,15 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (!CanEdit(letter)) return Forbid();
-        ViewBag.Departments = await GetAvailableDepartmentsAsync();
-        ViewBag.Showrooms = await GetAvailableShowroomsAsync();
+        await SetPreviewBrandingAsync(letter.Showroom);
         return View(letter);
     }
 
     [HttpPost, Authorize(Policy = "letters.edit"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Letter input)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        input.LetterDate = DateTime.SpecifyKind(input.LetterDate.Date, DateTimeKind.Unspecified);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var query = await access.ApplyAsync(db.Letters, User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
@@ -133,7 +136,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             ModelState.AddModelError(nameof(input.Department), "Select a department assigned to your account.");
         if (string.IsNullOrWhiteSpace(input.Showroom) || !showrooms.Any(x => x.Name == input.Showroom.Trim()))
             ModelState.AddModelError(nameof(input.Showroom), "Select a showroom assigned to your account.");
-        if (!ModelState.IsValid) { ViewBag.Departments = departments; ViewBag.Showrooms = showrooms; return View(input); }
+        if (!ModelState.IsValid) { await SetPreviewBrandingAsync(input.Showroom); return View(input); }
         letter.LetterDate = input.LetterDate; letter.Department = input.Department.Trim();
         letter.Showroom = input.Showroom.Trim(); letter.Subject = input.Subject.Trim();
         letter.ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml);
@@ -146,7 +149,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var scopedLetters = await access.ApplyAsync(db.Letters, User);
         var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
@@ -167,7 +170,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Restore(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var scopedLetters = await access.ApplyAsync(db.Letters, User);
         var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
@@ -194,19 +197,40 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             (x.Status == "Approved" || x.Status == "Archived"));
         if (letter is null) return NotFound();
         if (letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
-        var printer = await db.Users.AsNoTracking().Where(x => x.Id == CurrentUserId())
-            .Select(x => x.DisplayName).SingleOrDefaultAsync();
-        var bytes = await pdf.GenerateAsync(letter, printer);
+        var bytes = await GetIssuedPdfAsync(letter);
         await audit.WriteAsync(CurrentUserId(), "PDF downloaded", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
     }
 
+    [HttpGet, Authorize(Policy = "letters.pdf")]
+    public async Task<IActionResult> PreviewPdf(int id)
+    {
+        var userId = CurrentUserId();
+        var query = await access.ApplyAsync(db.Letters, User);
+        var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
+        letter ??= await db.Letters.FirstOrDefaultAsync(x => x.Id == id && x.ApproverUserId == userId && x.DecisionById == userId && (x.Status == "Approved" || x.Status == "Archived"));
+        if (letter is null || letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
+        var bytes = await GetIssuedPdfAsync(letter);
+        return File(bytes, "application/pdf");
+    }
+    [HttpGet, Authorize(Policy = "letters.pdf")]
+    public async Task<IActionResult> Print(int id)
+    {
+        var userId = CurrentUserId();
+        var query = await access.ApplyAsync(db.Letters, User);
+        var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
+        letter ??= await db.Letters.FirstOrDefaultAsync(x => x.Id == id && x.ApproverUserId == userId && x.DecisionById == userId && (x.Status == "Approved" || x.Status == "Archived"));
+        if (letter is null || letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
+        var bytes = await GetIssuedPdfAsync(letter);
+        await audit.WriteAsync(userId, "PDF opened for printing", id.ToString(), letter.ReferenceNo);
+        return File(bytes, "application/pdf");
+    }
     [HttpPost, Authorize(Policy = "letters.create"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitForApproval(int id)
     {
         var userId = CurrentUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM \"Letters\" WHERE \"Id\" = {id} FOR UPDATE")
             .FirstOrDefaultAsync();
         if (letter is null || letter.CreatedById != userId)
         {
@@ -220,7 +244,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        var creator = await db.Users.FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+        var creator = await db.Users.FromSqlInterpolated($"SELECT * FROM \"Users\" WHERE \"Id\" = {userId} FOR UPDATE")
             .SingleOrDefaultAsync();
         if (creator is null || !creator.IsActive)
         {
@@ -230,7 +254,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var managerId = creator.ReportingManagerId;
         if (managerId.HasValue)
         {
-            var manager = await db.Users.FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = {managerId.Value}")
+            var manager = await db.Users.FromSqlInterpolated($"SELECT * FROM \"Users\" WHERE \"Id\" = {managerId.Value} FOR UPDATE")
                 .SingleOrDefaultAsync();
             if (manager is null || !manager.IsActive)
             {
@@ -274,8 +298,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     public async Task<IActionResult> Approve(int id)
     {
         var userId = CurrentUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM \"Letters\" WHERE \"Id\" = {id} FOR UPDATE")
             .FirstOrDefaultAsync();
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
         if (!ApprovalPolicy.CanDecide(userId, letter.ApproverUserId, letter.Status))
@@ -288,6 +312,9 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             await transaction.RollbackAsync();
             return Conflict("A pending letter already has a reference number.");
         }
+        var activeLetterhead = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        letter.LetterheadSnapshotJson = System.Text.Json.JsonSerializer.Serialize(
+            LetterheadRenderSnapshot.From(activeLetterhead, configuration["LETTERVAULT_COMPANY_NAME"]));
         var reference = await numbering.NextAsync(letter.LetterDate, letter.Showroom, letter.Department);
         letter.ReferenceNo = reference;
         letter.Status = "Approved";
@@ -314,8 +341,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return RedirectToAction(nameof(Details), new { id });
         }
         var userId = CurrentUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM \"Letters\" WHERE \"Id\" = {id} FOR UPDATE")
             .FirstOrDefaultAsync();
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
         if (!ApprovalPolicy.CanDecide(userId, letter.ApproverUserId, letter.Status))
@@ -354,16 +381,30 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return await query.OrderBy(x => x.Name).ToListAsync();
     }
 
-    private async Task SetPreviewBrandingAsync()
+    private async Task SetPreviewBrandingAsync(string? showroomName = null)
     {
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        var showrooms = await GetAvailableShowroomsAsync();
         ViewBag.Departments = await GetAvailableDepartmentsAsync();
-        ViewBag.Showrooms = await GetAvailableShowroomsAsync();
+        ViewBag.Showrooms = showrooms;
+        ViewBag.PreviewShowroom = showrooms.FirstOrDefault(x => x.Name == showroomName) ?? showrooms.FirstOrDefault();
         ViewBag.PreviewCompanyName = string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name;
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
+        var artworkRoot = configuration["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "branding");
+        ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(head?.TemplateArtworkPath) &&
+            System.IO.File.Exists(Path.Combine(artworkRoot, head.TemplateArtworkPath));
+        ViewBag.PreviewArtworkUrl = Url.Action("LetterheadArtwork", "Admin") + "?v=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        ViewBag.HeaderDetailsLeftPercent = head?.HeaderDetailsLeftPercent ?? 66;
+        ViewBag.HeaderDetailsTopPercent = head?.HeaderDetailsTopPercent ?? 2.2;
+        ViewBag.HeaderDetailsWidthPercent = head?.HeaderDetailsWidthPercent ?? 29;
+        ViewBag.HeaderDetailsHeightPercent = head?.HeaderDetailsHeightPercent ?? 9.5;
+        ViewBag.HeaderDetailsFontSizePt = head?.HeaderDetailsFontSizePt ?? 7.2;
+        ViewBag.HeaderDetailsColor = head?.HeaderDetailsColor ?? "#FFFFFF";
+        ViewBag.HeaderDetailsAlignment = head?.HeaderDetailsAlignment ?? "right";
+        ViewBag.BodyTopMarginMm = head?.BodyTopMarginMm ?? 43;
+        ViewBag.BodyBottomMarginMm = head?.BodyBottomMarginMm ?? 27;
     }
-
     private static string ToPreviewText(string html)
     {
         var safe = new HtmlSanitizer().Sanitize(html ?? "");
@@ -371,6 +412,27 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         safe = System.Text.RegularExpressions.Regex.Replace(safe, "<[^>]+>", " ");
         var decoded = System.Net.WebUtility.HtmlDecode(safe).Replace("\u00a0", " ");
         return System.Text.RegularExpressions.Regex.Replace(decoded, @"[ \t]+", " ").Replace(" \r\n", "\r\n").Trim();
+    }
+
+    private async Task<byte[]> GetIssuedPdfAsync(Letter letter)
+    {
+        var directory = Path.GetFullPath(configuration["LETTERVAULT_STORAGE_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "letters"));
+        if (!string.IsNullOrWhiteSpace(letter.PdfFilePath))
+        {
+            var storedPath = Path.GetFullPath(letter.PdfFilePath);
+            if (storedPath.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.Ordinal) && System.IO.File.Exists(storedPath))
+                return await System.IO.File.ReadAllBytesAsync(storedPath);
+        }
+
+        // Older issued records without a stored PDF are rendered once using the
+        // currently approved master, then pinned for subsequent print/download.
+        var bytes = await pdf.GenerateAsync(letter);
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, $"letter-{letter.Id}.pdf");
+        await System.IO.File.WriteAllBytesAsync(path, bytes);
+        letter.PdfFilePath = path;
+        await db.SaveChangesAsync();
+        return bytes;
     }
 
     private async Task<byte[]> StorePdfAsync(Letter letter)

@@ -20,7 +20,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        // SetupStates is a singleton keyed by the fixed value 1, not an identity sequence.
         b.Entity<SetupState>().Property(x => x.Id).ValueGeneratedNever();
         b.Entity<AppUser>().HasIndex(x => x.Username).IsUnique();
         b.Entity<AppUser>().HasIndex(x => x.ReportingManagerId);
@@ -37,32 +36,34 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<UserShowroom>().HasOne(x => x.Showroom).WithMany().HasForeignKey(x => x.ShowroomId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Department>().Property(x => x.Name).HasMaxLength(100);
         b.Entity<Department>().Property(x => x.ShortCode).HasMaxLength(12);
-        b.Entity<Department>().HasIndex(x => x.ShortCode).IsUnique().HasFilter("[ShortCode] IS NOT NULL");
+        b.Entity<Department>().HasIndex(x => x.ShortCode).IsUnique().HasFilter("\"ShortCode\" IS NOT NULL");
         b.Entity<Department>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Showroom>().Property(x => x.Name).HasMaxLength(150);
         b.Entity<Showroom>().Property(x => x.ShortCode).HasMaxLength(12);
-        b.Entity<Showroom>().HasIndex(x => x.ShortCode).IsUnique().HasFilter("[ShortCode] IS NOT NULL");
+        b.Entity<Showroom>().HasIndex(x => x.ShortCode).IsUnique().HasFilter("\"ShortCode\" IS NOT NULL");
         b.Entity<Showroom>().Property(x => x.Location).HasMaxLength(200);
         b.Entity<Showroom>().Property(x => x.Address).HasMaxLength(500);
         b.Entity<Showroom>().Property(x => x.State).HasMaxLength(100);
         b.Entity<Showroom>().Property(x => x.GSTIN).HasMaxLength(15);
         b.Entity<Showroom>().Property(x => x.Phone).HasMaxLength(30);
+        b.Entity<Showroom>().Property(x => x.Email).HasMaxLength(254);
         b.Entity<Showroom>().HasIndex(x => x.Name).IsUnique();
         b.Entity<AppRole>().Property(x => x.Name).HasMaxLength(80);
         b.Entity<AppRole>().Property(x => x.PermissionProfile).HasMaxLength(30);
         b.Entity<AppRole>().HasIndex(x => x.Name).IsUnique();
+        b.Entity<Letter>().Property(x => x.ReferenceNo).HasMaxLength(450);
         b.Entity<Letter>().Property(x => x.Status).HasMaxLength(30);
-        b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique().HasFilter("[ReferenceNo] IS NOT NULL");
+        b.Entity<Letter>().Property(x => x.LetterDate).HasColumnType("timestamp without time zone");
+        b.Entity<AppUser>().ToTable(t => t.HasCheckConstraint("CK_Users_NoSelfReporting", "\"ReportingManagerId\" IS NULL OR \"ReportingManagerId\" <> \"Id\""));
+        b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique().HasFilter("\"ReferenceNo\" IS NOT NULL");
         b.Entity<Letter>().HasIndex(x => new { x.ApproverUserId, x.Status, x.SubmittedDate });
         b.Entity<Letter>().ToTable(t => t.HasCheckConstraint("CK_Letters_ReferenceMatchesWorkflowStatus",
-            "([Status] IN (N'Draft', N'Pending Approval', N'Rejected') AND [ReferenceNo] IS NULL) OR ([Status] IN (N'Approved', N'Archived') AND [ReferenceNo] IS NOT NULL)"));
+            "(\"Status\" IN ('Draft', 'Pending Approval', 'Rejected') AND \"ReferenceNo\" IS NULL) OR (\"Status\" IN ('Approved', 'Archived') AND \"ReferenceNo\" IS NOT NULL)"));
         b.Entity<Letter>().HasOne(x => x.ApproverUser).WithMany().HasForeignKey(x => x.ApproverUserId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Letter>().HasOne<AppUser>().WithMany().HasForeignKey(x => x.DecisionById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Letter>().HasIndex(x => new { x.LetterDate, x.Department, x.Showroom });
-        b.Entity<Letter>().HasOne(x => x.CreatedBy).WithMany()
-            .HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<Letter>().HasOne(x => x.ModifiedBy).WithMany()
-            .HasForeignKey(x => x.ModifiedById).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Letter>().HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Letter>().HasOne(x => x.ModifiedBy).WithMany().HasForeignKey(x => x.ModifiedById).OnDelete(DeleteBehavior.Restrict);
         b.Entity<LetterCounter>().HasKey(x => x.Year);
         b.Entity<LetterCounter>().Property(x => x.Year).ValueGeneratedNever();
         b.Entity<LetterReferenceCounter>().HasKey(x => new { x.ScopeKey, x.FinancialYearStart });

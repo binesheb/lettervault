@@ -1,15 +1,86 @@
-@model Letter
-<form method="post" class="card card-body">
-@Html.AntiForgeryToken()
-<div asp-validation-summary="ModelOnly" class="text-danger"></div>
-@if (Model.Id > 0) { <input type="hidden" asp-for="Id" /> }
-<div class="alert alert-info py-2">Reference number: assigned only after approval.</div>
-<div class="row g-3">
-<div class="col-md-4"><label asp-for="LetterDate" class="form-label">Letter date</label><input asp-for="LetterDate" type="date" class="form-control" value="@Model.LetterDate.ToString("yyyy-MM-dd")" /></div>
-<div class="col-md-4"><label asp-for="Department" class="form-label"></label><select asp-for="Department" class="form-select" required><option value="">Select department</option>@foreach (var department in (IEnumerable<Department>)ViewBag.Departments) { <option value="@department.Name">@department.Name</option> }</select><span asp-validation-for="Department" class="text-danger"></span></div>
-<div class="col-md-4"><label asp-for="Showroom" class="form-label"></label><select asp-for="Showroom" class="form-select" required><option value="">Select showroom</option>@foreach (var showroom in (IEnumerable<Showroom>)ViewBag.Showrooms) { <option value="@showroom.Name">@showroom.Name</option> }</select><span asp-validation-for="Showroom" class="text-danger"></span></div>
-<div class="col-md-4"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" class="form-control" required /><span asp-validation-for="Subject" class="text-danger"></span></div>
+@model LetterVault.Models.Letter
+@{
+    var showrooms = ViewBag.Showrooms as IEnumerable<LetterVault.Models.Showroom> ?? Enumerable.Empty<LetterVault.Models.Showroom>();
+}
+<div class="letter-workspace">
+    <section class="letter-editor-panel">
+        <form method="post" class="card card-body letter-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            @if (Model.Id > 0) { <input type="hidden" asp-for="Id" /> }
+            <div class="alert alert-info py-2">Reference number: assigned only after approval. The approved shared letterhead is applied automatically.</div>
+            <div class="mb-3"><label asp-for="LetterDate" class="form-label">Letter date</label><input asp-for="LetterDate" id="letterDate" type="date" class="form-control" value="@Model.LetterDate.ToString("yyyy-MM-dd")" /></div>
+            <div class="mb-3"><label asp-for="Showroom" class="form-label"></label><select asp-for="Showroom" id="Showroom" class="form-select" required><option value="">Select showroom</option>@foreach (var showroom in showrooms) { <option value="@showroom.Name" data-display="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-location="@showroom.Location" data-phone="@showroom.Phone" data-email="@showroom.Email" selected="@(Model.Showroom == showroom.Name ? "selected" : null)">@showroom.Name</option> }</select><span asp-validation-for="Showroom" class="text-danger"></span></div>
+            <div class="mb-3"><label asp-for="Department" class="form-label"></label><select asp-for="Department" class="form-select" required><option value="">Select department</option>@foreach (var department in (IEnumerable<LetterVault.Models.Department>)ViewBag.Departments) { <option value="@department.Name" selected="@(Model.Department == department.Name ? "selected" : null)">@department.Name</option> }</select><span asp-validation-for="Department" class="text-danger"></span></div>
+            <div class="mb-3"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" id="letterSubject" class="form-control" required maxlength="250" /><span asp-validation-for="Subject" class="text-danger"></span></div>
+            <div class="mb-3"><label class="form-label">Letter content</label><textarea asp-for="ContentHtml" id="editor" class="form-control" rows="14"></textarea><span asp-validation-for="ContentHtml" class="text-danger"></span></div>
+            <div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Save draft</button><a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a></div>
+        </form>
+    </section>
+    <section class="letter-preview-panel">
+        <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h6 mb-0">Live A4 letterhead preview</h2><span class="small text-secondary">Shared company master</span></div>
+        <div class="a4-preview-stage"><div class="a4-preview-pages">
+            <article class="a4-paper has-letterhead-layer" id="editA4Paper"
+                style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
+                <partial name="_LetterheadLayer" />
+                <main class="a4-document-content">
+                    <div class="a4-meta-row"><strong>Ref: <span class="text-secondary">Assigned after approval</span></strong><span id="editPreviewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
+                    <h3 class="a4-subject" id="editPreviewSubject">@(string.IsNullOrWhiteSpace(Model.Subject) ? "Subject" : Model.Subject)</h3>
+                    <div class="a4-body" id="editPreviewBody">@Html.Raw(Model.ContentHtml)</div>
+                </main>
+                <footer class="a4-page-footer">Page 1 of 1</footer>
+            </article>
+        </div></div>
+    </section>
 </div>
-<div class="mt-3"><label class="form-label">Letter content</label><textarea asp-for="ContentHtml" id="editor" class="form-control" rows="14"></textarea><span asp-validation-for="ContentHtml" class="text-danger"></span></div>
-<div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Save draft</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
-</form>
+<script>
+(() => {
+    const editor = document.getElementById('editor');
+    const subject = document.getElementById('letterSubject');
+    const date = document.getElementById('letterDate');
+    const showroom = document.getElementById('Showroom');
+    const page = document.getElementById('editA4Paper');
+    if (!page) return;
+    const clean = html => {
+        const parsed = new DOMParser().parseFromString(html || '', 'text/html');
+        parsed.querySelectorAll('script,style,iframe,object,embed,form,meta,link').forEach(node => node.remove());
+        parsed.querySelectorAll('*').forEach(node => [...node.attributes].forEach(attribute => {
+            const name = attribute.name.toLowerCase(), value = attribute.value.trim().toLowerCase();
+            if (name.startsWith('on') || ((name === 'href' || name === 'src') && value.startsWith('javascript:'))) node.removeAttribute(attribute.name);
+        }));
+        return parsed.body;
+    };
+    const updateShowroom = () => {
+        const option = showroom?.selectedOptions?.[0];
+        if (!option) return;
+        const block = page.querySelector('#previewShowroomDetailsBlock');
+        block.querySelector('[data-letterhead-field="name"]').textContent = option.dataset.display || option.textContent;
+        block.querySelector('[data-letterhead-field="address"]').textContent = option.dataset.address || 'Address not configured';
+        block.querySelector('[data-letterhead-field="state"]').textContent = [option.dataset.state, option.dataset.location].filter(Boolean).join(', ') || 'State / location not configured';
+        block.querySelector('[data-letterhead-field="phone"]').textContent = 'Ph No : ' + (option.dataset.phone || 'Not configured');
+        block.querySelector('[data-letterhead-field="email"]').textContent = 'E-mail : ' + (option.dataset.email || 'Not configured');
+    };
+    const refresh = html => {
+        document.getElementById('editPreviewSubject').textContent = subject.value.trim() || 'Subject';
+        const d = date.value ? new Date(date.value + 'T00:00:00') : null;
+        document.getElementById('editPreviewDate').textContent = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}) : '';
+        const body = document.getElementById('editPreviewBody');
+        body.replaceChildren(...clean(html).childNodes);
+    };
+    showroom?.addEventListener('change', updateShowroom);
+    subject?.addEventListener('input', () => refresh(window.letterVaultEditor?.getData() ?? editor.value));
+    date?.addEventListener('change', () => refresh(window.letterVaultEditor?.getData() ?? editor.value));
+    editor?.addEventListener('input', () => refresh(editor.value));
+    const connect = () => {
+        const instance = window.letterVaultEditor;
+        if (!instance || instance.__letterVaultEditPreviewConnected) return;
+        instance.__letterVaultEditPreviewConnected = true;
+        instance.model.document.on('change:data', () => refresh(instance.getData()));
+        refresh(instance.getData());
+    };
+    window.addEventListener('lettervault-editor-ready', connect);
+    updateShowroom();
+    connect();
+    refresh(editor?.value || '');
+})();
+</script>

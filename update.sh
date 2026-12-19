@@ -61,13 +61,13 @@ for attempt in $(seq 1 90); do
   STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 "$HEALTH_URL" || true)"
   if [[ "$STATUS" == "200" || "$STATUS" == "302" ]]; then READY=1; break; fi
   if ! docker compose ps --status running --services | grep -qx lettervault; then
-    docker compose logs --tail=100 lettervault sqlserver || true
+    docker compose logs --tail=100 lettervault postgres || true
     fail "LetterVault container stopped during update. Persistent volumes were not removed."
   fi
   sleep 2
 done
 [[ "$READY" -eq 1 ]] || {
-  docker compose logs --tail=100 lettervault sqlserver || true
+  docker compose logs --tail=100 lettervault postgres || true
   fail "Health check timed out. Persistent volumes were not removed."
 }
 
