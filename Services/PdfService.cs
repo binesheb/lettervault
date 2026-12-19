@@ -112,7 +112,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                 };
                                 var text = item.Text(line!).FontFamily("Clash Grotesk")
                                     .FontSize((float)head.HeaderDetailsFontSizePt)
-                                    .FontColor(head.HeaderDetailsColor);
+                                    .FontColor(Color.FromHex(head.HeaderDetailsColor));
                                 if (index == 0) text.Bold();
                             }
                         });
