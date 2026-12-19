@@ -77,6 +77,8 @@ public class ReferenceNumberService(AppDbContext db)
     {
         if (sequence < 1 || padding is < 1 or > 12)
             throw new ArgumentOutOfRangeException(nameof(sequence));
+        if (!IsValidFormat(format))
+            throw new InvalidOperationException("The configured reference format must contain each supported token exactly once.");
         var result = format
             .Replace("{PREFIX}", prefix.Trim(), StringComparison.Ordinal)
             .Replace("{SHOWROOM}", ToCode(showroom), StringComparison.Ordinal)
@@ -92,7 +94,10 @@ public class ReferenceNumberService(AppDbContext db)
     {
         if (string.IsNullOrWhiteSpace(format) || format.Length > 100) return false;
         var tokens = new[] { "{PREFIX}", "{SHOWROOM}", "{DEPARTMENT}", "{YEAR}", "{SEQ}" };
-        if (tokens.Any(token => !format.Contains(token, StringComparison.Ordinal))) return false;
+        // Every required token must occur exactly once. Repeated tokens can create
+        // ambiguous or misleading references (for example, duplicated sequence IDs).
+        if (tokens.Any(token => format.Split(token, StringSplitOptions.None).Length - 1 != 1))
+            return false;
         var remainder = tokens.Aggregate(format, (value, token) => value.Replace(token, "", StringComparison.Ordinal));
         return !remainder.Contains('{') && !remainder.Contains('}');
     }
@@ -110,7 +115,11 @@ public class ReferenceNumberService(AppDbContext db)
         if (sequence is < 1 or > 999999)
             throw new ArgumentOutOfRangeException(nameof(sequence), "Reference sequence must be between 1 and 999999.");
         var financialYear = $"{financialYearStart}-{(financialYearStart + 1) % 100:00}";
-        return $"JSPL/{ToCode(showroom)}/{ToCode(department)}/{financialYear}/{sequence:D6}";
+        // Compatibility wrapper for callers using the historical default format.
+        // All actual token substitution is performed by the canonical formatter.
+        return FormatConfiguredReference(
+            "{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}",
+            "JSPL", showroom, department, financialYear, sequence, 6);
     }
 
     public static int GetFinancialYearStart(DateTime date) =>
