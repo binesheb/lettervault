@@ -24,9 +24,7 @@ fail(){ printf "${RED}[Error]${NC} %s\n" "$*" >&2; exit 1; }
 # interpolation values only for Compose inspection/shutdown; these are never
 # written to .env or used to start a database.
 compose_reset(){
-  POSTGRES_ADMIN_PASSWORD="${POSTGRES_ADMIN_PASSWORD:-lettervault-reset-validation-only}" \\
-  LETTERVAULT_DB_PASSWORD="${LETTERVAULT_DB_PASSWORD:-lettervault-reset-validation-only}" \\
-  docker compose "$@"
+  POSTGRES_ADMIN_PASSWORD="${POSTGRES_ADMIN_PASSWORD:-lettervault-reset-validation-only}" LETTERVAULT_DB_PASSWORD="${LETTERVAULT_DB_PASSWORD:-lettervault-reset-validation-only}" docker compose "$@"
 }
 
 [[ -f docker-compose.yml ]] || fail "docker-compose.yml was not found in $APP_DIR."
