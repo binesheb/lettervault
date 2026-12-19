@@ -460,8 +460,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             var width = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(16, 4));
             var height = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(20, 4));
             var ratio = height > 0 ? width / (double)height : 0;
-            if (width < 2480 || height < 3508 || Math.Abs(ratio - (210d / 297d)) > 0.01)
-            { TempData["Error"] = "Artwork must be A4 portrait at 300 DPI or higher (minimum 2480 × 3508 px)."; return RedirectToAction(nameof(Letterhead)); }
+            if (width < 2480 || height < 3508 || width > 4961 || height > 7016 || Math.Abs(ratio - (210d / 297d)) > 0.01)
+            { TempData["Error"] = "Artwork must be A4 portrait between 300 and 600 DPI (2480 × 3508 to 4961 × 7016 px)."; return RedirectToAction(nameof(Letterhead)); }
         }
         var current = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
         if (current is null) { current = new LetterHead { Name = "Jayalakshmi Silks — Default" }; db.LetterHeads.Add(current); }
@@ -499,9 +499,9 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (current is not null && !string.IsNullOrWhiteSpace(current.TemplateArtworkPath))
         {
             var path = Path.Combine(BrandingDirectory, current.TemplateArtworkPath);
-            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
             current.TemplateArtworkPath = null;
             await db.SaveChangesAsync();
+            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
             await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork removed", current.Id.ToString(), "Built-in fallback restored");
         }
         TempData["Success"] = "The uploaded master artwork was removed. The built-in fallback template is active.";
