@@ -19,7 +19,7 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
             e.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer");
             e.Property<DateTime>("CreatedDate").HasColumnType("timestamp with time zone");
             e.Property<bool>("IsActive").HasColumnType("boolean");
-            e.Property<string>("Name").HasMaxLength(100).HasColumnType("character varying(100)");
+            e.Property<string>("Name").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)");
             e.Property<string>("ShortCode").HasMaxLength(12).HasColumnType("character varying(12)");
             e.HasKey("Id");
             e.HasIndex("Name").IsUnique();
@@ -36,7 +36,7 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
             e.Property<string>("GSTIN").HasMaxLength(15).HasColumnType("character varying(15)");
             e.Property<bool>("IsActive").HasColumnType("boolean");
             e.Property<string>("Location").HasMaxLength(200).HasColumnType("character varying(200)");
-            e.Property<string>("Name").HasMaxLength(150).HasColumnType("character varying(150)");
+            e.Property<string>("Name").IsRequired().HasMaxLength(150).HasColumnType("character varying(150)");
             e.Property<string>("Phone").HasMaxLength(30).HasColumnType("character varying(30)");
             e.Property<string>("ShortCode").HasMaxLength(12).HasColumnType("character varying(12)");
             e.Property<string>("State").HasMaxLength(100).HasColumnType("character varying(100)");
