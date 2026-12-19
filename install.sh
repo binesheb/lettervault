@@ -74,7 +74,7 @@ else
   fi
   if ! grep -q '^LETTERVAULT_BIND_ADDRESS=' .env; then
     printf '\nLETTERVAULT_BIND_ADDRESS=0.0.0.0\n' >> .env
-    info "Defaulted application binding to loopback for the HTTPS reverse proxy."
+    info "Defaulted application binding to all host interfaces for trusted-LAN access."
   fi
   SETUP_TOKEN="$(sed -n 's/^LETTERVAULT_SETUP_TOKEN=//p' .env | tail -n1)"
   if [[ -z "$SETUP_TOKEN" ]]; then
