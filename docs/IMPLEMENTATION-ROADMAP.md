@@ -1,6 +1,6 @@
 # lettervault — Implementation Roadmap
 
-**Canonical implementation roadmap** · Baseline: 2026-12-14 · **IN PROGRESS — security findings identified**
+**Canonical implementation roadmap** · Baseline: 2026-12-19 · **IN PROGRESS — security findings identified**
 
 Repository: `binesheb/lettervault`. This roadmap governs requirements, implementation, security, testing, release and operations. Establish project scope, users, data classes, supported platforms and integrations from repository evidence; unknowns remain NOT ASSESSED.
 
@@ -15,8 +15,7 @@ Repository: `binesheb/lettervault`. This roadmap governs requirements, implement
 
 ## Requirements and architecture traceability
 
-- [ ] Identify authoritative PRD and map each requirement to code/config, tests and acceptance evidence.
-- [ ] If PRD is absent, record it and decide whether a PRD is required before further delivery.
+- [x] Identify the authoritative [PRD](PRD.md) and create the [requirements traceability matrix](REQUIREMENTS_TRACEABILITY.md), mapping requirements to source and test evidence; business/staging acceptance remains open.
 - [ ] Reconcile stale/contradictory docs; maintain one authoritative source per topic.
 - [x] Document current system context, roles, data stores, trust boundaries and principal data flows in [ARCHITECTURE.md](ARCHITECTURE.md); production topology and threat-model validation remain open.
 - [ ] Maintain architecture decision records and validate the documented design against the live deployment; link security findings, release and operations documents.
@@ -25,9 +24,9 @@ Repository: `binesheb/lettervault`. This roadmap governs requirements, implement
 
 | Phase | Deliverable / exit gate | Status |
 |---|---|---|
-| P0 Discovery | Inventory PRD, source, tests, dependencies, CI, deployment and docs | NOT ASSESSED |
-| P1 Design | Architecture, threat model, data flows, ADRs and acceptance criteria | NOT ASSESSED |
-| P2 Foundation | Reproducible build, secure config/secrets, CI and test harness | NOT ASSESSED |
+| P0 Discovery | Repository-level inventory of PRD, source, tests, dependencies, CI, deployment and docs | COMPLETED — repository evidence only |
+| P1 Design | Architecture and data flows documented; threat model, ADRs and acceptance criteria still require completion | IN PROGRESS |
+| P2 Foundation | .NET 10 build, dependency audit, policy tests and Docker/SQL smoke harness exist; further supply-chain hardening remains | IN PROGRESS |
 | P3 Implementation | Traceable features, migrations and acceptance tests | NOT ASSESSED |
 | P4 Assurance | Security, SCA, static, integration, privacy and recovery tests | NOT ASSESSED |
 | P5 Release | Version, notes, SBOM, provenance/signing where feasible, deployment and rollback | NOT ASSESSED |
@@ -64,7 +63,7 @@ Statuses: **NOT ASSESSED, OPEN, PLANNED, IN PROGRESS, BLOCKED, FIXED—UNVERIFIE
 
 | ID | Task | Priority | Status | Acceptance evidence |
 |---|---|---|---|---|
-| ENG-001 | PRD, architecture and repository traceability | High | NOT ASSESSED | Requirements-to-code/test map |
+| ENG-001 | PRD, architecture and repository traceability | High | IN PROGRESS | Requirements-to-code/test map exists; continue linking exact test/acceptance evidence |
 | SEC-001 | Threat model and security verification | Critical | NOT ASSESSED | Control matrix and test evidence |
 | QA-001 | Automated quality/security gates | High | NOT ASSESSED | Passing CI reports |
 | OPS-001 | Production deployment, rollback and recovery | High | NOT ASSESSED | Approved rehearsal evidence |
@@ -386,3 +385,13 @@ The product decision is recorded in [the Reporting Manager Approval Workflow spe
 | LV-WF-001 | Implement optional Reporting Manager routing, unnumbered drafts, manager approval/rejection, self-approval only when no manager is assigned, and atomic reference allocation on approval. Preserve all existing issued references. | High | IN PROGRESS | Schema-upgrade tests; manager assignment/cycle tests; direct-route authorization tests; rejection/resubmission tests; concurrent numbering and rollback tests; audit assertions; current-commit CI and staging acceptance |
 
 The application workflow is implemented on this feature branch and passed GitHub Actions run #459, including the full SQL Server/Docker Compose end-to-end smoke test. New records remain unnumbered until approval; manager routing, self-approval without a manager, rejection/resubmission and concurrent numbering are exercised by CI. The work item remains **IN PROGRESS** because a restored pre-feature database upgrade rehearsal, failure-injection rollback verification, administrative edge-case tests and staging acceptance are still required. No production database or deployment has been changed.
+
+
+## Repository review update — 2026-12-19
+
+- Repository-level discovery is complete for the current `main` baseline. It does not include live-host, production-database, firewall, reverse-proxy or backup inspection.
+- PR #17 merged the optional Reporting Manager workflow to `main`; CI run #466 passed restore, vulnerability audit, Release build, policy tests, installer syntax and the disposable SQL Server/Docker Compose smoke test.
+- PR #18 merged the safe in-place updater. Its final CI run #479 passed all workflow steps. The merge deliberately retained `CookieSecurePolicy.Always` and loopback-only host binding; direct plaintext HTTP and default all-interface exposure were not adopted.
+- PR #19 tracks reference-template validation and removal of duplicate formatting logic. It must pass CI before merge.
+- PR #20 tracks the PRD/README/implementation-status reconciliation and this traceability matrix. The current PRD describes the implemented showroom + department + financial-year reference model.
+- Older branches and closed PRs are not to be merged again without a file-level comparison: some contain obsolete application trees or superseded product decisions. In particular, the unmerged Mailcow proxy experiment is outside this repository's approved application change scope.
