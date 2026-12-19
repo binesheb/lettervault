@@ -204,6 +204,7 @@ Required controls:
 - 2026-12-19: PR #18 merged the safe updater; CI run #479 passed all nine workflow steps. Loopback-only host binding and CookieSecurePolicy.Always were retained.
 - 2026-12-19: PR #19 merged reference-template exactly-once token validation; CI run #480 passed all nine workflow steps.
 - 2026-12-19: PR #21 aligned PRD, roadmap and requirements traceability. Repository-level review only; production host/network/database were not inspected.
+- 2026-12-19: PR #22 serialized updater runs and restricted updates to the application container; CI run #503 passed all nine workflow steps. No production deployment was performed.
 - 2026-12-14: README and deployment guide corrected to describe the one-time setup token and browser-created Superadmin, and to require HTTPS for first-run setup.
 - No staging or production-host verification is claimed by this document.
 
