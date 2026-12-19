@@ -56,7 +56,7 @@ Coordinates are stored as percentages of the 210 × 297 mm page and consumed by 
 - Preview is available to users with correspondence viewing access.
 - Only Superadmin can replace the corporate master or change its shared placeholder geometry.
 - Upload, removal and layout changes are audit events.
-- The master image is stored under the persistent branding volume and referenced by the LetterHead record.
+- The active master image is stored under the persistent branding volume and referenced by the LetterHead record. Superseded artwork is retained because issued letters may refer to a previous version through LetterheadSnapshotJson; do not manually delete old master assets.
 
 ## Release/acceptance checks
 
