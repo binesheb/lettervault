@@ -100,7 +100,9 @@ jobs:
           LETTER_DETAILS_HTML="$(mktemp)"
           PDF_FILE="$(mktemp)"
           CONCURRENT_DIR="$(mktemp -d)"
-          trap 'status=$?; if [[ "$status" -ne 0 ]]; then echo "Smoke test failed; application and database logs follow."; docker compose logs --tail=180 lettervault postgres || true; fi; rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$AUTH_HEADERS" "$ORG_HTML" "$SETUP_RESULT" "$SETUP_RESULT2" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$ARCHIVER_COOKIE_JAR" "$ARCHIVER_LOGIN_HTML" "$DETAILS_HTML" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE"; rm -rf "$CONCURRENT_DIR"; docker compose down -v --remove-orphans' EXIT
+          LETTERHEAD_HTML="$(mktemp)"
+          LETTERHEAD_PNG="$(mktemp --suffix=.png)"
+          trap 'status=$?; if [[ "$status" -ne 0 ]]; then echo "Smoke test failed; application and database logs follow."; docker compose logs --tail=180 lettervault postgres || true; fi; rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$AUTH_HEADERS" "$ORG_HTML" "$SETUP_RESULT" "$SETUP_RESULT2" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$ARCHIVER_COOKIE_JAR" "$ARCHIVER_LOGIN_HTML" "$DETAILS_HTML" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE" "$LETTERHEAD_HTML" "$LETTERHEAD_PNG"; rm -rf "$CONCURRENT_DIR"; docker compose down -v --remove-orphans' EXIT
 
           curl --silent --show-error --fail --cookie-jar "$COOKIE_JAR" "$BASE/Setup" -o "$SETUP_HTML"
           SETUP_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$SETUP_HTML" | head -n1)"
@@ -196,6 +198,50 @@ jobs:
           else:
               raise SystemExit("Authentication cookie was not set by successful login.")
           PY
+          # Exercise the actual master-artwork upload contract and PDF background-image path.
+          curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Admin/Letterhead" -o "$LETTERHEAD_HTML"
+          LETTERHEAD_TOKEN="$(python3 - "$LETTERHEAD_HTML" <<'PY'
+          import sys
+          from html.parser import HTMLParser
+          class TokenParser(HTMLParser):
+              token = ""
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "input" and attrs.get("name") == "__RequestVerificationToken":
+                      self.token = attrs.get("value", "")
+          parser = TokenParser()
+          parser.feed(open(sys.argv[1], encoding="utf-8").read())
+          print(parser.token)
+          PY
+          )"
+          [[ -n "$LETTERHEAD_TOKEN" ]] || { echo "Letterhead Studio anti-forgery token missing."; exit 1; }
+          python3 - "$LETTERHEAD_PNG" <<'PY'
+          import struct, sys, zlib
+          width, height = 2480, 3508
+          def chunk(kind, data):
+              return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+          rows = []
+          for y in range(height):
+              if y < 420:
+                  pixel = bytes((194, 24, 38))
+              elif y == 3250:
+                  pixel = bytes((198, 155, 82))
+              else:
+                  pixel = bytes((255, 255, 255))
+              rows.append(b"\x00" + pixel * width)
+          raw = b"".join(rows)
+          png = b"\x89PNG\r\n\x1a\n"
+          png += chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+          png += chunk(b"IDAT", zlib.compress(raw, 9))
+          png += chunk(b"IEND", b"")
+          open(sys.argv[1], "wb").write(png)
+          PY
+          curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            --form-string "__RequestVerificationToken=$LETTERHEAD_TOKEN" \
+            --form "artwork=@$LETTERHEAD_PNG;type=image/png" \
+            "$BASE/Admin/UploadLetterheadArtwork" -o /dev/null
+          curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Admin/LetterheadArtwork" -o /dev/null
+          echo "A4 master artwork upload and authenticated asset retrieval verified."
 
           ORG_STATUS="$(curl --silent --output "$ORG_HTML" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Admin/Organization")"
           [[ "$ORG_STATUS" == "200" ]] || { echo "Superadmin cannot access organization setup (HTTP $ORG_STATUS)."; cat "$ORG_HTML"; exit 1; }
