@@ -1,0 +1,33 @@
+@using LetterVault.Models
+@{
+    var showroom = ViewBag.PreviewShowroom as Showroom;
+    var hasArtwork = (bool)(ViewBag.PreviewHasArtwork ?? false);
+    var artworkUrl = (string?)ViewBag.PreviewArtworkUrl ?? "";
+    var left = Convert.ToString(ViewBag.HeaderDetailsLeftPercent, System.Globalization.CultureInfo.InvariantCulture) ?? "66";
+    var top = Convert.ToString(ViewBag.HeaderDetailsTopPercent, System.Globalization.CultureInfo.InvariantCulture) ?? "2.2";
+    var width = Convert.ToString(ViewBag.HeaderDetailsWidthPercent, System.Globalization.CultureInfo.InvariantCulture) ?? "29";
+    var height = Convert.ToString(ViewBag.HeaderDetailsHeightPercent, System.Globalization.CultureInfo.InvariantCulture) ?? "9.5";
+    var font = Convert.ToString(ViewBag.HeaderDetailsFontSizePt, System.Globalization.CultureInfo.InvariantCulture) ?? "7.2";
+    var color = (string?)ViewBag.HeaderDetailsColor ?? "#FFFFFF";
+    var align = (string?)ViewBag.HeaderDetailsAlignment ?? "right";
+    var locationLine = string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x)));
+}
+<div class="a4-letterhead-layer">
+    @if (hasArtwork) {
+        <img class="a4-letterhead-artwork" src="@artworkUrl" alt="Approved Jayalakshmi letterhead artwork" />
+    } else {
+        <div class="a4-fallback-red-header"><span>Jayalakshmi Silks</span><span class="a4-fallback-lines"></span></div>
+        <div class="a4-fallback-watermark">J</div>
+        <div class="a4-fallback-gold-line"></div>
+        <div class="a4-fallback-footer">KOCHI&nbsp; | &nbsp;TRIVANDRUM&nbsp; | &nbsp;THRISSUR&nbsp; | &nbsp;CALICUT&nbsp; | &nbsp;MANGALORE<br/><hr/>GST No. 32AABCJ9829N1Z3 <span>CIN : U52321KL1994PTC007763</span></div>
+    }
+    <div class="a4-showroom-details" id="previewShowroomDetailsBlock"
+         style="left:@(left)%;top:@(top)%;width:@(width)%;height:@(height)%;font-size:@(font)pt;color:@color;text-align:@align">
+        <strong data-letterhead-field="name">@(showroom?.Name ?? "Showroom name")</strong>
+        <span data-letterhead-field="address">@(showroom?.Address ?? "Address line 1, address line 2")</span>
+        <span data-letterhead-field="state">@(string.IsNullOrWhiteSpace(locationLine) ? "State, Country - PINCODE" : locationLine)</span>
+        <span data-letterhead-field="phone">Ph No : @(showroom?.Phone ?? "showroom_contact")</span>
+        <span data-letterhead-field="email">E-mail : @(showroom?.Email ?? "showroom_email")</span>
+        <span>website : www.jayalakshmisilks.com</span>
+    </div>
+</div>
