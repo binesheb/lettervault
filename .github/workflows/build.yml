@@ -368,7 +368,7 @@ jobs:
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID" -o "$PDF_AFTER_FILE"
           PDF_SHA_AFTER="$(sha256sum "$PDF_AFTER_FILE" | cut -d' ' -f1)"
           [[ "$PDF_SHA_BEFORE" == "$PDF_SHA_AFTER" ]] || { echo "Replacing the active master changed an already issued PDF."; exit 1; }
-          ISSUED_PDF_PATH="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT \"PdfFilePath\" FROM \"Letters\" WHERE \"Id\" = $LETTER_ID" | tr -d '\\r')"
+          ISSUED_PDF_PATH="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT \"PdfFilePath\" FROM \"Letters\" WHERE \"Id\" = $LETTER_ID" | tr -d '[:space:]')"
           docker compose exec -T lettervault rm -f "$ISSUED_PDF_PATH"
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID" -o "$PDF_AFTER_FILE"
           [[ "$(head -c 4 "$PDF_AFTER_FILE")" == "%PDF" ]] || { echo "PDF regeneration from the captured historical master failed."; exit 1; }
