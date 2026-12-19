@@ -201,6 +201,17 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     }
 
     [HttpGet, Authorize(Policy = "letters.pdf")]
+    public async Task<IActionResult> PreviewPdf(int id)
+    {
+        var userId = CurrentUserId();
+        var query = await access.ApplyAsync(db.Letters, User);
+        var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
+        letter ??= await db.Letters.FirstOrDefaultAsync(x => x.Id == id && x.ApproverUserId == userId && x.DecisionById == userId && (x.Status == "Approved" || x.Status == "Archived"));
+        if (letter is null || letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
+        var bytes = await GetIssuedPdfAsync(letter);
+        return File(bytes, "application/pdf");
+    }
+    [HttpGet, Authorize(Policy = "letters.pdf")]
     public async Task<IActionResult> Print(int id)
     {
         var userId = CurrentUserId();
