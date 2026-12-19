@@ -120,7 +120,17 @@ public sealed class InitialPostgres : Migration
                             "ReferenceSequencePadding" integer NOT NULL,
                             "FooterLocations" varchar(250) NOT NULL,
                             "CompanyGSTIN" varchar(30) NOT NULL,
-                            "CompanyCIN" varchar(30) NOT NULL
+                            "CompanyCIN" varchar(30) NOT NULL,
+                            "TemplateArtworkPath" varchar(500) NULL,
+                            "HeaderDetailsLeftPercent" double precision NOT NULL DEFAULT 66,
+                            "HeaderDetailsTopPercent" double precision NOT NULL DEFAULT 2.2,
+                            "HeaderDetailsWidthPercent" double precision NOT NULL DEFAULT 29,
+                            "HeaderDetailsHeightPercent" double precision NOT NULL DEFAULT 9.5,
+                            "HeaderDetailsFontSizePt" double precision NOT NULL DEFAULT 7.2,
+                            "HeaderDetailsColor" varchar(8) NOT NULL DEFAULT '#FFFFFF',
+                            "HeaderDetailsAlignment" varchar(10) NOT NULL DEFAULT 'right',
+                            "BodyTopMarginMm" double precision NOT NULL DEFAULT 43,
+                            "BodyBottomMarginMm" double precision NOT NULL DEFAULT 27
                         );
             """);
 
