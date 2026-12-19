@@ -100,7 +100,7 @@ jobs:
           LETTER_DETAILS_HTML="$(mktemp)"
           PDF_FILE="$(mktemp)"
           CONCURRENT_DIR="$(mktemp -d)"
-          trap 'rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$AUTH_HEADERS" "$ORG_HTML" "$SETUP_RESULT" "$SETUP_RESULT2" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$ARCHIVER_COOKIE_JAR" "$ARCHIVER_LOGIN_HTML" "$DETAILS_HTML" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE"; rm -rf "$CONCURRENT_DIR"; docker compose down -v --remove-orphans' EXIT
+          trap 'status=$?; if [[ "$status" -ne 0 ]]; then echo "Smoke test failed; application and database logs follow."; docker compose logs --tail=180 lettervault postgres || true; fi; rm -f "$COOKIE_JAR" "$SETUP_HTML" "$LOGIN_HTML" "$AUTH_HEADERS" "$ORG_HTML" "$SETUP_RESULT" "$SETUP_RESULT2" "$USERS_HTML" "$READER_LOGIN_HTML" "$READER_COOKIE_JAR" "$ARCHIVER_COOKIE_JAR" "$ARCHIVER_LOGIN_HTML" "$DETAILS_HTML" "$LETTERS_HTML" "$LETTER_CREATE_HTML" "$LETTER_DETAILS_HTML" "$PDF_FILE"; rm -rf "$CONCURRENT_DIR"; docker compose down -v --remove-orphans' EXIT
 
           curl --silent --show-error --fail --cookie-jar "$COOKIE_JAR" "$BASE/Setup" -o "$SETUP_HTML"
           SETUP_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$SETUP_HTML" | head -n1)"
