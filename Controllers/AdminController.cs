@@ -143,6 +143,13 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Enable the account before promoting it to Superadmin.";
             return RedirectToAction(nameof(Users));
         }
+        if (user.IsSuperAdmin && await db.Letters.AnyAsync(x =>
+            x.Status == "Pending Approval" && x.ApproverUserId == id))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "This Superadmin has pending approvals. Resolve or reassign them before revoking Superadmin access.";
+            return RedirectToAction(nameof(Users));
+        }
         if (user.IsSuperAdmin && user.IsActive &&
             await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
         {
