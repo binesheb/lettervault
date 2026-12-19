@@ -9,7 +9,7 @@ namespace LetterVault.Migrations;
 /// current model in one migration; SQL Server installations are not migrated in place.
 /// </summary>
 [DbContext(typeof(AppDbContext))]
-[Migration("202612190001_InitialPostgres")]
+[Migration("20261219000000_InitialPostgres")]
 public sealed class InitialPostgres : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
