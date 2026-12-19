@@ -87,7 +87,7 @@
 <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Document preview</h2><span class="small text-secondary">Approved stationery · A4 portrait</span></div>
 @if (isIssued && canViewPdf) {
     <div class="letter-issued-pdf-preview border rounded overflow-hidden">
-        <iframe title="Issued letter PDF preview" src="@Url.Action("Print", new { id = Model.Id })" loading="lazy"></iframe>
+        <iframe title="Issued letter PDF preview" src="@Url.Action("PreviewPdf", new { id = Model.Id })" loading="lazy"></iframe>
     </div>
 } else {
     <div class="a4-preview-stage letter-detail-preview">
