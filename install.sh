@@ -22,6 +22,15 @@ command -v curl >/dev/null 2>&1 || fail "curl is required."
 command -v openssl >/dev/null 2>&1 || fail "openssl is required."
 docker info >/dev/null 2>&1 || fail "Docker daemon is unavailable. Run with appropriate privileges."
 
+# Never try to layer PostgreSQL over the old SQL Server deployment. The
+# explicit reinstall script is the only supported destructive transition.
+if docker container inspect lettervault-sql >/dev/null 2>&1; then
+  fail "Legacy SQL Server container detected. Do not run install.sh over it. Use reinstall.sh only if all old LetterVault data may be permanently deleted."
+fi
+if docker volume inspect lettervault_lettervault_sql >/dev/null 2>&1; then
+  fail "Legacy SQL Server data volume detected. Do not run install.sh over it. Use reinstall.sh only if all old LetterVault data may be permanently deleted."
+fi
+
 SERVICES="$(docker compose config --services)"
 grep -qx postgres <<<"$SERVICES" || fail "PostgreSQL Compose service is missing."
 if grep -qx sqlserver <<<"$SERVICES"; then fail "SQL Server is still configured; refusing to install."; fi
