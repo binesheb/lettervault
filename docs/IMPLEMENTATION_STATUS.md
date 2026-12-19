@@ -1,4 +1,17 @@
-# Implementation status — active development
+# Current PostgreSQL clean-install work — 2026-12-19
+
+Branch: feat/postgresql-clean-reinstall. This work is separate from main; do not pull it on the production host until the pull request is reviewed and merged.
+
+Implementation added on this branch:
+- Npgsql EF Core provider and PostgreSQL 18 Compose service.
+- Initial PostgreSQL schema migration and startup Database.MigrateAsync().
+- Dedicated non-superuser lettervault_app role created by the PostgreSQL init script.
+- PostgreSQL row locks for letter approval/submission and transaction advisory locks for first-run setup and Superadmin governance.
+- Atomic INSERT ... ON CONFLICT reference counter allocation.
+- PostgreSQL-aware installer, updater, destructive reinstall guard, environment example and deployment/security documentation.
+- CI updated for PostgreSQL container smoke tests, migration history/schema assertions, role privilege assertion and shell syntax checks.
+
+**Verification status: NOT YET VERIFIED.** No GitHub Actions run for this branch has been inspected yet. No production host, existing SQL Server database, Docker volume, firewall or reverse proxy has been changed. The migration is a fresh PostgreSQL baseline only; it does not import existing SQL Server data. Do not run reinstall.sh until the branch CI is green and the final release instructions are confirmed.
 
 Last updated: 2026-12-19
 
