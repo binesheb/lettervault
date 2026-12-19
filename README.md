@@ -16,7 +16,7 @@ sudo bash install.sh
 
 The interactive installer asks for the Web GUI port (default: `3000`), creates private database settings and a one-time setup token, builds the application, starts the containers and waits for the web application to respond. For a manual Compose deployment, set `LETTERVAULT_SETUP_TOKEN` in `.env` to the output of `openssl rand -hex 24` and protect the file with `chmod 600 .env`. On a fresh install, the browser presents a first-run wizard to configure the company identity and create the initial Superadmin account. The one-time token printed by the installer is required to claim the initial Superadmin account; do not expose it or paste it into a URL.
 
-Open the application through its HTTPS reverse-proxy URL and complete the first-run setup. Do not submit the one-time token or Superadmin credentials over plaintext HTTP. The Superadmin password is set in the browser and only its hash is stored in SQL Server.
+Open `http://<SERVER-IP>:<PORT>` from a reachable network and complete the first-run setup. The installer prints detected server addresses and the selected port (default 3000). Direct HTTP is unencrypted: use it only on a trusted LAN or for controlled initial testing. Do not use it for staff operations or send credentials over an untrusted/public network; configure HTTPS before production use. The Superadmin password is set in the browser and only its hash is stored in SQL Server.
 
 To change the port or rerun deployment later:
 
