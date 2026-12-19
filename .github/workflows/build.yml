@@ -33,6 +33,7 @@ jobs:
       - name: Verify installer repairs PostgreSQL init script permissions
         run: |
           set -euo pipefail
+          [[ "$(git ls-tree HEAD ops/postgres/10-create-app-role.sh | awk '{print $1}')" == "100644" ]] || { echo "PostgreSQL init script must be committed as Git mode 100644."; exit 1; }
           chmod 0600 ops/postgres/10-create-app-role.sh
           bash ops/postgres/prepare-init-script.sh ops/postgres/10-create-app-role.sh
           [[ "$(stat -c '%a' ops/postgres/10-create-app-role.sh)" == "644" ]]
