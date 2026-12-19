@@ -348,6 +348,34 @@ Existing findings were not closed in this cycle. Certificate validation, product
 
 Release remains blocked until the critical migration, production edition, HTTPS/reverse-proxy, access-control integration, backup/restore and licensing gates are evidenced. Do not infer production readiness from a successful CI run alone.
 
+## Explicit milestones and operational observability — 2026-12-18
+
+This section makes the existing phased plan measurable without changing any implementation status or assigning an unconfirmed owner. The PRD remains authoritative for product scope; the existing security register and architecture remain canonical for their subjects.
+
+| Milestone | Dependencies | Owner | Status | Exit / acceptance evidence |
+|---|---|---|---|---|
+| M0 — Requirements baseline | PRD, current implementation inventory | TBD | NOT ASSESSED | Every PRD FR/NFR mapped to implementation path, test and acceptance result; exclusions and future versions preserved |
+| M1 — Architecture and threat model | M0; current deployment and data-flow evidence | TBD | NOT ASSESSED | Reviewed context/data-flow diagram, trust boundaries, ADR index, data classification and abuse cases |
+| M2 — Identity and authorization | M1; user/role model | TBD | NOT ASSESSED | Direct-route and PDF authorization matrix passes for Superadmin, Administrator, User and ReadOnly; anonymous/unauthorized requests denied |
+| M3 — Data integrity and migrations | M0/M1; approved SQL edition and backup | TBD | NOT ASSESSED | Empty and representative restored databases migrate repeatably; unique numbering under concurrency; failure recovery and rollback/forward strategy evidenced |
+| M4 — Correspondence and PDF acceptance | M2/M3; approved letterhead and licensing | TBD | NOT ASSESSED | FR-001–FR-010 and FR-013 acceptance tests pass; PDF fidelity, pagination, sanitization and immutable references verified |
+| M5 — Release assurance | M2–M4 | TBD | NOT ASSESSED | CI tests, SAST, SCA, secret/license scans, container/IaC checks where applicable, SBOM, provenance/signing feasibility and release review recorded |
+| M6 — Production operations | M5; approved production topology | TBD | NOT ASSESSED | HTTPS/proxy and firewall checks; monitored service health; encrypted backup; successful isolated restore; rollback rehearsal; incident and support runbooks approved |
+
+### Operations and observability requirements
+
+- Emit structured application logs with UTC timestamp, severity, service/version, correlation ID and outcome. Do not log letter bodies, PDF contents, passwords, session tokens, connection strings or unnecessary personal data.
+- Monitor request rate, latency, 4xx/5xx rates, authentication failures, authorization denials, PDF-generation failures, database connection/pool saturation, migration failures, disk capacity and backup age/result.
+- Record auditable actor/action/target/time/outcome for letter create/edit/archive/download, permission changes, user administration, numbering configuration and security-sensitive settings. Keep audit data access-controlled and retention-governed.
+- Define alert thresholds and an operator response for sustained 5xx, failed backups, failed restores, storage pressure, unusual authentication failures and certificate expiry. Threshold values and alert destinations require operational approval; they are not assumed here.
+- Provide health/readiness checks that do not disclose database credentials, schema details, employee/user information or internal exception messages.
+- Document log retention, access, redaction, time synchronization, backup encryption/key custody and incident escalation in the operations runbook.
+
+### Measurable release gates
+
+A production release remains blocked until the release owner records evidence for: (1) all in-scope PRD requirements mapped to passing tests; (2) zero unresolved Critical findings and explicit disposition of High findings; (3) clean, reproducible build and integration test run on the release commit; (4) reviewed SAST, dependency/SCA, secret and license results; (5) container/IaC scan where applicable; (6) SBOM and artifact integrity/provenance evidence; (7) protected branch and least-privilege CI review; (8) successful migration rehearsal on a restored representative database; (9) successful backup restore and rollback rehearsal; and (10) approved HTTPS, network-boundary, monitoring and incident-response evidence.
+
+No owner, production deployment state, test result or verification status is inferred by this documentation addition. Existing findings and their status are unchanged.
 
 ## Reporting Manager approval workflow — approved requirement
 
