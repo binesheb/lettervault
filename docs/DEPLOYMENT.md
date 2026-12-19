@@ -6,6 +6,7 @@
 - PostgreSQL 18 using the Npgsql Entity Framework Core provider
 - Docker Compose v2
 - PostgreSQL is private to the Compose network; no host port is published.
+- Application reporting uses `LETTERVAULT_TIME_ZONE` (default `Asia/Kolkata`) and converts local day/month/year boundaries to UTC before querying PostgreSQL `timestamptz` columns.
 - The application connects as lettervault_app, a non-superuser role that owns the LetterVault database/schema and can apply EF migrations.
 - PostgreSQL superuser and app-role passwords are separate generated secrets in .env (mode 0600).
 
