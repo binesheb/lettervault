@@ -24,10 +24,9 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var webRootForFonts = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
         var bodyFont = File.Exists(Path.Combine(webRootForFonts, "fonts", "Satoshi-Regular.otf")) ? "Satoshi" : "Arial";
         var headingFont = File.Exists(Path.Combine(webRootForFonts, "fonts", "ClashGrotesk-Semibold.ttf")) ? "Clash Grotesk" : "Arial";
-        var head = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
-        var company = string.IsNullOrWhiteSpace(head?.Name)
-            ? (config["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Private Limited")
-            : head.Name;
+        var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        var render = LetterheadRenderSnapshot.FromJson(letter.LetterheadSnapshotJson, head, config["LETTERVAULT_COMPANY_NAME"]);
+        var company = render.CompanyName;
         var showroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
         var showroomName = showroom?.Name ?? letter.Showroom;
         var creator = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == letter.CreatedById);
@@ -57,15 +56,14 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var watermarkPath = Path.Combine(webRoot, "images", "letterhead", "jayalakshmi-mnemonic-watermark.png");
         var headerStrip = File.Exists(headerPath) ? await File.ReadAllBytesAsync(headerPath) : null;
         var watermark = File.Exists(watermarkPath) ? await File.ReadAllBytesAsync(watermarkPath) : null;
-        var templateArtworkPath = !string.IsNullOrWhiteSpace(head?.TemplateArtworkPath)
-            ? Path.Combine(config["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "branding"), head.TemplateArtworkPath)
+        var templateArtworkPath = !string.IsNullOrWhiteSpace(render.TemplateArtworkPath)
+            ? Path.Combine(config["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "branding"), render.TemplateArtworkPath)
             : null;
         var templateArtwork = templateArtworkPath is not null && File.Exists(templateArtworkPath)
             ? await File.ReadAllBytesAsync(templateArtworkPath) : null;
-        var footerLocations = string.IsNullOrWhiteSpace(head?.FooterLocations)
-            ? "KOCHI | TRIVANDRUM | THRISSUR | CALICUT | MANGALORE" : head.FooterLocations.Trim();
-        var companyGstin = string.IsNullOrWhiteSpace(head?.CompanyGSTIN) ? "32AABCJ9829N1Z3" : head.CompanyGSTIN.Trim();
-        var companyCin = string.IsNullOrWhiteSpace(head?.CompanyCIN) ? "U52321KL1994PTC007763" : head.CompanyCIN.Trim();
+        var footerLocations = render.FooterLocations;
+        var companyGstin = render.CompanyGSTIN;
+        var companyCin = render.CompanyCIN;
 
         return Document.Create(root => root.Page(page =>
         {
@@ -77,10 +75,10 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 // The same approved A4 artwork file is used by browser preview and PDF.
                 page.Margin(0);
                 page.Background().Image(templateArtwork).FitArea();
-                var leftMm = (float)(210d * head!.HeaderDetailsLeftPercent / 100d);
-                var topMm = (float)(297d * head.HeaderDetailsTopPercent / 100d);
-                var widthMm = (float)(210d * head.HeaderDetailsWidthPercent / 100d);
-                var heightMm = (float)(297d * head.HeaderDetailsHeightPercent / 100d);
+                var leftMm = (float)(210d * render.HeaderDetailsLeftPercent / 100d);
+                var topMm = (float)(297d * render.HeaderDetailsTopPercent / 100d);
+                var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
+                var heightMm = (float)(297d * render.HeaderDetailsHeightPercent / 100d);
                 var dynamicLines = new[]
                 {
                     showroomName,
@@ -104,25 +102,25 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                             foreach (var (line, index) in dynamicLines.Select((value, index) => (value, index)))
                             {
                                 var item = details.Item();
-                                item = head.HeaderDetailsAlignment switch
+                                item = render.HeaderDetailsAlignment switch
                                 {
                                     "left" => item.AlignLeft(),
                                     "center" => item.AlignCenter(),
                                     _ => item.AlignRight()
                                 };
                                 var text = item.Text(line!).FontFamily("Clash Grotesk")
-                                    .FontSize((float)head.HeaderDetailsFontSizePt)
-                                    .FontColor(Color.FromHex(head.HeaderDetailsColor));
+                                    .FontSize((float)render.HeaderDetailsFontSizePt)
+                                    .FontColor(Color.FromHex(render.HeaderDetailsColor));
                                 if (index == 0) text.Bold();
                             }
                         });
                 });
 
                 page.Content()
-                    .PaddingTop((float)Math.Max(0, head.BodyTopMarginMm - 40), Unit.Millimetre)
+                    .PaddingTop((float)Math.Max(0, render.BodyTopMarginMm - 40), Unit.Millimetre)
                     .PaddingLeft(20, Unit.Millimetre)
                     .PaddingRight(20, Unit.Millimetre)
-                    .PaddingBottom((float)Math.Max(0, head.BodyBottomMarginMm - 18), Unit.Millimetre)
+                    .PaddingBottom((float)Math.Max(0, render.BodyBottomMarginMm - 18), Unit.Millimetre)
                     .Column(column =>
                     {
                         column.Spacing(8);
