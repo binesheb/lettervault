@@ -105,10 +105,14 @@ public class ReferenceNumberServiceTests
     [InlineData("{PREFIX}/{SHOWROOM}/{YEAR}/{SEQ}")]
     [InlineData("{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}")]
     [InlineData("{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}/{UNKNOWN}")]
+    [InlineData("{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}/{SEQ}")]
+    [InlineData("{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{YEAR}/{SEQ}")]
     [InlineData("")]
     public void Invalid_reference_templates_are_rejected(string format)
     {
         Assert.False(ReferenceNumberService.IsValidFormat(format));
+        Assert.Throws<InvalidOperationException>(() =>
+            ReferenceNumberService.FormatConfiguredReference(format, "JSPL", "PAL", "HR", "2026-27", 1, 6));
     }
 
     [Fact]
