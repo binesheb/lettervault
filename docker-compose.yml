@@ -19,6 +19,8 @@ services:
       LETTERVAULT_COMPANY_NAME: "${LETTERVAULT_COMPANY_NAME:-Jayalakshmi Silks Pvt Ltd}"
       LETTERVAULT_SETUP_TOKEN: "${LETTERVAULT_SETUP_TOKEN:-}"
       LETTERVAULT_TRUSTED_PROXY: "${LETTERVAULT_TRUSTED_PROXY:-}"
+      # Explicit opt-in for trusted-LAN HTTP; default remains secure-cookie-only.
+      LETTERVAULT_ALLOW_INSECURE_HTTP: "${LETTERVAULT_ALLOW_INSECURE_HTTP:-false}"
       LETTERVAULT_STORAGE_PATH: /app/App_Data/letters
       LETTERVAULT_BRANDING_PATH: /app/App_Data/branding
     volumes:
