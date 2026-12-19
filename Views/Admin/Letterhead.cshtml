@@ -145,6 +145,22 @@
 <script>
 (() => {
     const canvas = document.getElementById('letterheadCanvas');
+    const stage = document.querySelector('.letterhead-studio-stage');
+    const fitA4Canvas = () => {
+        if (!stage || !canvas) return;
+        const styles = getComputedStyle(stage);
+        const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+        const verticalPadding = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+        const availableWidth = Math.max(1, stage.clientWidth - horizontalPadding);
+        const availableHeight = Math.max(1, stage.clientHeight - verticalPadding);
+        const a4WidthAtCss96Dpi = 210 / 25.4 * 96;
+        const fittedWidth = Math.min(availableWidth, availableHeight * 210 / 297, a4WidthAtCss96Dpi);
+        canvas.style.width = `${fittedWidth}px`;
+    };
+    fitA4Canvas();
+    if (window.ResizeObserver && stage) new ResizeObserver(fitA4Canvas).observe(stage);
+    window.addEventListener('resize', fitA4Canvas, { passive: true });
+
     const block = document.getElementById('letterheadDynamicBlock');
     const showroom = document.getElementById('previewShowroom');
     if (!canvas || !block) return;
