@@ -76,7 +76,6 @@ jobs:
           [[ "$MIGRATION_COUNT" == "1" ]] || { docker compose logs --tail=100 lettervault postgres; echo "Expected exactly one initial PostgreSQL migration."; exit 1; }
           TABLE_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('Users','Letters','Departments','Showrooms','Roles','LetterHeads','AuditLogs','SetupStates','LetterReferenceCounters','Counters','UserDepartments','UserShowrooms')" | tr -d '[:space:]')"
           [[ "$TABLE_COUNT" == "12" ]] || { echo "PostgreSQL schema is incomplete: $TABLE_COUNT tables found."; exit 1; }
-          [[ "$MIGRATION_COUNT" == "1" ]] || { docker compose logs --tail=100 lettervault postgres; echo "Initial PostgreSQL migration was not recorded."; exit 1; }
 
           COOKIE_JAR="$(mktemp)"
           SETUP_HTML="$(mktemp)"
