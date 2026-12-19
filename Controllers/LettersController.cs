@@ -78,7 +78,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return View(input);
         }
         var userId = CurrentUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var letter = new Letter { ReferenceNo = null, Status = "Draft", LetterDate = input.LetterDate,
             Department = input.Department.Trim(), Showroom = input.Showroom.Trim(), Subject = input.Subject.Trim(),
             ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml), CreatedById = userId };
@@ -121,7 +121,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.edit"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Letter input)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var query = await access.ApplyAsync(db.Letters, User);
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
@@ -146,7 +146,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var scopedLetters = await access.ApplyAsync(db.Letters, User);
         var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
@@ -167,7 +167,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpPost, Authorize(Policy = "letters.archive"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Restore(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var scopedLetters = await access.ApplyAsync(db.Letters, User);
         var letter = await scopedLetters.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
@@ -205,8 +205,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     public async Task<IActionResult> SubmitForApproval(int id)
     {
         var userId = CurrentUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM \"Letters\" WHERE \"Id\" = {id} FOR UPDATE")
             .FirstOrDefaultAsync();
         if (letter is null || letter.CreatedById != userId)
         {
@@ -274,8 +274,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     public async Task<IActionResult> Approve(int id)
     {
         var userId = CurrentUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM \"Letters\" WHERE \"Id\" = {id} FOR UPDATE")
             .FirstOrDefaultAsync();
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
         if (!ApprovalPolicy.CanDecide(userId, letter.ApproverUserId, letter.Status))
@@ -314,8 +314,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return RedirectToAction(nameof(Details), new { id });
         }
         var userId = CurrentUserId();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM dbo.Letters WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}")
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        var letter = await db.Letters.FromSqlInterpolated($"SELECT * FROM \"Letters\" WHERE \"Id\" = {id} FOR UPDATE")
             .FirstOrDefaultAsync();
         if (letter is null) { await transaction.RollbackAsync(); return NotFound(); }
         if (!ApprovalPolicy.CanDecide(userId, letter.ApproverUserId, letter.Status))
