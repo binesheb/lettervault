@@ -17,7 +17,7 @@ docker compose version >/dev/null 2>&1 || fail "Docker Compose plugin is require
 
 BRANCH="$(git branch --show-current)"
 [[ "$BRANCH" == "main" ]] || fail "Updates are supported from main only (current branch: $BRANCH). Switch to main after preserving any local work."
-if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+if [[ -n "$(git status --porcelain)" ]]; then
   fail "Tracked local changes detected. Commit or safely preserve them before updating; the updater will not overwrite local source changes."
 fi
 
@@ -38,7 +38,7 @@ PORT="${PORT:-3000}"
 info "Building the updated application image..."
 docker compose build lettervault
 info "Recreating services without removing persistent volumes..."
-docker compose up -d --remove-orphans
+docker compose up -d
 
 info "Waiting for LetterVault HTTP endpoint..."
 READY=0
