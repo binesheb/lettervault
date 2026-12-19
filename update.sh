@@ -11,6 +11,11 @@ fail(){ printf '[LetterVault Update] ERROR: %s\n' "$*" >&2; exit 1; }
 
 command -v git >/dev/null 2>&1 || fail "git is required."
 command -v docker >/dev/null 2>&1 || fail "Docker is required."
+command -v curl >/dev/null 2>&1 || fail "curl is required for the post-update health check."
+command -v flock >/dev/null 2>&1 || fail "flock (util-linux) is required to serialize updates."
+[[ -d .git ]] || fail "The Git metadata directory is required for the update lock."
+exec 9>"$APP_DIR/.git/lettervault-update.lock"
+flock -n 9 || fail "Another LetterVault update is already running."
 docker compose version >/dev/null 2>&1 || fail "Docker Compose plugin is required."
 [[ -f .env ]] || fail "No .env found. Run install.sh for the initial installation."
 [[ -f docker-compose.yml ]] || fail "Run this script from the LetterVault repository directory."
@@ -33,12 +38,12 @@ info "Validating Compose configuration..."
 docker compose config -q
 PORT="$(sed -n 's/^LETTERVAULT_PORT=//p' .env | tail -n1)"
 PORT="${PORT:-3000}"
-[[ "$PORT" =~ ^[0-9]+$ ]] || fail "Invalid LETTERVAULT_PORT in .env."
+[[ "$PORT" =~ ^[0-9]+$ ]] && (( PORT >= 1 && PORT <= 65535 )) || fail "Invalid LETTERVAULT_PORT in .env."
 
 info "Building the updated application image..."
 docker compose build lettervault
-info "Recreating services without removing persistent volumes..."
-docker compose up -d
+info "Recreating only the LetterVault application container; dependencies and named volumes are left untouched..."
+docker compose up -d --no-deps lettervault
 
 info "Waiting for LetterVault HTTP endpoint..."
 READY=0
