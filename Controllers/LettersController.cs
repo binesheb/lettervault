@@ -134,7 +134,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             ModelState.AddModelError(nameof(input.Department), "Select a department assigned to your account.");
         if (string.IsNullOrWhiteSpace(input.Showroom) || !showrooms.Any(x => x.Name == input.Showroom.Trim()))
             ModelState.AddModelError(nameof(input.Showroom), "Select a showroom assigned to your account.");
-        if (!ModelState.IsValid) { ViewBag.Departments = departments; ViewBag.Showrooms = showrooms; return View(input); }
+        if (!ModelState.IsValid) { await SetPreviewBrandingAsync(input.Showroom); return View(input); }
         letter.LetterDate = input.LetterDate; letter.Department = input.Department.Trim();
         letter.Showroom = input.Showroom.Trim(); letter.Subject = input.Subject.Trim();
         letter.ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml);
@@ -202,6 +202,19 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return File(bytes, "application/pdf", $"{letter.ReferenceNo.Replace('/', '-')}.pdf");
     }
 
+    [HttpGet, Authorize(Policy = "letters.pdf")]
+    public async Task<IActionResult> Print(int id)
+    {
+        var userId = CurrentUserId();
+        var query = await access.ApplyAsync(db.Letters, User);
+        var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
+        letter ??= await db.Letters.FirstOrDefaultAsync(x => x.Id == id && x.ApproverUserId == userId && x.DecisionById == userId && (x.Status == "Approved" || x.Status == "Archived"));
+        if (letter is null || letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
+        var printer = await db.Users.AsNoTracking().Where(x => x.Id == userId).Select(x => x.DisplayName).SingleOrDefaultAsync();
+        var bytes = await pdf.GenerateAsync(letter, printer);
+        await audit.WriteAsync(userId, "PDF opened for printing", id.ToString(), letter.ReferenceNo);
+        return File(bytes, "application/pdf");
+    }
     [HttpPost, Authorize(Policy = "letters.create"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitForApproval(int id)
     {
