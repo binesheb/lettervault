@@ -299,6 +299,9 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             await transaction.RollbackAsync();
             return Conflict("A pending letter already has a reference number.");
         }
+        var activeLetterhead = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        letter.LetterheadSnapshotJson = System.Text.Json.JsonSerializer.Serialize(
+            LetterheadRenderSnapshot.From(activeLetterhead, configuration["LETTERVAULT_COMPANY_NAME"]));
         var reference = await numbering.NextAsync(letter.LetterDate, letter.Showroom, letter.Department);
         letter.ReferenceNo = reference;
         letter.Status = "Approved";
