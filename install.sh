@@ -10,6 +10,16 @@ info(){ echo -e "${GREEN}[LetterVault]${NC} $*"; }
 warn(){ echo -e "${YELLOW}[Warning]${NC} $*"; }
 fail(){ echo -e "${RED}[Error]${NC} $*" >&2; exit 1; }
 
+# Set or replace one .env key without touching unrelated secrets or settings.
+set_env_value(){
+  local key="$1" value="$2"
+  if grep -q "^${key}=" .env; then
+    sed -i "s|^${key}=.*|${key}=${value}|" .env
+  else
+    printf '\n%s=%s\n' "$key" "$value" >> .env
+  fi
+}
+
 echo
 echo "========================================="
 echo "       LetterVault Installation"
@@ -50,7 +60,7 @@ SA_PASSWORD=$DB_PASS
 LETTERVAULT_COMPANY_NAME=Jayalakshmi Silks Pvt Ltd
 LETTERVAULT_SETUP_TOKEN=$SETUP_TOKEN
 LETTERVAULT_PORT=$PORT
-LETTERVAULT_BIND_ADDRESS=127.0.0.1
+LETTERVAULT_BIND_ADDRESS=0.0.0.0
 EOF
   chmod 600 .env
   NEW_CREDENTIALS=1
@@ -63,7 +73,7 @@ else
     printf '\nLETTERVAULT_PORT=%s\n' "$PORT" >> .env
   fi
   if ! grep -q '^LETTERVAULT_BIND_ADDRESS=' .env; then
-    printf '\nLETTERVAULT_BIND_ADDRESS=127.0.0.1\n' >> .env
+    printf '\nLETTERVAULT_BIND_ADDRESS=0.0.0.0\n' >> .env
     info "Defaulted application binding to loopback for the HTTPS reverse proxy."
   fi
   SETUP_TOKEN="$(sed -n 's/^LETTERVAULT_SETUP_TOKEN=//p' .env | tail -n1)"
@@ -78,6 +88,12 @@ else
   fi
   chmod 600 .env
 fi
+
+# The operator selected trusted-LAN HTTP. The app binds to the LAN interfaces.
+# SameAsRequest cookies remain Secure when HTTPS is later forwarded by Nginx.
+set_env_value LETTERVAULT_BIND_ADDRESS 0.0.0.0
+set_env_value LETTERVAULT_ALLOW_INSECURE_HTTP true
+chmod 600 .env
 
 docker info >/dev/null 2>&1 || fail "Docker daemon is unavailable or your user lacks permission. Start Docker and rerun with sudo."
 
@@ -107,18 +123,19 @@ fi
 
 echo
 echo "========================================="
-info "LetterVault containers are running. Configure HTTPS reverse proxy before browser setup or login."
-echo "Local HTTP health/bootstrap endpoint: http://127.0.0.1:$PORT"
+info "LetterVault containers are running in trusted-LAN HTTP mode."
+echo "LAN access: http://<SERVER-LAN-IP>:$PORT"
+echo "Local access: http://127.0.0.1:$PORT"
 echo "========================================="
 if [[ "$NEW_CREDENTIALS" -eq 1 ]]; then
-  info "After configuring HTTPS reverse proxy, open its HTTPS hostname and complete the first-run setup wizard."
+  info "Open http://<SERVER-LAN-IP>:$PORT from a trusted device on the same LAN and complete first-run setup."
   info "Create the company profile and initial Superadmin account in your browser."
 fi
 if [[ "$NEW_SETUP_TOKEN" -eq 1 ]]; then
   warn "Enter this one-time setup token in the browser. Save it securely; it is shown only when generated:"
   echo "$SETUP_TOKEN"
 fi
-warn "Do not use the HTTP bootstrap endpoint for setup or login. Use the approved HTTPS reverse-proxy URL."
+warn "HTTP does not encrypt credentials or session cookies. Use ONLY on a trusted LAN; never expose this port to the internet or untrusted Wi-Fi."
 warn "Keep .env private. It contains the SQL Server database secret and setup token."
 echo
 echo "Useful commands:"
@@ -127,4 +144,4 @@ echo "  docker compose logs -f"
 echo "  docker compose restart"
 echo "  docker compose down              # keeps data volumes"
 echo
-warn "Before staff/public use: configure HTTPS, restrict TCP $PORT to trusted source networks, select a production SQL Server edition, and test backup/restore."
+warn "Before staff/public use: deploy HTTPS through Nginx, set LETTERVAULT_TRUSTED_PROXY to the proxy IP, restrict direct app-port access, select a production SQL Server edition, and test backup/restore."
