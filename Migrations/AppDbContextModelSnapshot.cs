@@ -13,7 +13,7 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
     {
         b.HasAnnotation("ProductVersion", "10.0.16");
         b.HasAnnotation("Relational:MaxIdentifierLength", 63);
-        Npgsql.EntityFrameworkCore.PostgreSQL.Metadata.NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(b);
+        Microsoft.EntityFrameworkCore.NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(b);
 
         b.Entity<Department>(e =>
         {
