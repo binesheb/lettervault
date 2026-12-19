@@ -376,11 +376,26 @@ using (var scope = app.Services.CreateScope())
                 """);
 
             // Optional Reporting Manager and approval workflow upgrade.
-            // Existing issued letters keep their immutable references and are migrated
-            // from the old numbered Draft state to Approved; new Drafts remain unnumbered.
+            // Keep column creation, constraints/alterations, and index creation in
+            // separate SQL batches. SQL Server may bind index statements against
+            // the pre-ALTER schema when DDL is combined in one batch.
             await db.Database.ExecuteSqlRawAsync("""
                 IF COL_LENGTH('dbo.Users', 'ReportingManagerId') IS NULL
                     ALTER TABLE dbo.Users ADD ReportingManagerId int NULL;
+                IF COL_LENGTH('dbo.Letters', 'ApproverUserId') IS NULL
+                    ALTER TABLE dbo.Letters ADD ApproverUserId int NULL;
+                IF COL_LENGTH('dbo.Letters', 'SubmittedDate') IS NULL
+                    ALTER TABLE dbo.Letters ADD SubmittedDate datetime2 NULL;
+                IF COL_LENGTH('dbo.Letters', 'DecisionById') IS NULL
+                    ALTER TABLE dbo.Letters ADD DecisionById int NULL;
+                IF COL_LENGTH('dbo.Letters', 'DecisionDate') IS NULL
+                    ALTER TABLE dbo.Letters ADD DecisionDate datetime2 NULL;
+                IF COL_LENGTH('dbo.Letters', 'RejectionReason') IS NULL
+                    ALTER TABLE dbo.Letters ADD RejectionReason nvarchar(2000) NULL;
+                """);
+
+            // Add constraints and normalize legacy data only after all new columns exist.
+            await db.Database.ExecuteSqlRawAsync("""
                 IF NOT EXISTS (
                     SELECT 1 FROM sys.foreign_key_columns fkc
                     JOIN sys.foreign_keys fk ON fk.object_id = fkc.constraint_object_id
@@ -393,21 +408,6 @@ using (var scope = app.Services.CreateScope())
                     ALTER TABLE dbo.Users ADD CONSTRAINT CK_Users_NoSelfReporting
                         CHECK (ReportingManagerId IS NULL OR ReportingManagerId <> Id);
 
-                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Users')
-                    AND name = N'IX_Users_ReportingManagerId')
-                    CREATE INDEX IX_Users_ReportingManagerId ON dbo.Users(ReportingManagerId);
-
-                IF COL_LENGTH('dbo.Letters', 'ApproverUserId') IS NULL
-                    ALTER TABLE dbo.Letters ADD ApproverUserId int NULL;
-                IF COL_LENGTH('dbo.Letters', 'SubmittedDate') IS NULL
-                    ALTER TABLE dbo.Letters ADD SubmittedDate datetime2 NULL;
-                IF COL_LENGTH('dbo.Letters', 'DecisionById') IS NULL
-                    ALTER TABLE dbo.Letters ADD DecisionById int NULL;
-                IF COL_LENGTH('dbo.Letters', 'DecisionDate') IS NULL
-                    ALTER TABLE dbo.Letters ADD DecisionDate datetime2 NULL;
-                IF COL_LENGTH('dbo.Letters', 'RejectionReason') IS NULL
-                    ALTER TABLE dbo.Letters ADD RejectionReason nvarchar(2000) NULL;
-
                 IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'IX_Letters_ReferenceNo'
                     AND filter_definition IS NULL)
                     DROP INDEX IX_Letters_ReferenceNo ON dbo.Letters;
@@ -417,9 +417,6 @@ using (var scope = app.Services.CreateScope())
                       AND (is_nullable = 0 OR max_length <> 900)
                 )
                     ALTER TABLE dbo.Letters ALTER COLUMN ReferenceNo nvarchar(450) NULL;
-                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'IX_Letters_ReferenceNo')
-                    CREATE UNIQUE INDEX IX_Letters_ReferenceNo ON dbo.Letters(ReferenceNo)
-                        WHERE ReferenceNo IS NOT NULL;
 
                 IF NOT EXISTS (
                     SELECT 1 FROM sys.foreign_key_columns fkc
@@ -451,17 +448,29 @@ using (var scope = app.Services.CreateScope())
                 )
                     ALTER TABLE dbo.Letters ALTER COLUMN Status nvarchar(30) NOT NULL;
 
-                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters')
-                    AND name = N'IX_Letters_ApproverUserId_Status_SubmittedDate')
-                    CREATE INDEX IX_Letters_ApproverUserId_Status_SubmittedDate
-                        ON dbo.Letters(ApproverUserId, Status, SubmittedDate);
-
                 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
                     WHERE parent_object_id = OBJECT_ID(N'dbo.Letters')
                       AND name = N'CK_Letters_ReferenceMatchesWorkflowStatus')
                     ALTER TABLE dbo.Letters WITH CHECK ADD CONSTRAINT CK_Letters_ReferenceMatchesWorkflowStatus
                         CHECK ((Status IN (N'Draft', N'Pending Approval', N'Rejected') AND ReferenceNo IS NULL)
                             OR (Status IN (N'Approved', N'Archived') AND ReferenceNo IS NOT NULL));
+                """);
+
+            // Indexes are created in a later batch so SQL Server compiles them
+            // against the updated table definitions.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Users')
+                    AND name = N'IX_Users_ReportingManagerId')
+                    CREATE INDEX IX_Users_ReportingManagerId ON dbo.Users(ReportingManagerId);
+
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters') AND name = N'IX_Letters_ReferenceNo')
+                    CREATE UNIQUE INDEX IX_Letters_ReferenceNo ON dbo.Letters(ReferenceNo)
+                        WHERE ReferenceNo IS NOT NULL;
+
+                IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Letters')
+                    AND name = N'IX_Letters_ApproverUserId_Status_SubmittedDate')
+                    CREATE INDEX IX_Letters_ApproverUserId_Status_SubmittedDate
+                        ON dbo.Letters(ApproverUserId, Status, SubmittedDate);
                 """);
 
             await DbSeeder.SeedAsync(db);
