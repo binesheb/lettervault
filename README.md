@@ -96,7 +96,7 @@ Back up all three volumes and test restoration together. The SQL Server containe
 
 ## Production readiness
 
-The installer provides convenient deployment, not automatic production certification. Before staff use, configure HTTPS/reverse proxy (set `LETTERVAULT_TRUSTED_PROXY` to the proxy IP in `.env` when applicable), review SQL Server edition/licensing, implement EF Core migrations, validate the approved letterhead/PDF layout, complete security and audit hardening, and test backups/restores. See the [canonical implementation roadmap](docs/IMPLEMENTATION-ROADMAP.md), [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+The installer provides convenient deployment, not automatic production certification. Before staff use, configure HTTPS/reverse proxy (set `LETTERVAULT_TRUSTED_PROXY` to the proxy IP in `.env` when applicable), review SQL Server edition/licensing, implement EF Core migrations, validate the approved letterhead/PDF layout, complete security and audit hardening, and test backups/restores. See the [PRD](docs/PRD.md), [requirements traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md), [canonical implementation roadmap](docs/IMPLEMENTATION-ROADMAP.md), [deployment notes](docs/DEPLOYMENT.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
 ## Licence
 
