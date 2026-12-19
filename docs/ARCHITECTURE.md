@@ -116,7 +116,8 @@ The source defines entities for:
 - Departments and showrooms, including shortcodes and organization metadata.
 - Many-to-many user-to-department and user-to-showroom assignments.
 - Letters, creator/modifier relationships, archive state and stored correspondence HTML.
-- Letter numbering counters and reference-format settings.
+- Active `LetterReferenceCounters` keyed by showroom/department scope and financial-year start, plus Superadmin-controlled reference-format settings.
+- Legacy calendar-year `Counters` / `LetterCounter` retained for existing-schema compatibility; it is not used for new reference allocation.
 - Letterhead/branding profiles.
 - Audit events and first-run setup state.
 
@@ -124,22 +125,28 @@ The authoritative schema is represented by EF Core model configuration plus the 
 
 ## 7. Key request/data flows
 
-### Create correspondence
+### Create and submit correspondence
 1. Authenticated user requests the create form.
 2. Server filters department/showroom choices to active assignments.
 3. POST is authorized by the create policy and validated server-side.
-4. ReferenceNumberService allocates a sequence under SQL locking.
-5. Submitted HTML is sanitized before persistence.
-6. Letter is saved; PDF is generated/stored; audit event is written.
-7. User is redirected to the scoped Details page.
+4. Submitted HTML is sanitized; the letter is saved as an unnumbered Draft.
+5. Draft creation and its audit event are saved within the same SQL transaction.
+6. The user is redirected to the scoped Details page. No reference or PDF is allocated at draft creation.
+7. On submission, the active Reporting Manager is snapshotted as approver. If no manager is assigned, the creator may self-approve; otherwise only the assigned manager can decide.
 
-The audit write is currently a separate service call after the letter save; transactional consistency/outbox behavior remains an improvement item.
+### Approve or reject correspondence
+1. The decision endpoint loads and locks the letter inside a serializable transaction and checks the approval policy.
+2. Rejection requires a reason; the letter remains unnumbered and can be corrected/resubmitted by its creator.
+3. On approval, `ReferenceNumberService` allocates a sequence for the showroom + department + financial-year scope derived from the letter date. The counter, reference, Approved state, decision metadata and audit event participate in the same transaction.
+4. After the approval transaction commits, the application generates and stores the approved PDF in the private persistent letters volume. If PDF generation/storage fails, approval remains committed, the failure is logged, and a later download can regenerate the PDF.
+
+Primary correspondence audit events are written through the same `AppDbContext` and participate in the surrounding business transaction; this is not a separate durable outbox. Broader security-event coverage remains incomplete.
 
 ### View/download correspondence
-1. Controller applies the access service to the database query.
+1. Controller applies the access service to details and search queries; an assigned approver receives only the narrow access needed for their decision and final record/PDF.
 2. Details sanitizes stored HTML before rendering into the Razor view.
-3. PDF download uses the same letter access scope and private storage.
-4. Selected view/download events are recorded; audit coverage is not yet complete.
+3. PDF download requires an approved/archived letter, rechecks access, regenerates the PDF with the current printer display name, and returns it. The approved archive copy remains in the private persistent volume.
+4. PDF download events and selected business changes are audited; view/search and other security-event coverage is not yet complete.
 
 ### First-run setup
 1. Installer provisions secrets and starts Compose.
@@ -187,12 +194,16 @@ Required controls:
 4. Application container drops all Linux capabilities and enables `no-new-privileges`; non-root execution, read-only root filesystem, writable-path review and image pinning still need validation.
 5. QuestPDF Community licence eligibility for the intended deployment and final PDF/letterhead fidelity require approval.
 6. Audit coverage/transaction consistency, backup/restore, load/resilience and staging acceptance remain incomplete.
-7. Legacy HTML output sanitization is present in current controller source; regression tests for stored hostile HTML are still needed.
+7. Legacy HTML output sanitization is present in current controller source; regression tests cover script elements, event handlers, JavaScript URLs and safe formatting (CI run #359). Continue expanding coverage for newly introduced content paths.
 
 ## 11. Verification record
 
 - 2026-12-14: .NET 10 project/runtime/workflow changes passed GitHub Actions run #342, including Compose/container smoke test.
 - 2026-12-14: `CookieSecurePolicy.Always` passed GitHub Actions run #346, including Compose/container smoke test.
+- 2026-12-19: PR #17 merged the Reporting Manager workflow; CI run #466 passed build, policy tests and the SQL Server/Docker Compose end-to-end workflow smoke test.
+- 2026-12-19: PR #18 merged the safe updater; CI run #479 passed all nine workflow steps. Loopback-only host binding and CookieSecurePolicy.Always were retained.
+- 2026-12-19: PR #19 merged reference-template exactly-once token validation; CI run #480 passed all nine workflow steps.
+- 2026-12-19: PR #21 aligned PRD, roadmap and requirements traceability. Repository-level review only; production host/network/database were not inspected.
 - 2026-12-14: README and deployment guide corrected to describe the one-time setup token and browser-created Superadmin, and to require HTTPS for first-run setup.
 - No staging or production-host verification is claimed by this document.
 
