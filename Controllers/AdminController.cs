@@ -454,7 +454,13 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var header = new byte[24];
         await using (var input = artwork.OpenReadStream())
         {
-            var read = await input.ReadAsync(header);
+            var read = 0;
+            while (read < header.Length)
+            {
+                var count = await input.ReadAsync(header.AsMemory(read));
+                if (count == 0) break;
+                read += count;
+            }
             var isPng = read == 24 && header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
             if (!isPng) { TempData["Error"] = "The master artwork must be a PNG exported from the approved CorelDRAW file."; return RedirectToAction(nameof(Letterhead)); }
             var width = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(16, 4));
