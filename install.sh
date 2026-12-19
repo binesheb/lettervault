@@ -50,7 +50,7 @@ SA_PASSWORD=$DB_PASS
 LETTERVAULT_COMPANY_NAME=Jayalakshmi Silks Pvt Ltd
 LETTERVAULT_SETUP_TOKEN=$SETUP_TOKEN
 LETTERVAULT_PORT=$PORT
-LETTERVAULT_BIND_ADDRESS=0.0.0.0
+LETTERVAULT_BIND_ADDRESS=127.0.0.1
 EOF
   chmod 600 .env
   NEW_CREDENTIALS=1
@@ -62,12 +62,9 @@ else
   else
     printf '\nLETTERVAULT_PORT=%s\n' "$PORT" >> .env
   fi
-  if grep -q '^LETTERVAULT_BIND_ADDRESS=127\.0\.0\.1$' .env; then
-    sed -i 's/^LETTERVAULT_BIND_ADDRESS=.*/LETTERVAULT_BIND_ADDRESS=0.0.0.0/' .env
-    info "Changed the previous loopback-only binding to 0.0.0.0 for direct IP:port access."
-  elif ! grep -q '^LETTERVAULT_BIND_ADDRESS=' .env; then
-    printf '\nLETTERVAULT_BIND_ADDRESS=0.0.0.0\n' >> .env
-    info "Enabled direct access on server network interfaces."
+  if ! grep -q '^LETTERVAULT_BIND_ADDRESS=' .env; then
+    printf '\nLETTERVAULT_BIND_ADDRESS=127.0.0.1\n' >> .env
+    info "Defaulted application binding to loopback for the HTTPS reverse proxy."
   fi
   SETUP_TOKEN="$(sed -n 's/^LETTERVAULT_SETUP_TOKEN=//p' .env | tail -n1)"
   if [[ -z "$SETUP_TOKEN" ]]; then
@@ -110,23 +107,18 @@ fi
 
 echo
 echo "========================================="
-info "LetterVault containers are running and listening on the configured host interface."
-echo "Direct access URL: http://<SERVER-IP>:$PORT"
-echo "Local health endpoint: http://127.0.0.1:$PORT"
-echo "Detected server IPv4 addresses:"
-hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | while read -r address; do
-  echo "  http://$address:$PORT"
-done
+info "LetterVault containers are running. Configure HTTPS reverse proxy before browser setup or login."
+echo "Local HTTP health/bootstrap endpoint: http://127.0.0.1:$PORT"
 echo "========================================="
 if [[ "$NEW_CREDENTIALS" -eq 1 ]]; then
-  info "Open the Direct access URL from a trusted LAN for initial setup."
+  info "After configuring HTTPS reverse proxy, open its HTTPS hostname and complete the first-run setup wizard."
   info "Create the company profile and initial Superadmin account in your browser."
 fi
 if [[ "$NEW_SETUP_TOKEN" -eq 1 ]]; then
   warn "Enter this one-time setup token in the browser. Save it securely; it is shown only when generated:"
   echo "$SETUP_TOKEN"
 fi
-warn "Direct HTTP is unencrypted. Use only on a trusted LAN for initial testing; configure HTTPS before staff/public use."
+warn "Do not use the HTTP bootstrap endpoint for setup or login. Use the approved HTTPS reverse-proxy URL."
 warn "Keep .env private. It contains the SQL Server database secret and setup token."
 echo
 echo "Useful commands:"
