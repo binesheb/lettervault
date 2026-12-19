@@ -32,7 +32,8 @@ jobs:
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
       - name: Compose and container smoke test
         env:
-          POSTGRES_ADMIN_PASSWORD: "CiPostgresAdminPassword123!Aa"\n          LETTERVAULT_DB_PASSWORD: "CiLetterVaultPassword123!Aa"
+          POSTGRES_ADMIN_PASSWORD: "CiPostgresAdminPassword123!Aa"
+          LETTERVAULT_DB_PASSWORD: "CiLetterVaultPassword123!Aa"
           LETTERVAULT_COMPANY_NAME: "LetterVault CI"
           LETTERVAULT_SETUP_TOKEN: "CiFirstRunSetupToken_ChangeMe_2026"
           LETTERVAULT_PORT: "31888"
