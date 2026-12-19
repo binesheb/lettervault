@@ -513,18 +513,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
     private async Task AcquireSuperadminGovernanceLockAsync()
     {
-        await db.Database.ExecuteSqlRawAsync("""
-            DECLARE @lockResult int;
-            EXEC @lockResult = sp_getapplock
-                @Resource = N'LetterVault.Superadmin.Governance',
-                @LockMode = N'Exclusive',
-                @LockOwner = N'Transaction',
-                @LockTimeout = 10000;
-            IF @lockResult < 0
-            BEGIN
-                THROW 51000, 'Unable to acquire Superadmin governance lock.', 1;
-            END;
-            """);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(742901002)");
     }
 
     private async Task<bool> CanBeReportingManagerAsync(int managerId)
