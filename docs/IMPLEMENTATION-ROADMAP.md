@@ -393,5 +393,5 @@ The application workflow is implemented on this feature branch and passed GitHub
 - PR #17 merged the optional Reporting Manager workflow to `main`; CI run #466 passed restore, vulnerability audit, Release build, policy tests, installer syntax and the disposable SQL Server/Docker Compose smoke test.
 - PR #18 merged the safe in-place updater. Its final CI run #479 passed all workflow steps. The merge deliberately retained `CookieSecurePolicy.Always` and loopback-only host binding; direct plaintext HTTP and default all-interface exposure were not adopted.
 - PR #19 merged reference-template single-source formatting and duplicate-token validation. Its final CI run #480 passed all workflow steps.
-- PR #21 tracks the PRD/README/implementation-status reconciliation and the requirements traceability matrix.
+- PR #21 merged the PRD/README/implementation-status reconciliation and the requirements traceability matrix into `main` at commit `0c6382fc2e9dae86a6f47a734ade1dc5511df344`.
 - Older branches and closed PRs are not to be merged again without a file-level comparison: some contain obsolete application trees or superseded product decisions. In particular, the unmerged Mailcow proxy experiment is outside this repository's approved application change scope.
