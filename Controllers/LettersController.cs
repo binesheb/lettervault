@@ -220,7 +220,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        var creator = await db.Users.FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+        var creator = await db.Users.FromSqlInterpolated($"SELECT * FROM "Users" WHERE "Id" = {userId} FOR UPDATE")
             .SingleOrDefaultAsync();
         if (creator is null || !creator.IsActive)
         {
@@ -230,7 +230,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var managerId = creator.ReportingManagerId;
         if (managerId.HasValue)
         {
-            var manager = await db.Users.FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = {managerId.Value}")
+            var manager = await db.Users.FromSqlInterpolated($"SELECT * FROM "Users" WHERE "Id" = {managerId.Value} FOR UPDATE")
                 .SingleOrDefaultAsync();
             if (manager is null || !manager.IsActive)
             {
