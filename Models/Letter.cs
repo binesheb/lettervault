@@ -19,6 +19,8 @@ public class Letter
     public DateTime? DecisionDate { get; set; }
     [StringLength(2000)] public string? RejectionReason { get; set; }
     public string? PdfFilePath { get; set; }
+    /// <summary>Immutable corporate letterhead settings and asset version captured when approved.</summary>
+    public string? LetterheadSnapshotJson { get; set; }
     public int CreatedById { get; set; }
     public AppUser? CreatedBy { get; set; }
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
