@@ -123,6 +123,7 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
             e.Property<int?>("ModifiedById").HasColumnType("integer");
             e.Property<DateTime?>("ModifiedDate").HasColumnType("timestamp with time zone");
             e.Property<string>("PdfFilePath").HasColumnType("text");
+            e.Property<string>("LetterheadSnapshotJson").HasColumnType("text");
             e.Property<string>("ReferenceNo").HasMaxLength(450).HasColumnType("character varying(450)");
             e.Property<string>("RejectionReason").HasMaxLength(2000).HasColumnType("character varying(2000)");
             e.Property<DateTime?>("SubmittedDate").HasColumnType("timestamp with time zone");
