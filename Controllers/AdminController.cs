@@ -490,8 +490,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             if (System.IO.File.Exists(destination)) System.IO.File.Delete(destination);
             throw;
         }
-        if (!string.IsNullOrWhiteSpace(oldPath) && !string.Equals(oldPath, fileName, StringComparison.Ordinal))
-        { var oldFullPath = Path.Combine(BrandingDirectory, oldPath); if (System.IO.File.Exists(oldFullPath)) System.IO.File.Delete(oldFullPath); }
+        // Keep the previous version: approved letters may still reference it
+        // through their immutable LetterheadSnapshotJson until their PDF is pinned.
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork replaced", current.Id.ToString(), "A4 portrait PNG; " + artwork.Length + " bytes");
         TempData["Success"] = "The shared A4 letterhead master artwork has been replaced.";
         return RedirectToAction(nameof(Letterhead));
@@ -507,8 +507,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             var path = Path.Combine(BrandingDirectory, current.TemplateArtworkPath);
             current.TemplateArtworkPath = null;
             await db.SaveChangesAsync();
-            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
-            await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork removed", current.Id.ToString(), "Built-in fallback restored");
+            // Retain the previous asset because issued letters may still reference it.
+            await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork removed", current.Id.ToString(), "Built-in fallback restored; historical asset retained");
         }
         TempData["Success"] = "The uploaded master artwork was removed. The built-in fallback template is active.";
         return RedirectToAction(nameof(Letterhead));
