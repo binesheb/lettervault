@@ -53,11 +53,12 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
     [HttpGet, Authorize(Policy = "letters.create")]
     public async Task<IActionResult> Create()
     {
-        await SetPreviewBrandingAsync();
         var departments = await GetAvailableDepartmentsAsync();
         var showrooms = await GetAvailableShowroomsAsync();
-        return View(new Letter { ReferenceNo = null, Department = departments.Count == 1 ? departments[0].Name : "",
-            Showroom = showrooms.Count == 1 ? showrooms[0].Name : "", Subject = "", ContentHtml = "" });
+        var model = new Letter { ReferenceNo = null, Department = departments.Count == 1 ? departments[0].Name : "",
+            Showroom = showrooms.Count == 1 ? showrooms[0].Name : "", Subject = "", ContentHtml = "" };
+        await SetPreviewBrandingAsync(model.Showroom);
+        return View(model);
     }
 
     [HttpPost, Authorize(Policy = "letters.create"), ValidateAntiForgeryToken]
@@ -74,7 +75,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         {
             ViewBag.Departments = departments;
             ViewBag.Showrooms = showrooms;
-            await SetPreviewBrandingAsync();
+            await SetPreviewBrandingAsync(input.Showroom);
             return View(input);
         }
         var userId = CurrentUserId();
@@ -103,6 +104,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         if (letter is null) return NotFound();
         // Legacy records may predate write-time sanitization; sanitize again before Html.Raw rendering.
         letter.ContentHtml = new HtmlSanitizer().Sanitize(letter.ContentHtml);
+        await SetPreviewBrandingAsync(letter.Showroom);
         return View(letter);
     }
 
@@ -113,8 +115,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var letter = await query.FirstOrDefaultAsync(x => x.Id == id);
         if (letter is null) return NotFound();
         if (!CanEdit(letter)) return Forbid();
-        ViewBag.Departments = await GetAvailableDepartmentsAsync();
-        ViewBag.Showrooms = await GetAvailableShowroomsAsync();
+        await SetPreviewBrandingAsync(letter.Showroom);
         return View(letter);
     }
 
@@ -354,16 +355,28 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return await query.OrderBy(x => x.Name).ToListAsync();
     }
 
-    private async Task SetPreviewBrandingAsync()
+    private async Task SetPreviewBrandingAsync(string? showroomName = null)
     {
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        var showrooms = await GetAvailableShowroomsAsync();
         ViewBag.Departments = await GetAvailableDepartmentsAsync();
-        ViewBag.Showrooms = await GetAvailableShowroomsAsync();
+        ViewBag.Showrooms = showrooms;
+        ViewBag.PreviewShowroom = showrooms.FirstOrDefault(x => x.Name == showroomName) ?? showrooms.FirstOrDefault();
         ViewBag.PreviewCompanyName = string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name;
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
+        ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(head?.TemplateArtworkPath);
+        ViewBag.PreviewArtworkUrl = Url.Action("LetterheadArtwork", "Admin");
+        ViewBag.HeaderDetailsLeftPercent = head?.HeaderDetailsLeftPercent ?? 66;
+        ViewBag.HeaderDetailsTopPercent = head?.HeaderDetailsTopPercent ?? 2.2;
+        ViewBag.HeaderDetailsWidthPercent = head?.HeaderDetailsWidthPercent ?? 29;
+        ViewBag.HeaderDetailsHeightPercent = head?.HeaderDetailsHeightPercent ?? 9.5;
+        ViewBag.HeaderDetailsFontSizePt = head?.HeaderDetailsFontSizePt ?? 7.2;
+        ViewBag.HeaderDetailsColor = head?.HeaderDetailsColor ?? "#FFFFFF";
+        ViewBag.HeaderDetailsAlignment = head?.HeaderDetailsAlignment ?? "right";
+        ViewBag.BodyTopMarginMm = head?.BodyTopMarginMm ?? 43;
+        ViewBag.BodyBottomMarginMm = head?.BodyBottomMarginMm ?? 27;
     }
-
     private static string ToPreviewText(string html)
     {
         var safe = new HtmlSanitizer().Sanitize(html ?? "");
