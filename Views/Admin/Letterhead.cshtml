@@ -99,8 +99,15 @@
             <hr />
             <h2 class="h6">03 · Corporate footer and numbering</h2>
             @if (User.IsInRole("Superadmin")) {
-                <div class="mb-2"><label asp-for="FooterLocations" class="form-label">Footer showroom line</label><input asp-for="FooterLocations" class="form-control" maxlength="250"/></div>
-                <div class="row g-2 mb-3"><div class="col-6"><label asp-for="CompanyGSTIN" class="form-label">GST number</label><input asp-for="CompanyGSTIN" class="form-control" maxlength="30"/></div><div class="col-6"><label asp-for="CompanyCIN" class="form-label">CIN</label><input asp-for="CompanyCIN" class="form-control" maxlength="30"/></div></div>
+                @if (hasArtwork) {
+                    <p class="small text-secondary">The showroom locations, GST and CIN are embedded in the approved master artwork. To change them, export and upload a revised CDR master. These values are retained for the built-in fallback.</p>
+                    <input type="hidden" asp-for="FooterLocations" />
+                    <input type="hidden" asp-for="CompanyGSTIN" />
+                    <input type="hidden" asp-for="CompanyCIN" />
+                } else {
+                    <div class="mb-2"><label asp-for="FooterLocations" class="form-label">Footer showroom line</label><input asp-for="FooterLocations" class="form-control" maxlength="250"/></div>
+                    <div class="row g-2 mb-3"><div class="col-6"><label asp-for="CompanyGSTIN" class="form-label">GST number</label><input asp-for="CompanyGSTIN" class="form-control" maxlength="30"/></div><div class="col-6"><label asp-for="CompanyCIN" class="form-label">CIN</label><input asp-for="CompanyCIN" class="form-control" maxlength="30"/></div></div>
+                }
                 <label asp-for="ReferenceFormat" class="form-label">Reference format</label><input asp-for="ReferenceFormat" class="form-control mb-2" maxlength="100" required/>
                 <div class="row g-2"><div class="col-6"><label asp-for="ReferencePrefix" class="form-label">Prefix</label><input asp-for="ReferencePrefix" class="form-control" maxlength="20" required/></div><div class="col-6"><label asp-for="ReferenceSequencePadding" class="form-label">Sequence digits</label><input asp-for="ReferenceSequencePadding" class="form-control" type="number" min="1" max="12" required/></div></div>
                 <p class="form-text">Required tokens: {PREFIX}, {SHOWROOM}, {DEPARTMENT}, {YEAR}, {SEQ}. Existing issued references never change.</p>
