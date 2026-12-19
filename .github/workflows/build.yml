@@ -30,7 +30,7 @@ jobs:
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
       - name: Compose and container smoke test
         env:
-          SA_PASSWORD: "CiStrongPassword123!Aa"
+          POSTGRES_ADMIN_PASSWORD: "CiPostgresAdminPassword123!Aa"\n          LETTERVAULT_DB_PASSWORD: "CiLetterVaultPassword123!Aa"
           LETTERVAULT_COMPANY_NAME: "LetterVault CI"
           LETTERVAULT_SETUP_TOKEN: "CiFirstRunSetupToken_ChangeMe_2026"
           LETTERVAULT_PORT: "31888"
@@ -56,13 +56,13 @@ jobs:
               break
             fi
             if ! docker compose ps --status running --services | grep -qx lettervault; then
-              docker compose logs --tail=100 lettervault sqlserver
+              docker compose logs --tail=100 lettervault postgres
               exit 1
             fi
             sleep 2
           done
           if [[ "$READY" -ne 1 ]]; then
-            docker compose logs --tail=100 lettervault sqlserver
+            docker compose logs --tail=100 lettervault postgres
             echo "LetterVault first-run setup endpoint did not become ready."
             exit 1
           fi
@@ -131,7 +131,7 @@ jobs:
             if grep -q "Setup could not be completed\|Complete setup" "$result_file"; then
               echo "A concurrent setup request returned the setup form unexpectedly:"
               sed -n '1,220p' "$result_file"
-              docker compose logs --tail=160 lettervault sqlserver
+              docker compose logs --tail=160 lettervault postgres
               exit 1
             fi
           done
