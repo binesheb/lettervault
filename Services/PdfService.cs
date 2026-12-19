@@ -74,7 +74,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             {
                 // The same approved A4 artwork file is used by browser preview and PDF.
                 page.Margin(0);
-                page.Background().Image(templateArtwork).FitArea();
+                page.Background().Image(templateArtwork).FitUnproportionally();
                 var leftMm = (float)(210d * render.HeaderDetailsLeftPercent / 100d);
                 var topMm = (float)(297d * render.HeaderDetailsTopPercent / 100d);
                 var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
