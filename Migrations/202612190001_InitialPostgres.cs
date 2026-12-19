@@ -69,6 +69,8 @@ public sealed class InitialPostgres : Migration
                 CONSTRAINT "CK_Users_NoSelfReporting" CHECK ("ReportingManagerId" IS NULL OR "ReportingManagerId" <> "Id")
             );
             CREATE UNIQUE INDEX "IX_Users_Username" ON "Users" ("Username");
+            CREATE INDEX "IX_Users_DepartmentId" ON "Users" ("DepartmentId");
+            CREATE INDEX "IX_Users_ShowroomId" ON "Users" ("ShowroomId");
             CREATE INDEX "IX_Users_ReportingManagerId" ON "Users" ("ReportingManagerId");
 
             CREATE TABLE "LetterHeads" (
@@ -115,6 +117,9 @@ public sealed class InitialPostgres : Migration
             );
             CREATE UNIQUE INDEX "IX_Letters_ReferenceNo" ON "Letters" ("ReferenceNo") WHERE "ReferenceNo" IS NOT NULL;
             CREATE INDEX "IX_Letters_ApproverUserId_Status_SubmittedDate" ON "Letters" ("ApproverUserId", "Status", "SubmittedDate");
+            CREATE INDEX "IX_Letters_CreatedById" ON "Letters" ("CreatedById");
+            CREATE INDEX "IX_Letters_DecisionById" ON "Letters" ("DecisionById");
+            CREATE INDEX "IX_Letters_ModifiedById" ON "Letters" ("ModifiedById");
             CREATE INDEX "IX_Letters_LetterDate_Department_Showroom" ON "Letters" ("LetterDate", "Department", "Showroom");
 
             CREATE TABLE "Counters" (
