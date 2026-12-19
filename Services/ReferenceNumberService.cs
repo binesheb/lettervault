@@ -28,31 +28,27 @@ public class ReferenceNumberService(AppDbContext db)
         var financialYear = $"{financialYearStart}-{(financialYearStart + 1) % 100:00}";
         var ownsTransaction = db.Database.CurrentTransaction is null;
         await using var tx = ownsTransaction
-            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct)
             : null;
 
-        // Transaction-scoped advisory lock serializes allocation for this showroom,
-        // department and financial year. It is held until the enclosing approval
-        // transaction commits, so reference, approval state and audit remain atomic.
-        var lockKey = $"{scopeKey}:{financialYearStart}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+        // Atomic PostgreSQL UPSERT allocates one number even when approvals for
+        // different letters arrive concurrently. The counter update remains inside
+        // the caller's approval transaction, together with reference/state/audit.
+        var now = DateTime.UtcNow;
+        var affected = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "LetterReferenceCounters"
+                ("ScopeKey", "FinancialYearStart", "LastNumber", "UpdatedDate")
+            VALUES ({scopeKey}, {financialYearStart}, 1, {now})
+            ON CONFLICT ("ScopeKey", "FinancialYearStart") DO UPDATE
+            SET "LastNumber" = "LetterReferenceCounters"."LastNumber" + 1,
+                "UpdatedDate" = EXCLUDED."UpdatedDate"
+            WHERE "LetterReferenceCounters"."LastNumber" < 999999
+            """, ct);
+        if (affected != 1)
+            throw new InvalidOperationException($"The six-digit letter sequence is exhausted for {showroomCode}/{departmentCode}/{financialYear}.");
 
-        var counter = await db.LetterReferenceCounters.SingleOrDefaultAsync(
+        var counter = await db.LetterReferenceCounters.AsNoTracking().SingleAsync(
             x => x.ScopeKey == scopeKey && x.FinancialYearStart == financialYearStart, ct);
-        if (counter is null)
-        {
-            counter = new LetterReferenceCounter { ScopeKey = scopeKey, FinancialYearStart = financialYearStart, LastNumber = 1 };
-            db.LetterReferenceCounters.Add(counter);
-        }
-        else
-        {
-            if (counter.LastNumber >= 999999)
-                throw new InvalidOperationException($"The six-digit letter sequence is exhausted for {showroomCode}/{departmentCode}/{financialYear}.");
-            counter.LastNumber++;
-            counter.UpdatedDate = DateTime.UtcNow;
-        }
-        await db.SaveChangesAsync(ct);
         if (tx is not null) await tx.CommitAsync(ct);
 
         var letterhead = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive, ct);
