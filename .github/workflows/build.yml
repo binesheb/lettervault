@@ -27,6 +27,8 @@ jobs:
         run: |
           bash -n install.sh
           bash -n update.sh
+          bash -n reinstall.sh
+          bash -n ops/postgres/10-create-app-role.sh
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
       - name: Compose and container smoke test
         env:
@@ -40,6 +42,8 @@ jobs:
           docker compose config -q
           trap 'docker compose down -v --remove-orphans' EXIT
           docker compose up -d --build
+          APP_ROLE_SUPERUSER="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT rolsuper FROM pg_roles WHERE rolname='lettervault_app'" | tr -d '[:space:]')"
+          [[ "$APP_ROLE_SUPERUSER" == "f" ]] || { echo "PostgreSQL application role must not be a superuser."; exit 1; }
           CAP_DROP="$(docker inspect --format '{{json .HostConfig.CapDrop}}' lettervault)"
           SECURITY_OPT="$(docker inspect --format '{{json .HostConfig.SecurityOpt}}' lettervault)"
           [[ "$CAP_DROP" == '["ALL"]' ]] || { echo "Application container capabilities were not fully dropped: $CAP_DROP"; exit 1; }
@@ -49,6 +53,8 @@ jobs:
           [[ "$PUBLISHED_APP_PORT" == 127.0.0.1:* ]] || { echo "Application port is not loopback-only: $PUBLISHED_APP_PORT"; exit 1; }
           echo "Verified loopback-only application binding: $PUBLISHED_APP_PORT"
           BASE=http://127.0.0.1:31888
+          MIGRATION_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc 'SELECT count(*) FROM "__EFMigrationsHistory" WHERE "MigrationId" = ''202612190001_InitialPostgres''' | tr -d '[:space:]')"
+          [[ "$MIGRATION_COUNT" == "1" ]] || { docker compose logs --tail=100 lettervault postgres; echo "Initial PostgreSQL migration was not recorded."; exit 1; }
           READY=0
           for attempt in $(seq 1 90); do
             if [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE/Setup")" == "200" ]]; then
