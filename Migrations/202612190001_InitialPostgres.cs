@@ -20,7 +20,7 @@ public sealed class InitialPostgres : Migration
                 "Name" varchar(100) NOT NULL,
                 "ShortCode" varchar(12) NULL,
                 "IsActive" boolean NOT NULL,
-                "CreatedDate" timestamp without time zone NOT NULL
+                "CreatedDate" timestamp with time zone NOT NULL
             );
             CREATE UNIQUE INDEX "IX_Departments_Name" ON "Departments" ("Name");
             CREATE UNIQUE INDEX "IX_Departments_ShortCode" ON "Departments" ("ShortCode") WHERE "ShortCode" IS NOT NULL;
@@ -36,7 +36,7 @@ public sealed class InitialPostgres : Migration
                 "Email" varchar(254) NULL,
                 "Location" varchar(200) NULL,
                 "IsActive" boolean NOT NULL,
-                "CreatedDate" timestamp without time zone NOT NULL
+                "CreatedDate" timestamp with time zone NOT NULL
             );
             CREATE UNIQUE INDEX "IX_Showrooms_Name" ON "Showrooms" ("Name");
             CREATE UNIQUE INDEX "IX_Showrooms_ShortCode" ON "Showrooms" ("ShortCode") WHERE "ShortCode" IS NOT NULL;
@@ -47,7 +47,7 @@ public sealed class InitialPostgres : Migration
                 "PermissionProfile" varchar(30) NOT NULL,
                 "PermissionsJson" text NOT NULL,
                 "IsActive" boolean NOT NULL,
-                "CreatedDate" timestamp without time zone NOT NULL
+                "CreatedDate" timestamp with time zone NOT NULL
             );
             CREATE UNIQUE INDEX "IX_Roles_Name" ON "Roles" ("Name");
 
@@ -62,7 +62,7 @@ public sealed class InitialPostgres : Migration
                 "ReportingManagerId" integer NULL,
                 "IsActive" boolean NOT NULL,
                 "IsSuperAdmin" boolean NOT NULL,
-                "CreatedDate" timestamp without time zone NOT NULL,
+                "CreatedDate" timestamp with time zone NOT NULL,
                 CONSTRAINT "FK_Users_Departments_DepartmentId" FOREIGN KEY ("DepartmentId") REFERENCES "Departments" ("Id") ON DELETE SET NULL,
                 CONSTRAINT "FK_Users_Showrooms_ShowroomId" FOREIGN KEY ("ShowroomId") REFERENCES "Showrooms" ("Id") ON DELETE SET NULL,
                 CONSTRAINT "FK_Users_Users_ReportingManagerId" FOREIGN KEY ("ReportingManagerId") REFERENCES "Users" ("Id") ON DELETE RESTRICT,
@@ -77,7 +77,7 @@ public sealed class InitialPostgres : Migration
                 "HeaderHtml" text NOT NULL,
                 "FooterHtml" text NOT NULL,
                 "IsActive" boolean NOT NULL,
-                "CreatedDate" timestamp without time zone NOT NULL,
+                "CreatedDate" timestamp with time zone NOT NULL,
                 "ReferenceFormat" varchar(100) NOT NULL,
                 "ReferencePrefix" varchar(20) NOT NULL,
                 "ReferenceSequencePadding" integer NOT NULL,
@@ -96,15 +96,15 @@ public sealed class InitialPostgres : Migration
                 "ContentHtml" text NOT NULL,
                 "Status" varchar(30) NOT NULL,
                 "ApproverUserId" integer NULL,
-                "SubmittedDate" timestamp without time zone NULL,
+                "SubmittedDate" timestamp with time zone NULL,
                 "DecisionById" integer NULL,
-                "DecisionDate" timestamp without time zone NULL,
+                "DecisionDate" timestamp with time zone NULL,
                 "RejectionReason" varchar(2000) NULL,
                 "PdfFilePath" text NULL,
                 "CreatedById" integer NOT NULL,
-                "CreatedDate" timestamp without time zone NOT NULL,
+                "CreatedDate" timestamp with time zone NOT NULL,
                 "ModifiedById" integer NULL,
-                "ModifiedDate" timestamp without time zone NULL,
+                "ModifiedDate" timestamp with time zone NULL,
                 CONSTRAINT "FK_Letters_Users_ApproverUserId" FOREIGN KEY ("ApproverUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT,
                 CONSTRAINT "FK_Letters_Users_DecisionById" FOREIGN KEY ("DecisionById") REFERENCES "Users" ("Id") ON DELETE RESTRICT,
                 CONSTRAINT "FK_Letters_Users_CreatedById" FOREIGN KEY ("CreatedById") REFERENCES "Users" ("Id") ON DELETE RESTRICT,
@@ -120,14 +120,14 @@ public sealed class InitialPostgres : Migration
             CREATE TABLE "Counters" (
                 "Year" integer NOT NULL PRIMARY KEY,
                 "LastNumber" integer NOT NULL,
-                "UpdatedDate" timestamp without time zone NOT NULL
+                "UpdatedDate" timestamp with time zone NOT NULL
             );
 
             CREATE TABLE "LetterReferenceCounters" (
                 "ScopeKey" varchar(300) NOT NULL,
                 "FinancialYearStart" integer NOT NULL,
                 "LastNumber" integer NOT NULL,
-                "UpdatedDate" timestamp without time zone NOT NULL,
+                "UpdatedDate" timestamp with time zone NOT NULL,
                 CONSTRAINT "PK_LetterReferenceCounters" PRIMARY KEY ("ScopeKey", "FinancialYearStart")
             );
 
@@ -137,7 +137,7 @@ public sealed class InitialPostgres : Migration
                 "Action" text NOT NULL,
                 "RecordId" text NULL,
                 "PerformedById" integer NULL,
-                "PerformedDate" timestamp without time zone NOT NULL,
+                "PerformedDate" timestamp with time zone NOT NULL,
                 "Details" text NULL
             );
             CREATE INDEX "IX_AuditLogs_PerformedDate" ON "AuditLogs" ("PerformedDate");
@@ -145,7 +145,7 @@ public sealed class InitialPostgres : Migration
             CREATE TABLE "SetupStates" (
                 "Id" integer NOT NULL PRIMARY KEY,
                 "IsComplete" boolean NOT NULL,
-                "CompletedDate" timestamp without time zone NULL
+                "CompletedDate" timestamp with time zone NULL
             );
 
             CREATE TABLE "UserDepartments" (
