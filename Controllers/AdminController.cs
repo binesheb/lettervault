@@ -472,7 +472,6 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var current = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
         if (current is null) { current = new LetterHead { Name = "Jayalakshmi Silks — Default" }; db.LetterHeads.Add(current); }
         Directory.CreateDirectory(BrandingDirectory);
-        var oldPath = current.TemplateArtworkPath;
         var fileName = $"letterhead-master-{Guid.NewGuid():N}.png";
         var destination = Path.Combine(BrandingDirectory, fileName);
         var temporary = destination + ".upload";
@@ -504,7 +503,6 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var current = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
         if (current is not null && !string.IsNullOrWhiteSpace(current.TemplateArtworkPath))
         {
-            var path = Path.Combine(BrandingDirectory, current.TemplateArtworkPath);
             current.TemplateArtworkPath = null;
             await db.SaveChangesAsync();
             // Retain the previous asset because issued letters may still reference it.
