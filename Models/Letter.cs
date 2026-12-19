@@ -5,7 +5,7 @@ public class Letter
     public int Id { get; set; }
     // Null until approval; existing issued letters retain their current reference.
     [StringLength(450)] public string? ReferenceNo { get; set; }
-    public DateTime LetterDate { get; set; } = DateTime.Today;
+    public DateTime LetterDate { get; set; } = DateTime.SpecifyKind(DateTime.Today, DateTimeKind.Unspecified);
     [Required, StringLength(100)] public required string Department { get; set; }
     [Required, StringLength(150)] public required string Showroom { get; set; }
     [Required, StringLength(250)] public required string Subject { get; set; }
