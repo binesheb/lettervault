@@ -53,6 +53,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<AppRole>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Letter>().Property(x => x.ReferenceNo).HasMaxLength(450);
         b.Entity<Letter>().Property(x => x.Status).HasMaxLength(30);
+        b.Entity<Letter>().Property(x => x.LetterDate).HasColumnType("timestamp without time zone");
+        b.Entity<AppUser>().ToTable(t => t.HasCheckConstraint("CK_Users_NoSelfReporting", "\"ReportingManagerId\" IS NULL OR \"ReportingManagerId\" <> \"Id\""));
         b.Entity<Letter>().HasIndex(x => x.ReferenceNo).IsUnique().HasFilter("\"ReferenceNo\" IS NOT NULL");
         b.Entity<Letter>().HasIndex(x => new { x.ApproverUserId, x.Status, x.SubmittedDate });
         b.Entity<Letter>().ToTable(t => t.HasCheckConstraint("CK_Letters_ReferenceMatchesWorkflowStatus",
