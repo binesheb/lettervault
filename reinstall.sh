@@ -98,7 +98,10 @@ fi
 if docker container inspect lettervault-sql >/dev/null 2>&1; then
   fail "Legacy SQL Server container still exists. Installer was not started."
 fi
-for volume in lettervault_lettervault_sql lettervault_lettervault_files lettervault_lettervault_branding; do
+if docker container inspect lettervault-postgres >/dev/null 2>&1; then
+  fail "PostgreSQL container still exists. Installer was not started."
+fi
+for volume in lettervault_postgres_data lettervault_lettervault_sql lettervault_lettervault_files lettervault_lettervault_branding; do
   if docker volume inspect "$volume" >/dev/null 2>&1; then
     fail "Legacy volume $volume still exists. Installer was not started."
   fi
