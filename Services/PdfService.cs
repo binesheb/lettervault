@@ -57,6 +57,11 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var watermarkPath = Path.Combine(webRoot, "images", "letterhead", "jayalakshmi-mnemonic-watermark.png");
         var headerStrip = File.Exists(headerPath) ? await File.ReadAllBytesAsync(headerPath) : null;
         var watermark = File.Exists(watermarkPath) ? await File.ReadAllBytesAsync(watermarkPath) : null;
+        var templateArtworkPath = !string.IsNullOrWhiteSpace(head?.TemplateArtworkPath)
+            ? Path.Combine(config["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "branding"), head.TemplateArtworkPath)
+            : null;
+        var templateArtwork = templateArtworkPath is not null && File.Exists(templateArtworkPath)
+            ? await File.ReadAllBytesAsync(templateArtworkPath) : null;
         var footerLocations = string.IsNullOrWhiteSpace(head?.FooterLocations)
             ? "KOCHI | TRIVANDRUM | THRISSUR | CALICUT | MANGALORE" : head.FooterLocations.Trim();
         var companyGstin = string.IsNullOrWhiteSpace(head?.CompanyGSTIN) ? "32AABCJ9829N1Z3" : head.CompanyGSTIN.Trim();
@@ -65,88 +70,168 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         return Document.Create(root => root.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.MarginHorizontal(10, Unit.Millimetre);
-            page.MarginTop(10, Unit.Millimetre);
-            page.MarginBottom(27, Unit.Millimetre);
             page.DefaultTextStyle(x => x.FontFamily(bodyFont).FontSize(10).FontColor(Colors.Grey.Darken3));
 
-            if (watermark is { Length: > 0 })
-                page.Background().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
-                    .Width(118, Unit.Millimetre).Image(watermark).FitArea();
-
-            page.Header().Column(headerColumn =>
+            if (templateArtwork is { Length: > 0 })
             {
-                if (headerStrip is { Length: > 0 })
+                // The same approved A4 artwork file is used by browser preview and PDF.
+                page.Margin(0);
+                page.Background().Image(templateArtwork).FitArea();
+                var leftMm = (float)(210d * head!.HeaderDetailsLeftPercent / 100d);
+                var topMm = (float)(297d * head.HeaderDetailsTopPercent / 100d);
+                var widthMm = (float)(210d * head.HeaderDetailsWidthPercent / 100d);
+                var heightMm = (float)(297d * head.HeaderDetailsHeightPercent / 100d);
+                var dynamicLines = new[]
                 {
-                    headerColumn.Item().Height(34, Unit.Millimetre).Layers(layers =>
-                    {
-                        layers.PrimaryLayer().Image(headerStrip).FitArea();
-                        layers.Layer().AlignRight().PaddingRight(9, Unit.Millimetre)
-                            .AlignMiddle().Width(67, Unit.Millimetre).Column(details =>
+                    showroomName,
+                    showroom?.Address,
+                    string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                    showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
+                    showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null,
+                    "website : www.jayalakshmisilks.com"
+                }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+
+                page.Header().Height(40, Unit.Millimetre).Layers(layers =>
+                {
+                    layers.PrimaryLayer().Text("");
+                    layers.Layer().PaddingLeft(leftMm, Unit.Millimetre)
+                        .PaddingTop(topMm, Unit.Millimetre)
+                        .Width(widthMm, Unit.Millimetre)
+                        .Height(heightMm, Unit.Millimetre)
+                        .Column(details =>
+                        {
+                            details.Spacing(0);
+                            foreach (var (line, index) in dynamicLines.Select((value, index) => (value, index)))
                             {
-                                details.Spacing(0);
-                                foreach (var (line, index) in headerLines.Select((value, index) => (value, index)))
+                                var item = details.Item();
+                                item = head.HeaderDetailsAlignment switch
                                 {
-                                    var item = details.Item().Text(line!).FontFamily("Satoshi").FontSize(index == 0 ? 8.4f : 7.3f)
-                                        .FontColor(Colors.White);
-                                    if (index == 0) item.Bold();
-                                    if (index == 1) item.SemiBold();
-                                }
-                            });
-                    });
-                    headerColumn.Item().PaddingHorizontal(15, Unit.Millimetre)
-                        .PaddingTop(2, Unit.Millimetre).LineHorizontal(0.6f).LineColor(Colors.Orange.Lighten2);
-                }
-                else
-                {
-                    headerColumn.Item().PaddingBottom(4).Column(details =>
+                                    "left" => item.AlignLeft(),
+                                    "center" => item.AlignCenter(),
+                                    _ => item.AlignRight()
+                                };
+                                var text = item.Text(line!).FontFamily("Clash Grotesk")
+                                    .FontSize((float)head.HeaderDetailsFontSizePt)
+                                    .FontColor(head.HeaderDetailsColor);
+                                if (index == 0) text.Bold();
+                            }
+                        });
+                });
+
+                page.Content()
+                    .PaddingTop((float)Math.Max(0, head.BodyTopMarginMm - 40), Unit.Millimetre)
+                    .PaddingLeft(20, Unit.Millimetre)
+                    .PaddingRight(20, Unit.Millimetre)
+                    .PaddingBottom((float)Math.Max(0, head.BodyBottomMarginMm - 18), Unit.Millimetre)
+                    .Column(column =>
                     {
-                        foreach (var line in headerLines)
-                            details.Item().Text(line!).FontFamily("Satoshi").FontSize(9).Bold();
+                        column.Spacing(8);
+                        column.Item().Row(row =>
+                        {
+                            row.RelativeItem().Text($"Ref: {letter.ReferenceNo ?? "Pending approval"}").FontFamily(headingFont).SemiBold();
+                            row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy")).FontFamily("Satoshi");
+                        });
+                        column.Item().PaddingTop(8).Text(letter.Subject).FontFamily("Clash Grotesk").SemiBold().FontSize(12);
+                        RenderChildren(column, bodyRoot.ChildNodes, webRoot);
+                        column.Item().PaddingTop(16).Row(row =>
+                        {
+                            row.RelativeItem().Text($"Prepared by : {preparedBy}").FontFamily("Satoshi").Bold().FontSize(9);
+                            if (!string.IsNullOrWhiteSpace(printedBy))
+                                row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontFamily("Satoshi").Bold().FontSize(9);
+                        });
                     });
-                    headerColumn.Item().LineHorizontal(0.8f).LineColor(Colors.Orange.Lighten2);
-                }
-            });
-
-            page.Content().PaddingTop(7, Unit.Millimetre).Column(column =>
+                page.Footer().Height(18, Unit.Millimetre).AlignRight()
+                    .PaddingRight(15, Unit.Millimetre).PaddingBottom(6, Unit.Millimetre)
+                    .Text(text =>
+                    {
+                        text.Span("Page ").FontFamily("Satoshi").FontSize(7);
+                        text.CurrentPageNumber().FontFamily("Satoshi").FontSize(7);
+                        text.Span(" of ").FontFamily("Satoshi").FontSize(7);
+                        text.TotalPages().FontFamily("Satoshi").FontSize(7);
+                    });
+            }
+            else
             {
-                column.Spacing(8);
-                column.Item().Row(row =>
-                {
-                    row.RelativeItem().Text($"Ref: {letter.ReferenceNo}").FontFamily(headingFont).SemiBold();
-                    row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy")).FontFamily("Satoshi");
-                });
-                column.Item().PaddingTop(8).Text(letter.Subject).FontFamily("Clash Grotesk").SemiBold().FontSize(12);
-                RenderChildren(column, bodyRoot.ChildNodes, webRoot);
+                page.MarginHorizontal(10, Unit.Millimetre);
+                page.MarginTop(10, Unit.Millimetre);
+                page.MarginBottom(27, Unit.Millimetre);
+                if (watermark is { Length: > 0 })
+                    page.Background().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
+                        .Width(118, Unit.Millimetre).Image(watermark).FitArea();
 
-                column.Item().PaddingTop(16).Row(row =>
+                page.Header().Column(headerColumn =>
                 {
-                    row.RelativeItem().Text($"Prepared by : {preparedBy}").FontFamily("Satoshi").Bold().FontSize(9);
-                    if (!string.IsNullOrWhiteSpace(printedBy))
-                        row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontFamily("Satoshi").Bold().FontSize(9);
+                    if (headerStrip is { Length: > 0 })
+                    {
+                        headerColumn.Item().Height(34, Unit.Millimetre).Layers(layers =>
+                        {
+                            layers.PrimaryLayer().Image(headerStrip).FitArea();
+                            layers.Layer().AlignRight().PaddingRight(9, Unit.Millimetre)
+                                .AlignMiddle().Width(67, Unit.Millimetre).Column(details =>
+                                {
+                                    details.Spacing(0);
+                                    foreach (var (line, index) in headerLines.Select((value, index) => (value, index)))
+                                    {
+                                        var item = details.Item().Text(line!).FontFamily("Satoshi").FontSize(index == 0 ? 8.4f : 7.3f)
+                                            .FontColor(Colors.White);
+                                        if (index == 0) item.Bold();
+                                        if (index == 1) item.SemiBold();
+                                    }
+                                });
+                        });
+                        headerColumn.Item().PaddingHorizontal(15, Unit.Millimetre)
+                            .PaddingTop(2, Unit.Millimetre).LineHorizontal(0.6f).LineColor(Colors.Orange.Lighten2);
+                    }
+                    else
+                    {
+                        headerColumn.Item().PaddingBottom(4).Column(details =>
+                        {
+                            foreach (var line in headerLines)
+                                details.Item().Text(line!).FontFamily("Satoshi").FontSize(9).Bold();
+                        });
+                        headerColumn.Item().LineHorizontal(0.8f).LineColor(Colors.Orange.Lighten2);
+                    }
                 });
-            });
 
-            page.Footer().Column(footer =>
-            {
-                footer.Item().AlignCenter().Text(footerLocations)
-                    .FontFamily("Clash Grotesk").SemiBold().FontSize(9).FontColor(Colors.Grey.Darken4);
-                footer.Item().PaddingTop(2, Unit.Millimetre).LineHorizontal(0.6f).LineColor(Colors.Orange.Lighten2);
-                footer.Item().PaddingTop(3, Unit.Millimetre).Row(row =>
+                page.Content().PaddingTop(7, Unit.Millimetre).Column(column =>
                 {
-                    row.RelativeItem().AlignCenter().Text($"GST No. {companyGstin}")
-                        .FontFamily("Satoshi").FontSize(8.5f).FontColor(Colors.Grey.Darken4);
-                    row.RelativeItem().AlignCenter().Text($"CIN : {companyCin}")
-                        .FontFamily("Satoshi").FontSize(8.5f).FontColor(Colors.Grey.Darken4);
+                    column.Spacing(8);
+                    column.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text($"Ref: {letter.ReferenceNo}").FontFamily(headingFont).SemiBold();
+                        row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy")).FontFamily("Satoshi");
+                    });
+                    column.Item().PaddingTop(8).Text(letter.Subject).FontFamily("Clash Grotesk").SemiBold().FontSize(12);
+                    RenderChildren(column, bodyRoot.ChildNodes, webRoot);
+                    column.Item().PaddingTop(16).Row(row =>
+                    {
+                        row.RelativeItem().Text($"Prepared by : {preparedBy}").FontFamily("Satoshi").Bold().FontSize(9);
+                        if (!string.IsNullOrWhiteSpace(printedBy))
+                            row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontFamily("Satoshi").Bold().FontSize(9);
+                    });
                 });
-                footer.Item().PaddingTop(2, Unit.Millimetre).AlignCenter().Text(text =>
+
+                page.Footer().Column(footer =>
                 {
-                    text.Span("Page ").FontFamily("Satoshi").FontSize(7);
-                    text.CurrentPageNumber().FontFamily("Satoshi").FontSize(7);
-                    text.Span(" of ").FontFamily("Satoshi").FontSize(7);
-                    text.TotalPages().FontFamily("Satoshi").FontSize(7);
+                    footer.Item().AlignCenter().Text(footerLocations)
+                        .FontFamily("Clash Grotesk").SemiBold().FontSize(9).FontColor(Colors.Grey.Darken4);
+                    footer.Item().PaddingTop(2, Unit.Millimetre).LineHorizontal(0.6f).LineColor(Colors.Orange.Lighten2);
+                    footer.Item().PaddingTop(3, Unit.Millimetre).Row(row =>
+                    {
+                        row.RelativeItem().AlignCenter().Text($"GST No. {companyGstin}")
+                            .FontFamily("Satoshi").FontSize(8.5f).FontColor(Colors.Grey.Darken4);
+                        row.RelativeItem().AlignCenter().Text($"CIN : {companyCin}")
+                            .FontFamily("Satoshi").FontSize(8.5f).FontColor(Colors.Grey.Darken4);
+                    });
+                    footer.Item().PaddingTop(2, Unit.Millimetre).AlignCenter().Text(text =>
+                    {
+                        text.Span("Page ").FontFamily("Satoshi").FontSize(7);
+                        text.CurrentPageNumber().FontFamily("Satoshi").FontSize(7);
+                        text.Span(" of ").FontFamily("Satoshi").FontSize(7);
+                        text.TotalPages().FontFamily("Satoshi").FontSize(7);
+                    });
                 });
-            });
+            }
         })).GeneratePdf();
     }
 
