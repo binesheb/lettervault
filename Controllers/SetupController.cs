@@ -50,7 +50,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
 
         if (!ModelState.IsValid) return View(new SetupViewModel { CompanyName = companyName, Username = username });
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
         try
         {
             await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(742901001)");
