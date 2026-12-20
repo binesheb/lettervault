@@ -626,6 +626,14 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 TempData["Error"] = "Check the letterhead placeholder position, size, font and colour values.";
                 return RedirectToAction(nameof(Letterhead));
             }
+            var validatedLayout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(current.PlaceholderLayoutJson)
+                ?? LetterheadPlaceholderLayout.Default;
+            if (validatedLayout.ResolveContentStartMm(input.BodyTopMarginMm) +
+                validatedLayout.ResolveContentBottomMm(input.BodyBottomMarginMm) > 272)
+            {
+                TempData["Error"] = "The content start and end boundaries must leave at least 25 mm for flowing letter content.";
+                return RedirectToAction(nameof(Letterhead));
+            }
             current.HeaderDetailsLeftPercent = input.HeaderDetailsLeftPercent;
             current.HeaderDetailsTopPercent = input.HeaderDetailsTopPercent;
             current.HeaderDetailsWidthPercent = input.HeaderDetailsWidthPercent;
