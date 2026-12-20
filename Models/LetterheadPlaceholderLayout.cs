@@ -25,6 +25,8 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
 
     public static string DefaultJson => JsonSerializer.Serialize(Default);
 
+    public static string EmptyJson => JsonSerializer.Serialize(new LetterheadPlaceholderLayout(CurrentSchemaVersion, Array.Empty<LetterheadPlaceholder>()));
+
     public static string NormalizeJson(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return DefaultJson;
