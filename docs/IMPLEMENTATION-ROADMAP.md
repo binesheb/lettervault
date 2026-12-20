@@ -1,6 +1,6 @@
 # lettervault — Implementation Roadmap
 
-**Canonical implementation roadmap** · Baseline: 2026-12-19 · **IN PROGRESS — security findings identified**
+**Canonical implementation roadmap** · Baseline: 2026-12-19 · **Code CI-verified; production release gates remain open**
 
 Repository: `binesheb/lettervault`. This roadmap governs requirements, implementation, security, testing, release and operations. Establish project scope, users, data classes, supported platforms and integrations from repository evidence; unknowns remain NOT ASSESSED.
 
@@ -19,6 +19,27 @@ The PostgreSQL 18 clean-install conversion is merged into `main`. Earlier refere
 
 Verification must include PostgreSQL Compose startup, migration history/schema assertions, non-superuser role assertion, end-to-end approval/PDF tests, concurrent reference allocation and clean-reinstall shell checks. Production host, backup/restore, HTTPS/firewall and business acceptance remain separate gates.
 
+> **Current-state notice (2026-12-20):** The original work register below is a dated audit snapshot and contains historical statuses that may no longer describe `main`. The authoritative current disposition is maintained in [Implementation Status](IMPLEMENTATION_STATUS.md) and [Requirements Traceability](REQUIREMENTS_TRACEABILITY.md). Do not use historical rows below as current release evidence without checking those documents.
+
+## Repository consistency audit addendum — 2026-12-20
+
+Latest code baseline covered by a fully successful workflow: [commit `2754f9cff715586dffb6817690f99a05107faa85`](https://github.com/binesheb/lettervault/commit/2754f9cff715586dffb6817690f99a05107faa85), [CI run #50626085122](https://github.com/binesheb/lettervault/actions/runs/50626085122). Later commits in this documentation set reconcile the roadmap and traceability files; they do not change application code.
+
+The repository consistency review checked the tracked deployment scripts, PostgreSQL init scripts, all inline-JavaScript-bearing Razor views, primary controllers/services/models, migration/snapshot, tests, workflow and current product/operations documentation. CI then verified the code baseline with a clean Release build, 77 passing tests, no reported NuGet vulnerabilities, JavaScript checks, installer checks and PostgreSQL Compose smoke test.
+
+Corrections made during the review:
+- Reconciled PostgreSQL-on-main status and clean-install/destructive-reset instructions across README, architecture, deployment, setup and status documents.
+- Removed the obsolete SQL Server-only operational preflight script.
+- Corrected non-Superadmin scope tests and implementation; retained only the PRD's narrow Administrator exception for legacy letters without showroom metadata.
+- Aligned required organization assignments with role permissions; protected historical letter scope from department/showroom renames or deactivation.
+- Prevented active Reporting Managers from being disabled or losing approval permission while active direct reports remain assigned.
+- Added password-reset session invalidation and initial Superadmin setup audit event; classified audit modules.
+- Corrected Letterhead Studio hidden/shrink placeholder behaviour, effective-boundary dragging, preview/PDF fallback values and artwork authorization.
+- Removed nonfunctional legacy HTML header/footer controls while retaining old database columns for compatibility.
+- Added fail-closed NuGet vulnerability audit, read-only CI token permissions, inline-JavaScript regression checks and safe reference-prefix/format validation.
+
+Remaining material gaps: end-to-end image upload/embedding, physical A4 print comparison, QuestPDF licence sign-off, complete audit failure-injection coverage, HTTPS/firewall deployment, backup/restore, load/resilience testing and external CDN/action/container supply-chain hardening. See the two authoritative status documents above.
+
 ## Industry baseline
 
 - [NIST SSDF SP 800-218 v1.1](https://csrc.nist.gov/pubs/sp/800/218/final) — secure development lifecycle.
@@ -31,7 +52,7 @@ Verification must include PostgreSQL Compose startup, migration history/schema a
 ## Requirements and architecture traceability
 
 - [x] Identify the authoritative [PRD](PRD.md) and create the [requirements traceability matrix](REQUIREMENTS_TRACEABILITY.md), mapping requirements to source and test evidence; business/staging acceptance remains open.
-- [ ] Reconcile stale/contradictory docs; maintain one authoritative source per topic.
+- [x] Reconcile current operator-facing docs; dated audit snapshots remain explicitly historical.
 - [x] Document current system context, roles, data stores, trust boundaries and principal data flows in [ARCHITECTURE.md](ARCHITECTURE.md); production topology and threat-model validation remain open.
 - [ ] Maintain architecture decision records and validate the documented design against the live deployment; link security findings, release and operations documents.
 
@@ -39,9 +60,9 @@ Verification must include PostgreSQL Compose startup, migration history/schema a
 
 | Phase | Deliverable / exit gate | Status |
 |---|---|---|
-| P0 Discovery | Scoped review of primary PRD, application services, tests, dependencies/CI evidence, deployment docs, branches and PRs | COMPLETED — not an exhaustive file-by-file or production audit |
+| P0 Discovery | Repository consistency review of tracked deployment scripts, inline JS views, primary source, tests, workflow and current docs | COMPLETED — production host and physical stationery not audited |
 | P1 Design | Architecture and data flows documented; threat model, ADRs and acceptance criteria still require completion | IN PROGRESS |
-| P2 Foundation | .NET 10 build, dependency audit, policy tests and Docker/PostgreSQL smoke harness exist; further supply-chain hardening remains | IN PROGRESS |
+| P2 Foundation | .NET 10 build, fail-closed NuGet audit, policy tests and Docker/PostgreSQL smoke harness | COMPLETED — further supply-chain hardening remains |
 | P3 Implementation | Core correspondence and approval workflows implemented; migration and several acceptance items remain | IN PROGRESS |
 | P4 Assurance | Dependency audit, policy tests and CI smoke tests exist; broader security/integration/recovery evidence remains | IN PROGRESS |
 | P5 Release | Production release blocked by open critical/high gates, licensing, staging and recovery evidence | BLOCKED |
