@@ -69,7 +69,7 @@ Run a coordinated backup before updates and on a scheduled basis:
 
     sudo bash backup.sh
 
-The script briefly stops the application container to obtain a consistent PostgreSQL dump and matching correspondence/branding volume archives, then restarts it. Backups are written under `/var/backups/lettervault` by default (override with `LETTERVAULT_BACKUP_DIR`). The directory is mode 0700 and its files mode 0600. Copy backups to encrypted off-host storage and verify that the off-host copy is readable.
+The script briefly stops the application container to obtain a consistent PostgreSQL dump, matching correspondence/branding volume archives, and a protected copy of `.env`, then restarts it. Backups are written under `/var/backups/lettervault` by default (override with `LETTERVAULT_BACKUP_DIR`). The directory is mode 0700 and its files mode 0600. The `.env` copy contains deployment secrets. Copy backups to encrypted off-host storage and verify that the off-host copy is readable. Restore requires the current `.env` to match the protected backup; on a rebuilt host, securely restore that `.env` first.
 
 Restore only on an explicitly approved target:
 
