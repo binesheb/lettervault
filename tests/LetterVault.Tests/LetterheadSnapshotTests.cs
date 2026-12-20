@@ -35,6 +35,8 @@ public class LetterheadSnapshotTests
         Assert.Equal(head.HeaderDetailsWidthPercent, restored.HeaderDetailsWidthPercent);
         Assert.Equal(head.HeaderDetailsHeightPercent, restored.HeaderDetailsHeightPercent);
         Assert.Equal(head.HeaderDetailsFontSizePt, restored.HeaderDetailsFontSizePt);
+        Assert.Equal(head.HeaderDetailsColor, restored.HeaderDetailsColor);
+        Assert.Equal(head.HeaderDetailsAlignment, restored.HeaderDetailsAlignment);
         Assert.Equal(head.BodyTopMarginMm, restored.BodyTopMarginMm);
         Assert.Equal(head.BodyBottomMarginMm, restored.BodyBottomMarginMm);
         Assert.Equal(head.FooterLocations, restored.FooterLocations);
