@@ -80,6 +80,7 @@ Audit records must identify the actor and target letter/user, and must not be ed
 - [ ] Failed approval transactions leave no partial approval, reference assignment or counter increment.
 - [ ] Manager assignment rejects inactive, self-referential and circular relationships.
 - [ ] Manager deactivation/removal cannot silently convert pending manager approval into self-approval.
+- [ ] An active Reporting Manager cannot be disabled or lose approval permission while active direct reports remain assigned.
 - [x] Authorization is tested for direct HTTP requests and cross-scope access.
 - [ ] Audit history is complete for creation, submission, decision, numbering and manager assignment changes.
 - [ ] Existing issued correspondence and reference numbers remain unchanged during upgrade.
