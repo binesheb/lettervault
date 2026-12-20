@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-20  
 Source of truth: [PRD v1.2](PRD.md)  
 Latest code commit covered by CI: [`2754f9cff715586dffb6817690f99a05107faa85`](https://github.com/binesheb/lettervault/commit/2754f9cff715586dffb6817690f99a05107faa85)  
-Latest complete CI evidence: [GitHub Actions run #50626085122](https://github.com/binesheb/lettervault/actions/runs/50626085122) — success.
+Latest complete CI evidence: [GitHub Actions run #50626458621](https://github.com/binesheb/lettervault/actions/runs/50626458621) — success.
 
 ## Verification baseline
 
