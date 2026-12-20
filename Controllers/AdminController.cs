@@ -401,21 +401,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     {
         var model = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive)
             ?? new LetterHead { Name = "Default", HeaderHtml = "", FooterHtml = "" };
-        if (string.IsNullOrWhiteSpace(model.PlaceholderLayoutJson))
-            model.PlaceholderLayoutJson = LetterheadPlaceholderLayout.DefaultJson;
-        else
-        {
-            try
-            {
-                var savedLayout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(model.PlaceholderLayoutJson);
-                if (savedLayout is null || savedLayout.SchemaVersion != LetterheadPlaceholderLayout.CurrentSchemaVersion || savedLayout.Elements.Count == 0)
-                    model.PlaceholderLayoutJson = LetterheadPlaceholderLayout.DefaultJson;
-            }
-            catch (System.Text.Json.JsonException)
-            {
-                model.PlaceholderLayoutJson = LetterheadPlaceholderLayout.DefaultJson;
-            }
-        }
+        model.PlaceholderLayoutJson = LetterheadPlaceholderLayout.NormalizeJson(model.PlaceholderLayoutJson);
         ViewBag.HasCompanyLogo = LogoExists();
         ViewBag.HasTemplateArtwork = !string.IsNullOrWhiteSpace(model.TemplateArtworkPath) &&
             System.IO.File.Exists(Path.Combine(BrandingDirectory, model.TemplateArtworkPath));
