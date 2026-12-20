@@ -74,6 +74,14 @@ public class LetterheadPlaceholderLayoutTests
     }
 
     [Fact]
+    public void ContentEndReservesSpaceForVisibleSignaturePlaceholders()
+    {
+        var layout = LetterheadPlaceholderLayout.Default;
+        Assert.Equal(51, layout.ResolveContentBottomMm(27));
+        Assert.Equal(60, layout.ResolveContentBottomMm(60));
+    }
+
+    [Fact]
     public void ShrinkOverflowPolicyReducesFontSizeButNeverBelowFivePoints()
     {
         var element = new LetterheadPlaceholder("subject", "Subject", "letter.subject", "", "every",
