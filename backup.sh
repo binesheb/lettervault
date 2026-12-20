@@ -50,7 +50,6 @@ Compose project: $PROJECT_NAME
 Database: lettervault (PostgreSQL custom format)
 Volumes: ${PROJECT_NAME}_lettervault_files, ${PROJECT_NAME}_lettervault_branding
 EOF
-(cd "$BACKUP_DIR" && sha256sum postgres.dump letters.tar.gz branding.tar.gz manifest.txt > SHA256SUMS)
 cp .env "$BACKUP_DIR/env.backup"
 chmod 600 "$BACKUP_DIR/env.backup"
 (cd "$BACKUP_DIR" && sha256sum postgres.dump letters.tar.gz branding.tar.gz manifest.txt env.backup > SHA256SUMS)
