@@ -412,9 +412,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         try { layout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(layoutJson) ?? LetterheadPlaceholderLayout.Default; }
         catch (System.Text.Json.JsonException) { layout = LetterheadPlaceholderLayout.Default; }
         var configuredBodyTop = snapshot?.BodyTopMarginMm ?? head?.BodyTopMarginMm ?? 43;
-        var placeholderBottom = layout.Elements.Where(x => x.Visible && x.PageScope == "every" && x.Binding != "letter.body")
-            .Select(x => x.Ymm + x.HeightMm).DefaultIfEmpty(0).Max();
-        ViewBag.BodyTopMarginMm = Math.Max(configuredBodyTop, placeholderBottom + (placeholderBottom > 0 ? 4 : 0));
+        ViewBag.BodyTopMarginMm = layout.ResolveContentStartMm(configuredBodyTop);
         ViewBag.BodyBottomMarginMm = snapshot?.BodyBottomMarginMm ?? head?.BodyBottomMarginMm ?? 27;
         ViewBag.PreviewPlaceholderLayoutJson = layoutJson;
     }
