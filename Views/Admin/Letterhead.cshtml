@@ -106,10 +106,11 @@
                 </div>
                 <p class="form-text small">The effective writing area is automatically kept below visible header fields and above prepared-by / printed-by fields. Drag the blue and orange page boundaries for exact positioning.</p>
             </fieldset>
-            @if (!User.IsInRole("Superadmin")) {
-                <p class="small text-secondary mb-2">Only Superadmin can change the shared placeholder layout.</p>
+            @if (User.IsInRole("Superadmin")) {
+                <button class="btn btn-primary align-self-start">Save shared layout and settings</button>
+            } else {
+                <p class="small text-secondary mb-2">Only Superadmin can save shared letterhead layout, footer and reference settings. You can still manage the company logo if permitted.</p>
             }
-            <button class="btn btn-primary align-self-start">@(User.IsInRole("Superadmin") ? "Save shared layout and settings" : "Save permitted settings")</button>
             <hr />
             <h2 class="h6">03 · Corporate footer and numbering</h2>
             @if (User.IsInRole("Superadmin")) {
