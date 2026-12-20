@@ -74,6 +74,20 @@ public class LetterheadPlaceholderLayoutTests
     }
 
     [Fact]
+    public void SignaturePlaceholderCannotOverlapTheReservedFooter()
+    {
+        var source = LetterheadPlaceholderLayout.Default;
+        var invalid = source with
+        {
+            Elements = source.Elements.Select(x => x.Binding == "letter.preparedBy"
+                ? x with { Ymm = 270, HeightMm = 20 }
+                : x).ToArray()
+        };
+
+        Assert.False(LetterheadPlaceholderLayout.IsValid(invalid));
+    }
+
+    [Fact]
     public void ContentEndReservesSpaceForVisibleSignaturePlaceholders()
     {
         var layout = LetterheadPlaceholderLayout.Default;
