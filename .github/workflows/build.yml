@@ -840,6 +840,17 @@ jobs:
           SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
           [[ "$SETUP_STATUS" == "302" ]] || { echo "Setup endpoint was not closed after completion (HTTP $SETUP_STATUS)."; exit 1; }
           echo "First-run setup, Superadmin governance, reference numbering, PDF generation, custom role permissions, role-assignment escalation prevention, financial-year reference numbering, sequential and concurrent counter increments, department/showroom intersection, server-side create/edit scope and archive/restore scope passed."
+          umask 077
+          cat > .env <<EOF
+POSTGRES_ADMIN_PASSWORD=$POSTGRES_ADMIN_PASSWORD
+LETTERVAULT_DB_PASSWORD=$LETTERVAULT_DB_PASSWORD
+LETTERVAULT_COMPANY_NAME=$LETTERVAULT_COMPANY_NAME
+LETTERVAULT_SETUP_TOKEN=$LETTERVAULT_SETUP_TOKEN
+LETTERVAULT_QUESTPDF_LICENSE=$LETTERVAULT_QUESTPDF_LICENSE
+LETTERVAULT_PORT=$LETTERVAULT_PORT
+LETTERVAULT_BIND_ADDRESS=$LETTERVAULT_BIND_ADDRESS
+EOF
+          chmod 600 .env
           export LETTERVAULT_BACKUP_DIR="$RUNNER_TEMP/lettervault-backups"
           bash ./backup.sh
           BACKUP_DIR="$(find "$LETTERVAULT_BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d | sort | tail -n1)"
