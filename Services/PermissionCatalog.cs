@@ -31,6 +31,9 @@ public static class PermissionCatalog
         ["audit.view"] = "Audit log — view"
     };
 
+    public static bool RequiresOrganizationScope(string? permissionProfile) =>
+        permissionProfile is "User" or "ReadOnly" or "Custom";
+
     public static string[] Defaults(string profile) => profile switch
     {
         "Administrator" => All.ToArray(),
