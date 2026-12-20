@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-20  
 Authoritative product scope: [PRD v1.2](PRD.md)  
 Current branch: `main`  
-Current commit: [`2754f9cff715586dffb6817690f99a05107faa85`](https://github.com/binesheb/lettervault/commit/2754f9cff715586dffb6817690f99a05107faa85)
+Latest code commit covered by CI: [`2754f9cff715586dffb6817690f99a05107faa85`](https://github.com/binesheb/lettervault/commit/2754f9cff715586dffb6817690f99a05107faa85)
 
 ## Current verification
 
