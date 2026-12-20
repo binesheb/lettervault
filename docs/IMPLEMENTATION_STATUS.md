@@ -7,7 +7,7 @@ Latest code commit covered by CI: [`2754f9cff715586dffb6817690f99a05107faa85`](h
 
 ## Current verification
 
-**CI status: PASS** — [GitHub Actions run #50626085122](https://github.com/binesheb/lettervault/actions/runs/50626085122) completed successfully against the current main commit.
+**CI status: PASS** — [GitHub Actions run #50626458621](https://github.com/binesheb/lettervault/actions/runs/50626458621) completed successfully against the current main commit.
 
 Verified in that run:
 - Release build: **0 warnings, 0 errors**.
