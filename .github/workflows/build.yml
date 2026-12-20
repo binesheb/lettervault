@@ -21,6 +21,8 @@ jobs:
           dotnet list tests/LetterVault.Tests/LetterVault.Tests.csproj package --vulnerable --include-transitive
       - name: Build
         run: dotnet build LetterVault.csproj --configuration Release --no-restore
+      - name: Validate inline JavaScript in Razor views
+        run: node scripts/validate-inline-js.mjs
       - name: Run authorization policy tests
         run: dotnet test tests/LetterVault.Tests/LetterVault.Tests.csproj --configuration Release
       - name: Validate installer syntax
