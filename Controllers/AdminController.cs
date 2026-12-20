@@ -180,7 +180,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         user.IsSuperAdmin = !user.IsSuperAdmin;
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsSuperAdmin ? "Superadmin granted" : "Superadmin revoked", user.Id.ToString(), user.Username);
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsSuperAdmin ? "Superadmin granted" : "Superadmin revoked", user.Id.ToString(), user.Username, "Users");
         TempData["Success"] = user.IsSuperAdmin
             ? $"Superadmin access granted to {user.Username}. Their next request will refresh their session."
             : $"Superadmin access revoked from {user.Username}. Their next request will require a fresh sign-in.";
@@ -205,7 +205,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         }
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Password reset", user.Id.ToString(), user.Username);
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Password reset", user.Id.ToString(), user.Username, "Users");
         return RedirectToAction(nameof(Users));
     }
 
@@ -364,7 +364,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (item.IsActive && await db.Letters.AnyAsync(x => x.Showroom == item.Name))
         { TempData["Error"] = "This showroom is referenced by correspondence and cannot be deactivated while those records are retained."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Showroom enabled" : "Showroom disabled", id.ToString(), item.Name, "Roles");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Showroom enabled" : "Showroom disabled", id.ToString(), item.Name, "Organization");
         return RedirectToAction(nameof(Organization));
     }
 
@@ -433,7 +433,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (item.PermissionProfile == "Administrator" && await db.Roles.CountAsync(x => x.IsActive && x.PermissionProfile == "Administrator") <= 1)
         { TempData["Error"] = "At least one active Administrator role must remain."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Role enabled" : "Role disabled", id.ToString(), item.Name);
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Role enabled" : "Role disabled", id.ToString(), item.Name, "Roles");
         return RedirectToAction(nameof(Organization));
     }
 
