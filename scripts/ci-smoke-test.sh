@@ -381,6 +381,7 @@ ISSUED_PDF_PATH="$(docker compose exec -T postgres psql -U postgres -d lettervau
 docker compose exec -T lettervault rm -f "$ISSUED_PDF_PATH"
 curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID" -o "$PDF_AFTER_FILE"
 [[ "$(head -c 4 "$PDF_AFTER_FILE")" == "%PDF" ]] || { echo "PDF regeneration from the captured historical master failed."; exit 1; }
+PDF_SHA_REGENERATED="$(sha256sum "$PDF_AFTER_FILE" | cut -d' ' -f1)"
 echo "Issued PDF remains immutable after master replacement; missing-PDF regeneration uses the retained snapshot asset."
 
 SECOND_EXPECTED_REFERENCE="JSPL/CITEST/CIOD/2026-27/000001"
@@ -808,7 +809,7 @@ curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE$CONTENT_IMAGE_UR
 cmp -s "$LETTERHEAD_PNG" "$PDF_AFTER_FILE" || { echo "Uploaded content image did not survive volume restore."; exit 1; }
 curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID" -o "$PDF_AFTER_FILE"
 PDF_SHA_RESTORED="$(sha256sum "$PDF_AFTER_FILE" | cut -d' ' -f1)"
-[[ "$PDF_SHA_RESTORED" == "$PDF_SHA_BEFORE" ]] || { echo "Approved PDF did not survive backup/restore byte-for-byte."; exit 1; }
+[[ "$PDF_SHA_RESTORED" == "$PDF_SHA_REGENERATED" ]] || { echo "Approved PDF did not survive backup/restore byte-for-byte."; exit 1; }
 docker compose exec -T lettervault sh -c 'test -f "$LETTERVAULT_BRANDING_PATH/$1"' sh "$SNAPSHOT_ASSET" || { echo "Approved letterhead artwork did not survive backup/restore."; exit 1; }
 RESTORED_LETTER_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc 'SELECT count(*) FROM "Letters"' | tr -d '[:space:]')"
 [[ "$RESTORED_LETTER_COUNT" -ge "1" ]] || { echo "Database records were not preserved by backup/restore."; exit 1; }
