@@ -82,13 +82,15 @@
             'letter.showroom': document.getElementById('Showroom')?.selectedOptions?.[0]?.textContent,
             'letter.subject': document.getElementById('letterSubject')?.value
         };
-        const showroom = document.getElementById('Showroom')?.selectedOptions?.[0];
-        if (showroom && showroom.value) {
-            values['showroom.name'] = showroom.dataset.display || showroom.textContent;
-            values['showroom.address'] = showroom.dataset.address || '';
-            values['showroom.state'] = [showroom.dataset.state, showroom.dataset.location].filter(Boolean).join(', ');
-            values['showroom.phone'] = showroom.dataset.phone || '';
-            values['showroom.email'] = showroom.dataset.email || '';
+        const showroomSelect = document.getElementById('Showroom');
+        const showroom = showroomSelect?.selectedOptions?.[0];
+        if (showroom) {
+            values['letter.showroom'] = showroomSelect.value ? showroom.textContent : '';
+            values['showroom.name'] = showroomSelect.value ? (showroom.dataset.display || showroom.textContent) : '';
+            values['showroom.address'] = showroomSelect.value ? (showroom.dataset.address || '') : '';
+            values['showroom.state'] = showroomSelect.value ? [showroom.dataset.state, showroom.dataset.location].filter(Boolean).join(', ') : '';
+            values['showroom.phone'] = showroomSelect.value ? (showroom.dataset.phone || '') : '';
+            values['showroom.email'] = showroomSelect.value ? (showroom.dataset.email || '') : '';
         }
         document.querySelectorAll('.a4-semantic-placeholder[data-placeholder-binding]').forEach(node => {
             const value = values[node.dataset.placeholderBinding];
