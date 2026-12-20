@@ -127,8 +127,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                 row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontFamily("Satoshi").Bold().FontSize(9);
                         });
                     });
-                page.Footer().Height(18, Unit.Millimetre).AlignRight()
-                    .PaddingRight(15, Unit.Millimetre).PaddingBottom(6, Unit.Millimetre)
+                page.Footer().Height(18, Unit.Millimetre).AlignCenter()
+                    .PaddingBottom(6, Unit.Millimetre)
                     .Text(text =>
                     {
                         text.Span("Page ").FontFamily("Satoshi").FontSize(7);
