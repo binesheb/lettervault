@@ -399,7 +399,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(artworkPath) &&
             System.IO.File.Exists(Path.Combine(artworkRoot, artworkPath));
         ViewBag.PreviewArtworkUrl = Url.Action("LetterheadArtwork", "Admin",
-            new { asset = snapshot is null ? null : snapshot.TemplateArtworkPath }) + "?v=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            new { asset = snapshot is null ? null : snapshot.TemplateArtworkPath, v = DateTimeOffset.UtcNow.ToUnixTimeSeconds() });
         ViewBag.HeaderDetailsLeftPercent = snapshot?.HeaderDetailsLeftPercent ?? head?.HeaderDetailsLeftPercent ?? 66;
         ViewBag.HeaderDetailsTopPercent = snapshot?.HeaderDetailsTopPercent ?? head?.HeaderDetailsTopPercent ?? 2.2;
         ViewBag.HeaderDetailsWidthPercent = snapshot?.HeaderDetailsWidthPercent ?? head?.HeaderDetailsWidthPercent ?? 29;
