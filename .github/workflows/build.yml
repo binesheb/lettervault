@@ -97,6 +97,22 @@ jobs:
           PLACEHOLDER_COLUMN_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='LetterHeads' AND column_name='PlaceholderLayoutJson'" | tr -d '[:space:]')"
           [[ "$PLACEHOLDER_COLUMN_COUNT" == "1" ]] || { echo "Letterhead placeholder layout column is missing."; exit 1; }
 
+          # Simulate a database created by the previous single-migration release.
+          # Startup must add the new column and backfill the default semantic layout.
+          docker compose exec -T postgres psql -U postgres -d lettervault -c 'ALTER TABLE "LetterHeads" DROP COLUMN "PlaceholderLayoutJson";'
+          docker compose restart lettervault
+          UPGRADE_READY=0
+          for attempt in $(seq 1 45); do
+            if [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:31888/Setup")" == "200" ]]; then
+              UPGRADE_READY=1
+              break
+            fi
+            sleep 2
+          done
+          [[ "$UPGRADE_READY" == "1" ]] || { docker compose logs --tail=100 lettervault postgres; echo "Existing PostgreSQL schema upgrade did not become ready."; exit 1; }
+          UPGRADED_LAYOUT_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT count(*) FROM \"LetterHeads\" WHERE jsonb_array_length(\"PlaceholderLayoutJson\"::jsonb -> 'Elements') > 0" | tr -d '[:space:]')"
+          [[ "$UPGRADED_LAYOUT_COUNT" -ge "1" ]] || { echo "Existing letterhead rows were not backfilled with semantic placeholders."; exit 1; }
+
           COOKIE_JAR="$(mktemp)"
           SETUP_HTML="$(mktemp)"
           LOGIN_HTML="$(mktemp)"
