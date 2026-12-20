@@ -39,8 +39,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             company,
             showroomName,
             showroom?.Address,
-            showroom?.State,
-            showroom?.Phone is { Length: > 0 } phone ? "Ph No: " + phone : null,
+            string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x))),
+            showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
             showroom?.Email is { Length: > 0 } email ? "E-mail: " + email : null
         }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
 
