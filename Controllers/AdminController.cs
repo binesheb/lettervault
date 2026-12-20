@@ -618,8 +618,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 input.HeaderDetailsWidthPercent is < 5 or > 34 ||
                 input.HeaderDetailsHeightPercent is < 5 or > 14 ||
                 input.HeaderDetailsFontSizePt is < 5 or > 12 ||
-                input.BodyTopMarginMm is < 30 or > 65 ||
-                input.BodyBottomMarginMm is < 15 or > 35 ||
+                input.BodyTopMarginMm is < 30 or > 220 ||
+                input.BodyBottomMarginMm is < 15 or > 80 ||
                 input.HeaderDetailsAlignment is not ("left" or "center" or "right") ||
                 !System.Text.RegularExpressions.Regex.IsMatch(input.HeaderDetailsColor ?? "", "^#[0-9A-Fa-f]{6}$"))
             {
