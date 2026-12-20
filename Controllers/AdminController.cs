@@ -42,6 +42,9 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         var targetRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == role && x.IsActive);
+        var targetRolePermissions = targetRole is null ? Array.Empty<string>() : PermissionCatalog.Parse(targetRole.PermissionsJson);
+        if (targetRole is not null && targetRolePermissions.Length == 0)
+            targetRolePermissions = PermissionCatalog.Defaults(targetRole.PermissionProfile);
         if (username.Length < 3 || displayName.Length is < 2 or > 150 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
             targetRole is null || !CanAssignRole(targetRole) ||
             (PermissionCatalog.RequiresOrganizationScope(targetRole.PermissionProfile, targetRolePermissions) && (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0)) ||
@@ -226,17 +229,18 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var selectedDepartments = (departmentIds ?? []).Distinct().ToArray();
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         var targetRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == role && x.IsActive);
+        var targetRolePermissions = targetRole is null ? Array.Empty<string>() : PermissionCatalog.Parse(targetRole.PermissionsJson);
+        if (targetRole is not null && targetRolePermissions.Length == 0)
+            targetRolePermissions = PermissionCatalog.Defaults(targetRole.PermissionProfile);
         if (displayName.Length is < 2 or > 150 || targetRole is null || !CanAssignRole(targetRole) ||
-            (PermissionCatalog.RequiresOrganizationScope(targetRole.PermissionProfile) && (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0)) ||
+            (PermissionCatalog.RequiresOrganizationScope(targetRole.PermissionProfile, targetRolePermissions) && (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0)) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
             TempData["Error"] = "Select a permitted active role and only active departments/showrooms. Only Superadmin can assign administrative permissions you do not hold.";
             return RedirectToAction(nameof(Users));
         }
-        var proposedRolePermissions = PermissionCatalog.Parse(targetRole.PermissionsJson);
-        if (proposedRolePermissions.Length == 0)
-            proposedRolePermissions = PermissionCatalog.Defaults(targetRole.PermissionProfile);
+        var proposedRolePermissions = targetRolePermissions;
         if (!user.IsSuperAdmin && !proposedRolePermissions.Contains("letters.approve", StringComparer.Ordinal) &&
             await db.Letters.AnyAsync(x => x.Status == "Pending Approval" && x.ApproverUserId == id))
         {
