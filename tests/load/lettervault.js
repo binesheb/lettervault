@@ -83,7 +83,7 @@ export default function (data) {
   const createToken = tokenFrom(createPage.body || '');
   const create = http.post(base + '/Letters/Create', {
     __RequestVerificationToken: createToken,
-    LetterDate: '2026-12-20',
+    LetterDate: new Date().toISOString().slice(0, 10),
     Showroom: __ENV.LETTERVAULT_SHOWROOM || '',
     Department: __ENV.LETTERVAULT_DEPARTMENT || '',
     Subject: 'Load test draft VU ' + __VU + ' iteration ' + __ITER,
