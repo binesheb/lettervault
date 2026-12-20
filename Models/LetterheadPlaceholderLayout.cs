@@ -43,6 +43,20 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
         }
     }
 
+    public static string NormalizeSnapshotJson(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return EmptyJson;
+        try
+        {
+            var layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(json);
+            if (layout is not null && layout.SchemaVersion == CurrentSchemaVersion &&
+                layout.Elements is not null && layout.Elements.Count == 0)
+                return EmptyJson;
+        }
+        catch (JsonException) { return EmptyJson; }
+        return NormalizeJson(json);
+    }
+
     public static bool IsValid(LetterheadPlaceholderLayout layout)
     {
         var supportedBindings = new HashSet<string>(StringComparer.Ordinal)
