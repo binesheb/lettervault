@@ -209,7 +209,8 @@
         fields.address.textContent = addressLines[0] || '';
         fields.address2.textContent = addressLines.slice(1).join(', ');
         fields.address2.hidden = !fields.address2.textContent;
-        fields.state.textContent = [option.dataset.state, option.dataset.country, option.dataset.pin].filter(Boolean).join(', ') || 'State, Country - PINCODE';
+        fields.state.textContent = [option.dataset.state, option.dataset.country].filter(Boolean).join(', ') + (option.dataset.pin ? ' - ' + option.dataset.pin : '');
+        if (!fields.state.textContent) fields.state.textContent = 'State, Country - PINCODE';
         fields.phone.textContent = 'Ph No : ' + (option.dataset.phone || 'Not configured');
         fields.email.textContent = 'E-mail : ' + (option.dataset.email || 'Not configured');
         fields.website.textContent = 'website : ' + (option.dataset.website || 'www.jayalakshmisilks.com');
