@@ -89,9 +89,10 @@
                 </div>
                 <hr />
                 <div class="row g-2">
-                    <div class="col-6"><label asp-for="BodyTopMarginMm" class="form-label">Content starts from top (mm)</label><input asp-for="BodyTopMarginMm" class="form-control" type="number" min="30" max="65" step="0.5"/></div>
-                    <div class="col-6"><label asp-for="BodyBottomMarginMm" class="form-label">Content ends before bottom (mm)</label><input asp-for="BodyBottomMarginMm" class="form-control" type="number" min="15" max="35" step="0.5"/></div>
+                    <div class="col-6"><label asp-for="BodyTopMarginMm" class="form-label">Minimum content top margin (mm)</label><input asp-for="BodyTopMarginMm" class="form-control" type="number" min="30" max="220" step="0.5"/></div>
+                    <div class="col-6"><label asp-for="BodyBottomMarginMm" class="form-label">Minimum content bottom margin (mm)</label><input asp-for="BodyBottomMarginMm" class="form-control" type="number" min="15" max="80" step="0.5"/></div>
                 </div>
+                <p class="form-text small">The effective writing area is automatically kept below visible header fields and above prepared-by / printed-by fields. Drag the blue and orange page boundaries for exact positioning.</p>
             </fieldset>
             @if (!User.IsInRole("Superadmin")) {
                 <p class="small text-secondary mb-2">Only Superadmin can change the shared placeholder layout.</p>
@@ -288,7 +289,7 @@
         element.addEventListener('pointermove', event => {
             if (!boundaryDrag) return;
             const deltaMm = (event.clientY - boundaryDrag.y) / boundaryDrag.height * 297 * direction;
-            const limits = key === 'bodyTop' ? [30, 65] : [15, 35];
+            const limits = key === 'bodyTop' ? [30, 220] : [15, 80];
             const value = Math.max(limits[0], Math.min(limits[1], boundaryDrag.value + deltaMm));
             inputs[key].value = value.toFixed(1);
             set(key, value);
