@@ -66,6 +66,15 @@
             <input type="hidden" asp-for="Id" />
             <input type="hidden" asp-for="Name" />
             <input type="hidden" asp-for="PlaceholderLayoutJson" id="placeholderLayoutJson" />
+            @if ((bool)(ViewBag.HasSemanticShowroomPlaceholders ?? false)) {
+                <input type="hidden" asp-for="HeaderDetailsLeftPercent" />
+                <input type="hidden" asp-for="HeaderDetailsTopPercent" />
+                <input type="hidden" asp-for="HeaderDetailsWidthPercent" />
+                <input type="hidden" asp-for="HeaderDetailsHeightPercent" />
+                <input type="hidden" asp-for="HeaderDetailsFontSizePt" />
+                <input type="hidden" asp-for="HeaderDetailsColor" />
+                <input type="hidden" asp-for="HeaderDetailsAlignment" />
+            }
             <h2 class="h5 mb-1">02 · Placeholder layout</h2>
             <p class="small text-secondary">Select any placeholder on the A4 canvas, drag to position it, and resize from its corner. The blue and orange boundaries control the flowing letter-content area.</p>
             <div class="mb-3">
