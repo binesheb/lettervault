@@ -15,6 +15,10 @@ SECURITY_OPT="$(docker inspect --format '{{json .HostConfig.SecurityOpt}}' lette
 [[ "$CAP_DROP" == '["ALL"]' ]] || { echo "Application container capabilities were not fully dropped: $CAP_DROP"; exit 1; }
 [[ "$SECURITY_OPT" == *"no-new-privileges:true"* ]] || { echo "no-new-privileges is not enabled: $SECURITY_OPT"; exit 1; }
 echo "Verified app container drops all Linux capabilities and enables no-new-privileges."
+APP_USER="$(docker inspect --format '{{.Config.User}}' lettervault)"
+[[ "$APP_USER" == "1654" || "$APP_USER" == "1654:1654" ]] || { echo "Application container is not running as the non-root UID 1654: $APP_USER"; exit 1; }
+docker compose exec -T lettervault sh -ec 'test -w /app/App_Data/letters && test -w /app/App_Data/branding' || { echo "Non-root application user cannot write to persistent volumes."; exit 1; }
+echo "Verified non-root application identity and persistent-volume write access."
 PUBLISHED_APP_PORT="$(docker compose port lettervault 8080)"
 [[ "$PUBLISHED_APP_PORT" == 127.0.0.1:* ]] || { echo "Application port is not loopback-only: $PUBLISHED_APP_PORT"; exit 1; }
 echo "Verified loopback-only application binding: $PUBLISHED_APP_PORT"
