@@ -57,7 +57,7 @@
         var value = values[item.Binding];
         if (!string.IsNullOrWhiteSpace(value)) {
             <div class="a4-semantic-placeholder" data-placeholder-key="@item.Key" data-page-scope="@item.PageScope" data-placeholder-binding="@item.Binding"
-                 style="left:@(item.Xmm / 210d * 100d)%;top:@(item.Ymm / 297d * 100d)%;width:@(item.WidthMm / 210d * 100d)%;height:@(item.HeightMm / 297d * 100d)%;font-size:@(item.FontSizePt)pt;text-align:@item.Alignment">
+                 style="left:@(item.Xmm / 210d * 100d)%;top:@(item.Ymm / 297d * 100d)%;width:@(item.WidthMm / 210d * 100d)%;height:@(item.HeightMm / 297d * 100d)%;font-size:@(item.FontSizePt)pt;text-align:@item.Alignment;color:@item.Color">
                 @value
             </div>
         }
