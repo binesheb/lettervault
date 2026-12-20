@@ -63,6 +63,7 @@ public class ReferenceNumberService(AppDbContext db)
         string department, string financialYear, int sequence, int padding)
     {
         if (sequence < 1 || padding is < 1 or > 12) throw new ArgumentOutOfRangeException(nameof(sequence));
+        if (!IsValidPrefix(prefix)) throw new InvalidOperationException("The reference prefix must contain 1–20 letters, numbers, hyphens or underscores.");
         if (!IsValidFormat(format)) throw new InvalidOperationException("The configured reference format must contain each supported token exactly once.");
         var result = format.Replace("{PREFIX}", prefix.Trim(), StringComparison.Ordinal)
             .Replace("{SHOWROOM}", ToCode(showroom), StringComparison.Ordinal)
@@ -80,8 +81,13 @@ public class ReferenceNumberService(AppDbContext db)
         var tokens = new[] { "{PREFIX}", "{SHOWROOM}", "{DEPARTMENT}", "{YEAR}", "{SEQ}" };
         if (tokens.Any(token => format.Split(token, StringSplitOptions.None).Length - 1 != 1)) return false;
         var remainder = tokens.Aggregate(format, (value, token) => value.Replace(token, "", StringComparison.Ordinal));
-        return !remainder.Contains('{') && !remainder.Contains('}');
+        return remainder.All(character =>
+            char.IsLetterOrDigit(character) || character is '/' or '-' or '_' or '.');
     }
+
+    public static bool IsValidPrefix(string? prefix) =>
+        !string.IsNullOrWhiteSpace(prefix) && prefix.Trim().Length <= 20 &&
+        prefix.Trim().All(character => char.IsLetterOrDigit(character) || character is '-' or '_');
 
     public static string BuildScopeKey(string showroom, string department) => $"{ToCode(showroom)}|{ToCode(department)}";
     public static string BuildScopeKeyFromCodes(string showroomCode, string departmentCode) => $"{ToCode(showroomCode)}|{ToCode(departmentCode)}";
