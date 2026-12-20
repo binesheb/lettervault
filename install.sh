@@ -102,6 +102,27 @@ else
   grep -q '^LETTERVAULT_TIME_ZONE=' .env || set_env_value LETTERVAULT_TIME_ZONE Asia/Kolkata
   grep -q '^LETTERVAULT_BIND_ADDRESS=' .env || set_env_value LETTERVAULT_BIND_ADDRESS 0.0.0.0
 fi
+QUESTPDF_LICENSE="$(sed -n 's/^LETTERVAULT_QUESTPDF_LICENSE=//p' .env | tail -n1)"
+if [[ -z "$QUESTPDF_LICENSE" ]]; then
+  cat <<'LICENCE'
+QuestPDF licence selection is a legal/commercial decision for the deploying legal entity.
+Community is available to eligible individuals and businesses with annual gross revenue
+under USD 1,000,000, qualifying charities, academic institutions and open-source projects.
+Public-sector entities and publicly traded companies are not eligible. Larger businesses
+must select a purchased Professional or Enterprise licence. Do not guess.
+LICENCE
+  [[ -t 0 ]] || fail "Set LETTERVAULT_QUESTPDF_LICENSE=Community, Professional or Enterprise in .env after confirming eligibility."
+  read -r -p "Select QuestPDF licence [Community/Professional/Enterprise]: " QUESTPDF_LICENSE
+  case "$QUESTPDF_LICENSE" in
+    Community|Professional|Enterprise) set_env_value LETTERVAULT_QUESTPDF_LICENSE "$QUESTPDF_LICENSE" ;;
+    *) fail "Invalid QuestPDF licence selection. No containers were started." ;;
+  esac
+fi
+case "$QUESTPDF_LICENSE" in
+  Community|Professional|Enterprise) ;;
+  *) fail "Invalid LETTERVAULT_QUESTPDF_LICENSE. Use Community, Professional or Enterprise." ;;
+esac
+
 chmod 600 .env
 
 info "Validating PostgreSQL Compose configuration..."
