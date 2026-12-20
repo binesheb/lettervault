@@ -11,7 +11,7 @@ command -v curl >/dev/null 2>&1 || fail "curl is required for the post-restore h
 docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required."
 BACKUP_DIR="${1:-}"
 [[ -n "$BACKUP_DIR" && -d "$BACKUP_DIR" ]] || fail "Usage: sudo bash restore.sh /var/backups/lettervault/<timestamp>"
-for file in postgres.dump letters.tar.gz branding.tar.gz manifest.txt SHA256SUMS; do
+for file in postgres.dump letters.tar.gz branding.tar.gz manifest.txt env.backup SHA256SUMS; do
   [[ -s "$BACKUP_DIR/$file" ]] || fail "Backup is missing $file."
 done
 (cd "$BACKUP_DIR" && sha256sum -c SHA256SUMS) || fail "Backup checksum verification failed."
