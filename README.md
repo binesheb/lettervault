@@ -34,7 +34,7 @@ Installation requires an explicit `LETTERVAULT_QUESTPDF_LICENSE` selection. Do n
 
 ## Editor licensing
 
-The current CKEditor 5 build is GPL-2.0-or-later. Production use in a proprietary/distributed product requires a GPL-compatible distribution model or an appropriate CKEditor commercial licence. The project does not assume that the public repository itself establishes GPL compliance. Resolve this before production or external distribution; see [deployment release gates](docs/DEPLOYMENT.md).
+The current CKEditor 5 build is GPL-2.0-or-later. Production use in a proprietary/distributed product requires a GPL-compatible distribution model or an appropriate CKEditor commercial licence. The project does not assume that the public repository itself establishes GPL compliance. Current CKSource guidance says GPL distribution is self-hosted while CDN/cloud distribution requires a commercial licence key; verify the terms for the pinned 41.4.2 CDN build. Resolve this before production or external distribution; see [deployment release gates](docs/DEPLOYMENT.md).
 
 ## Runtime and developer tooling
 
