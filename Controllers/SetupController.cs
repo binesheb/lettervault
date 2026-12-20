@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LetterVault.Controllers;
 
 [AllowAnonymous]
-public sealed class SetupController(AppDbContext db, ILogger<SetupController> logger, IConfiguration config) : Controller
+public sealed class SetupController(AppDbContext db, ILogger<SetupController> logger, IConfiguration config, AuditService audit) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index()
