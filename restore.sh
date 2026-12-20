@@ -15,6 +15,7 @@ for file in postgres.dump letters.tar.gz branding.tar.gz manifest.txt env.backup
   [[ -s "$BACKUP_DIR/$file" ]] || fail "Backup is missing $file."
 done
 (cd "$BACKUP_DIR" && sha256sum -c SHA256SUMS) || fail "Backup checksum verification failed."
+cmp -s .env "$BACKUP_DIR/env.backup" || fail "The current .env differs from the backup. Review env.backup and restore the matching protected configuration before restoring database/files."
 exec 9>"$APP_DIR/.git/lettervault-restore.lock"
 flock -n 9 || fail "Another LetterVault restore is running."
 PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR")}"
