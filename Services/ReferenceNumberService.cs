@@ -86,8 +86,9 @@ public class ReferenceNumberService(AppDbContext db)
     }
 
     public static bool IsValidPrefix(string? prefix) =>
-        !string.IsNullOrWhiteSpace(prefix) && prefix.Trim().Length <= 20 &&
-        prefix.Trim().All(character => char.IsLetterOrDigit(character) || character is '-' or '_');
+        !string.IsNullOrWhiteSpace(prefix) && prefix.Length <= 20 &&
+        string.Equals(prefix, prefix.Trim(), StringComparison.Ordinal) &&
+        prefix.All(character => char.IsLetterOrDigit(character) || character is '-' or '_');
 
     public static string BuildScopeKey(string showroom, string department) => $"{ToCode(showroom)}|{ToCode(department)}";
     public static string BuildScopeKeyFromCodes(string showroomCode, string departmentCode) => $"{ToCode(showroomCode)}|{ToCode(departmentCode)}";
