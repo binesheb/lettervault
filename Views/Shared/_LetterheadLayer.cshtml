@@ -79,7 +79,7 @@
             'letter.subject': document.getElementById('letterSubject')?.value
         };
         const showroom = document.getElementById('Showroom')?.selectedOptions?.[0];
-        if (showroom) {
+        if (showroom && showroom.value) {
             values['showroom.name'] = showroom.dataset.display || showroom.textContent;
             values['showroom.address'] = showroom.dataset.address || '';
             values['showroom.state'] = [showroom.dataset.state, showroom.dataset.location].filter(Boolean).join(', ');
