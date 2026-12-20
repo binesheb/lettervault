@@ -54,6 +54,7 @@
         const option = showroom?.selectedOptions?.[0];
         if (!option) return;
         const block = page.querySelector('#previewShowroomDetailsBlock');
+        if (!block) return; // Semantic showroom placeholders are rendered by _LetterheadLayer.
         block.querySelector('[data-letterhead-field="name"]').textContent = option.dataset.display || option.textContent;
         block.querySelector('[data-letterhead-field="address"]').textContent = option.dataset.address || 'Address not configured';
         block.querySelector('[data-letterhead-field="state"]').textContent = [option.dataset.state, option.dataset.location].filter(Boolean).join(', ') || 'State / location not configured';
