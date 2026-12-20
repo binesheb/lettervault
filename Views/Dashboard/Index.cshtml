@@ -1,2 +1,107 @@
 @model IEnumerable<Letter>
-@{ViewData["Title"]="Dashboard";}<div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h3 mb-1">Dashboard</h1><p class="text-secondary mb-0">Correspondence overview</p></div>@if(User.HasClaim("LetterVault.Permission","letters.create")||User.IsInRole("Superadmin")){<a class="btn btn-primary" asp-controller="Letters" asp-action="Create">＋ New letter</a>}</div><div class="row g-3 mb-4">@foreach(var item in new[]{("Total letters",(int)ViewBag.Total),("Today",(int)ViewBag.Today),("This month",(int)ViewBag.Month),("This year",(int)ViewBag.Year),("My pending approvals",(int)ViewBag.PendingApprovals)}){<div class="col-6 col-lg-3"><div class="card metric-card"><div class="card-body"><div class="text-secondary small">@item.Item1</div><div class="display-6 fw-semibold">@item.Item2</div></div></div></div>}</div><div class="card"><div class="card-header bg-white d-flex justify-content-between"><strong>Recent correspondence</strong><a asp-controller="Letters" asp-action="Index">View archive →</a></div><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Reference</th><th>Date</th><th>Subject</th><th>Department</th><th>Created by</th></tr></thead><tbody>@foreach(var l in Model){<tr><td><a asp-controller="Letters" asp-action="Details" asp-route-id="@l.Id">@(l.ReferenceNo ?? "Not assigned")</a></td><td>@l.LetterDate.ToString("dd MMM yyyy")</td><td>@l.Subject</td><td>@l.Department</td><td>@l.CreatedBy?.Username</td></tr>}@if(!Model.Any()){<tr><td colspan="5" class="text-center text-secondary py-4">No correspondence created yet.</td></tr>}</tbody></table></div></div>
+@{
+    ViewData["Title"] = "Dashboard";
+    var isSuperadmin = User.IsInRole("Superadmin");
+    var canView = isSuperadmin || User.HasClaim("LetterVault.Permission", "letters.view");
+    var canCreate = isSuperadmin || User.HasClaim("LetterVault.Permission", "letters.create");
+    var canApprove = isSuperadmin || User.HasClaim("LetterVault.Permission", "letters.approve");
+    var pendingApprovals = (int)ViewBag.PendingApprovals;
+    var metrics = new[] {
+        ("Total issued", (int)ViewBag.Total),
+        ("Created today", (int)ViewBag.Today),
+        ("Created this month", (int)ViewBag.Month),
+        ("Created this year", (int)ViewBag.Year)
+    };
+}
+<header class="mb-4">
+    <h1 class="h3 mb-1">Correspondence dashboard</h1>
+    <p class="text-secondary mb-0">Create letters, review approvals, and find issued correspondence.</p>
+</header>
+
+@if (canCreate || canApprove || canView)
+{
+    <section class="mb-4" aria-labelledby="dashboard-actions">
+        <h2 id="dashboard-actions" class="h5 mb-3">What do you need to do?</h2>
+        <div class="row row-cols-1 row-cols-md-3 g-3">
+            @if (canCreate)
+            {
+                <div class="col"><div class="card h-100"><div class="card-body d-flex flex-column">
+                    <h3 class="h6">Create a letter</h3>
+                    <p class="text-secondary small">Save a draft, then submit it for approval. The letter is numbered after approval.</p>
+                    <a class="btn btn-primary mt-auto align-self-start" asp-controller="Letters" asp-action="Create">New letter</a>
+                </div></div></div>
+            }
+            @if (canApprove)
+            {
+                <div class="col"><div class="card h-100"><div class="card-body d-flex flex-column">
+                    <h3 class="h6">Review letters</h3>
+                    <p class="text-secondary small">@(pendingApprovals == 0 ? "No letters are assigned to you for approval." : pendingApprovals == 1 ? "1 letter is waiting for your decision." : $"{pendingApprovals} letters are waiting for your decision.")</p>
+                    <a class="btn btn-outline-primary mt-auto align-self-start" asp-controller="Letters" asp-action="Approvals">My approval queue</a>
+                </div></div></div>
+            }
+            @if (canView)
+            {
+                <div class="col"><div class="card h-100"><div class="card-body d-flex flex-column">
+                    <h3 class="h6">Find a letter</h3>
+                    <p class="text-secondary small">Search by subject or reference. Open an issued letter to print or download it if permitted.</p>
+                    <a class="btn btn-outline-secondary mt-auto align-self-start" asp-controller="Letters" asp-action="Index">Search correspondence</a>
+                </div></div></div>
+            }
+        </div>
+    </section>
+}
+
+<section aria-labelledby="dashboard-recent">
+    <div class="card">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+            <h2 id="dashboard-recent" class="h5 mb-0">Recently issued</h2>
+            @if (canView)
+            {
+                <a asp-controller="Letters" asp-action="Index">View correspondence</a>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th scope="col">Subject</th><th scope="col">Reference</th><th scope="col">Letter date</th><th scope="col">Department</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                    @foreach (var letter in Model)
+                    {
+                        <tr>
+                            <td>
+                                @if (canView)
+                                {
+                                    <a class="fw-semibold" asp-controller="Letters" asp-action="Details" asp-route-id="@letter.Id">@letter.Subject</a>
+                                }
+                                else
+                                {
+                                    <span class="fw-semibold">@letter.Subject</span>
+                                }
+                            </td>
+                            <td>@(letter.ReferenceNo ?? "Not assigned")</td>
+                            <td class="text-nowrap">@letter.LetterDate.ToString("dd MMM yyyy")</td>
+                            <td>@letter.Department</td>
+                            <td><span class="badge @(letter.Status == "Archived" ? "text-bg-dark" : "text-bg-success")">@letter.Status</span></td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-secondary py-4">No issued letters yet. Approved letters will appear here.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section class="mt-4" aria-labelledby="dashboard-totals">
+    <h2 id="dashboard-totals" class="h5 mb-3">Issued letter totals</h2>
+    <div class="row row-cols-2 row-cols-lg-4 g-3">
+        @foreach (var (label, value) in metrics)
+        {
+            <div class="col"><div class="card metric-card h-100"><div class="card-body">
+                <div class="text-secondary small">@label</div>
+                <div class="display-6 fw-semibold">@value</div>
+            </div></div></div>
+        }
+    </div>
+</section>
