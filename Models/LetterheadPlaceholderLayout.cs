@@ -34,6 +34,18 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             .Max();
         return Math.Max(configuredStartMm, placeholderBottom > 0 ? placeholderBottom + 4 : 0);
     }
+
+    public static double ResolveFontSizePt(LetterheadPlaceholder element, string value)
+    {
+        if (element.Overflow != "shrink" || string.IsNullOrEmpty(value))
+            return element.FontSizePt;
+        var estimatedCapacityAtBase = element.WidthMm * element.HeightMm /
+            (element.FontSizePt * element.FontSizePt * 0.0746);
+        if (value.Length <= estimatedCapacityAtBase)
+            return element.FontSizePt;
+        var fitted = element.FontSizePt * Math.Sqrt(estimatedCapacityAtBase / value.Length);
+        return Math.Max(5, Math.Min(element.FontSizePt, fitted));
+    }
 }
 
 public sealed record LetterheadPlaceholder(
