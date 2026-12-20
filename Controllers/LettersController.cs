@@ -118,7 +118,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
         var letter = new Letter { ReferenceNo = null, Status = "Draft", LetterDate = input.LetterDate,
             Department = input.Department.Trim(), Showroom = input.Showroom.Trim(), Subject = input.Subject.Trim(),
-            ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml), CreatedById = userId };
+            ContentHtml = LetterContentSanitizer.Sanitize(input.ContentHtml), CreatedById = userId };
         db.Letters.Add(letter);
         await db.SaveChangesAsync();
         await audit.WriteAsync(userId, "Draft created", letter.Id.ToString(), letter.Subject);
@@ -139,7 +139,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
                 (x.Status == "Pending Approval" || x.DecisionById == userId));
         if (letter is null) return NotFound();
         // Legacy records may predate write-time sanitization; sanitize again before Html.Raw rendering.
-        letter.ContentHtml = new HtmlSanitizer().Sanitize(letter.ContentHtml);
+        letter.ContentHtml = LetterContentSanitizer.Sanitize(letter.ContentHtml);
         await SetPreviewBrandingAsync(letter.Showroom, letter.LetterheadSnapshotJson);
         return View(letter);
     }
@@ -174,7 +174,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         if (!ModelState.IsValid) { await SetPreviewBrandingAsync(input.Showroom); return View(input); }
         letter.LetterDate = input.LetterDate; letter.Department = input.Department.Trim();
         letter.Showroom = input.Showroom.Trim(); letter.Subject = input.Subject.Trim();
-        letter.ContentHtml = new HtmlSanitizer().Sanitize(input.ContentHtml);
+        letter.ContentHtml = LetterContentSanitizer.Sanitize(input.ContentHtml);
         letter.ModifiedById = CurrentUserId(); letter.ModifiedDate = DateTime.UtcNow;
         await audit.WriteAsync(letter.ModifiedById.Value, "Draft updated", letter.Id.ToString(), letter.Subject);
         await transaction.CommitAsync();
