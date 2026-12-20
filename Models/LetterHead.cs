@@ -40,6 +40,6 @@ public class LetterHead
     [Range(5, 12)] public double HeaderDetailsFontSizePt { get; set; } = 7.2;
     [StringLength(8)] public string HeaderDetailsColor { get; set; } = "#FFFFFF";
     [StringLength(10)] public string HeaderDetailsAlignment { get; set; } = "right";
-    [Range(30, 65)] public double BodyTopMarginMm { get; set; } = 43;
-    [Range(15, 35)] public double BodyBottomMarginMm { get; set; } = 27;
+    [Range(30, 220)] public double BodyTopMarginMm { get; set; } = 43;
+    [Range(15, 80)] public double BodyBottomMarginMm { get; set; } = 27;
 }
