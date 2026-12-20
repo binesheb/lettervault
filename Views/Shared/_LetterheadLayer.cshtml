@@ -29,6 +29,7 @@
         ["letter.printedBy"] = "",
         ["showroom.name"] = showroom?.Name ?? "",
         ["showroom.address"] = showroom?.Address ?? "",
+        ["showroom.state"] = locationLine,
         ["showroom.phone"] = showroom?.Phone ?? "",
         ["showroom.email"] = showroom?.Email ?? ""
     };
@@ -42,6 +43,7 @@
         <div class="a4-fallback-gold-line"></div>
         <div class="a4-fallback-footer">KOCHI&nbsp; | &nbsp;TRIVANDRUM&nbsp; | &nbsp;THRISSUR&nbsp; | &nbsp;CALICUT&nbsp; | &nbsp;MANGALORE<br/><hr/>GST No. 32AABCJ9829N1Z3 <span>CIN : U52321KL1994PTC007763</span></div>
     }
+    @if (!layout.Elements.Any(x => x.Binding.StartsWith("showroom.", StringComparison.Ordinal))) {
     <div class="a4-showroom-details" id="previewShowroomDetailsBlock"
          style="left:@(left)%;top:@(top)%;width:@(width)%;height:@(height)%;font-size:@(font)pt;color:@color;text-align:@align">
         <strong data-letterhead-field="name">@(showroom?.Name ?? "Showroom name")</strong>
@@ -50,6 +52,7 @@
         <span data-letterhead-field="phone">Ph No : @(showroom?.Phone ?? "showroom_contact")</span>
         <span data-letterhead-field="email">E-mail : @(showroom?.Email ?? "showroom_email")</span>
     </div>
+    }
     @foreach (var item in layout.Elements.Where(x => x.Visible && x.Binding != "letter.body" && values.ContainsKey(x.Binding))) {
         var value = values[item.Binding];
         if (!string.IsNullOrWhiteSpace(value)) {
@@ -74,6 +77,7 @@
         if (showroom) {
             values['showroom.name'] = showroom.dataset.display || showroom.textContent;
             values['showroom.address'] = showroom.dataset.address || '';
+            values['showroom.state'] = [showroom.dataset.state, showroom.dataset.location].filter(Boolean).join(', ');
             values['showroom.phone'] = showroom.dataset.phone || '';
             values['showroom.email'] = showroom.dataset.email || '';
         }
