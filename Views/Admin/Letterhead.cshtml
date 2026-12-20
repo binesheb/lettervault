@@ -71,7 +71,7 @@
                 <label class="form-label" for="previewShowroom">Preview showroom</label>
                 <select class="form-select" id="previewShowroom">
                     @foreach (var showroom in showrooms) {
-                        <option value="@showroom.Id" data-name="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-location="@showroom.Location" data-phone="@showroom.Phone" data-email="@showroom.Email" selected="@(showrooms.FirstOrDefault()?.Id == showroom.Id ? "selected" : null)">@showroom.Name</option>
+                        <option value="@showroom.Id" data-name="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-country="@showroom.Country" data-pin="@showroom.PostalCode" data-location="@showroom.Location" data-phone="@showroom.Phone" data-email="@showroom.Email" data-website="@showroom.Website" selected="@(showrooms.FirstOrDefault()?.Id == showroom.Id ? "selected" : null)">@showroom.Name</option>
                     }
                 </select>
             </div>
@@ -128,11 +128,13 @@
                     <div class="letterhead-fallback-footer">@Model.FooterLocations<br/><hr/>GST No. @Model.CompanyGSTIN <span>CIN : @Model.CompanyCIN</span></div>
                 }
                 <div class="letterhead-dynamic-block" id="letterheadDynamicBlock" draggable="false">
-                    <strong id="previewShowroomName">Showroom name</strong>
-                    <span id="previewShowroomAddress">Address line 1, address line 2</span>
+                    <strong id="previewShowroomName">Jayalakshmi Silks Private Limited</strong>
+                    <span id="previewShowroomAddress">Address line 1</span>
+                    <span id="previewShowroomAddress2">Address line 2</span>
                     <span id="previewShowroomState">State, Country - PINCODE</span>
                     <span id="previewShowroomPhone">Ph No : showroom_contact</span>
                     <span id="previewShowroomEmail">E-mail : showroom_email</span>
+                    <span id="previewShowroomWebsite">website : www.jayalakshmisilks.com</span>
                 </div>
                 <div class="letterhead-preview-body" id="letterheadBodyArea"
                  style="top:@((Model.BodyTopMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@((Model.BodyBottomMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content begins here</div>
@@ -167,9 +169,11 @@
     const fields = {
         name: document.getElementById('previewShowroomName'),
         address: document.getElementById('previewShowroomAddress'),
+        address2: document.getElementById('previewShowroomAddress2'),
         state: document.getElementById('previewShowroomState'),
         phone: document.getElementById('previewShowroomPhone'),
-        email: document.getElementById('previewShowroomEmail')
+        email: document.getElementById('previewShowroomEmail'),
+        website: document.getElementById('previewShowroomWebsite')
     };
     const inputs = {
         left: document.getElementById('HeaderDetailsLeftPercent'),
@@ -201,10 +205,14 @@
         const option = showroom?.selectedOptions?.[0];
         if (!option) return;
         fields.name.textContent = option.dataset.name || option.textContent;
-        fields.address.textContent = option.dataset.address || 'Address not configured';
-        fields.state.textContent = [option.dataset.state, option.dataset.location].filter(Boolean).join(', ') || 'State / location not configured';
+        const addressLines = (option.dataset.address || 'Address not configured').split(/\\r?\\n/);
+        fields.address.textContent = addressLines[0] || '';
+        fields.address2.textContent = addressLines.slice(1).join(', ');
+        fields.address2.hidden = !fields.address2.textContent;
+        fields.state.textContent = [option.dataset.state, option.dataset.country, option.dataset.pin].filter(Boolean).join(', ') || 'State, Country - PINCODE';
         fields.phone.textContent = 'Ph No : ' + (option.dataset.phone || 'Not configured');
         fields.email.textContent = 'E-mail : ' + (option.dataset.email || 'Not configured');
+        fields.website.textContent = 'website : ' + (option.dataset.website || 'www.jayalakshmisilks.com');
     };
     showroom?.addEventListener('change', updateShowroom);
     updateShowroom();
