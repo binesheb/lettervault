@@ -1,85 +1,80 @@
 # Implementation status — LetterVault / JCMS
 
 Last reviewed: 2026-12-20  
-Authoritative product scope: [PRD v1.2](PRD.md)  
-Current branch: `main`  
-Latest code commit covered by CI: [`2754f9cff715586dffb6817690f99a05107faa85`](https://github.com/binesheb/lettervault/commit/2754f9cff715586dffb6817690f99a05107faa85)
+Authoritative scope: [PRD v1.2](PRD.md)  
+Working branch: main  
+Latest code commit under verification: [11ebc6b65bb2b60cb70465879722587bc1ec4b57](https://github.com/binesheb/lettervault/commit/11ebc6b65bb2b60cb70465879722587bc1ec4b57)
 
-## Current verification
+## Verification
 
-**CI status: PASS** — [GitHub Actions run #50626458621](https://github.com/binesheb/lettervault/actions/runs/50626458621) completed successfully against the current main commit.
+Latest full workflow for this code baseline: [GitHub Actions #50631353730](https://github.com/binesheb/lettervault/actions/runs/50631353730). Confirm its conclusion before treating this document as final release evidence.
 
-Verified in that run:
-- Release build: **0 warnings, 0 errors**.
-- NuGet direct/transitive vulnerability audit: no vulnerable packages reported by the configured sources.
-- Inline JavaScript syntax validation: 8 blocks across 5 Razor views, plus Letterhead Studio interaction regression checks.
-- Automated .NET tests: **77 passed, 0 failed**.
-- Installer/update/reinstall/PostgreSQL scripts: Bash syntax checks passed.
-- PostgreSQL init-script permissions repair test passed.
-- Docker Compose/PostgreSQL/application smoke test passed, including the startup compatibility/schema checks.
+The preceding full workflow [#50631077254](https://github.com/binesheb/lettervault/actions/runs/50631077254) passed:
+- Release build, 0 warnings and 0 errors.
+- NuGet vulnerability audit.
+- Inline JavaScript checks and 81 .NET tests.
+- Installer, updater, backup, restore and PostgreSQL script syntax.
+- PostgreSQL init-script permission repair.
+- Docker Compose/PostgreSQL/application end-to-end smoke test.
+- A4 PDF geometry, page count, searchable text and embedded-image checks.
+- Authenticated PNG upload/retrieval and PDF image embedding.
+- Non-root application identity, persistent-volume write access and ownership repair.
+- Coordinated PostgreSQL, correspondence/image, branding and protected environment backup/restore; PDF, image and approved artwork survival checks.
 
-CI proves the scenarios exercised by the workflow. It does not prove production host configuration, browser behaviour at every screen size, print fidelity, legal licensing, backup restoration, load targets or production availability.
+The current workflow additionally validates the k6 script syntax and uses immutable Node 24-compatible GitHub Actions references.
 
-## Current repository state
+CI does not certify production configuration, physical print alignment, licence eligibility, 100-user/100,000-record performance, uptime or live disaster recovery.
 
-The PostgreSQL 18 / Npgsql implementation is merged into `main`. The deployment model is a Docker Compose application with a private PostgreSQL service, a non-superuser application database role, EF Core migrations and three persistent volumes (database, generated PDFs, branding).
+## Implemented
 
-Earlier notes describing PostgreSQL as an unmerged feature branch or instructing operators to wait for PR #24 are historical and superseded by this status.
+- ASP.NET Core 10 MVC, EF Core 10, Npgsql and PostgreSQL 18.
+- PostgreSQL clean-install baseline migration and startup compatibility patch.
+- Local authentication, permission-based roles, Superadmin governance, reporting-manager approvals and database-backed cookie revalidation.
+- Password-reset session invalidation and module-classified audit events.
+- Department AND showroom scope, including the narrow legacy-letter exception.
+- Approval-time reference allocation scoped by showroom, department and financial year.
+- Semantic A4 letterhead placeholders, editable body boundaries, immutable approval snapshots and shared browser/PDF geometry.
+- Rich-text editing with private PNG/JPEG uploads (5 MB limit), safe image allowlisting and PDF embedding.
+- Non-root application container (UID 1654), all Linux capabilities dropped and no-new-privileges enabled.
+- Coordinated backup/restore for PostgreSQL, correspondence PDFs/images, branding and protected .env.
+- Pre-update backup in updater; installer/updater prepare persistent-volume ownership before app startup.
+- HTTPS Nginx example, 100-user k6 load-test harness and 100,000-record staging seed/cleanup scripts.
+- NuGet vulnerability audit, pinned GitHub Actions, Bootstrap SRI and JavaScript/test validation.
 
-The repository currently includes:
-- ASP.NET Core 10 MVC application and EF Core 10 / Npgsql.
-- PostgreSQL 18 clean-install baseline migration and idempotent startup compatibility handling.
-- Local authentication, permission-based roles, Superadmin governance and database-backed cookie revalidation.
-- Password-reset session invalidation using a password-version fingerprint.
-- Department AND showroom access scope, with the narrow Administrator exception for legacy letters that have no showroom metadata.
-- Reporting Manager approval, rejection/resubmission and approval-time reference allocation.
-- Semantic letterhead placeholders, A4 artwork, body/footer boundaries and immutable approval snapshots.
-- Docker Compose, fresh installer, safe updater and explicit destructive clean-reinstall script.
-- Automated policy/unit tests and a GitHub Actions PostgreSQL end-to-end smoke test.
-
-## Data migration boundary
-
-The PostgreSQL release is a clean-install conversion. It does not import existing SQL Server users, letters, issued references, counters, audit history, PDFs or branding. The destructive `reinstall.sh` removes LetterVault database and file volumes, old environment credentials and specifically named legacy SQL Server resources after the operator enters the exact confirmation phrase.
-
-If any existing LetterVault data must be retained, do not run `reinstall.sh`. Arrange a separate tested export/import project first.
-
-## Deployment scripts
+## Operational scripts
 
 | Script | Purpose | Data behaviour |
 |---|---|---|
-| `install.sh` | Fresh install or repeat deployment/configuration | Preserves existing PostgreSQL, PDF and branding volumes and existing `.env`; generates missing secrets only when safe |
-| `update.sh` | Fast-forward `main`, rebuild and recreate only the app container | Preserves `.env` and all named volumes; no automatic rollback |
-| `reinstall.sh` | Explicit clean PostgreSQL reset | Destructive; removes LetterVault project volumes and explicitly named legacy SQL Server resources after exact confirmation |
-| `ops/postgres/10-create-app-role.sh` | Create/repair the non-superuser PostgreSQL application role | Runs only during fresh PostgreSQL volume initialization |
-| `ops/postgres/prepare-init-script.sh` | Normalize init-script permissions for PostgreSQL entrypoint execution | Idempotent file-permission repair |
-| `scripts/audit-nuget.sh` | Fail CI if direct/transitive NuGet vulnerabilities are reported | Read-only dependency audit |
-| `scripts/validate-inline-js.mjs` | Parse inline JavaScript and enforce Studio regression invariants | Read-only source validation |
+| install.sh | Fresh install/repeat deployment | Preserves existing data; prompts for QuestPDF licence selection |
+| update.sh | Fast-forward main, pre-update backup, rebuild and recreate app | Preserves database and file volumes |
+| backup.sh | Coordinated DB, PDFs/images, branding and .env backup | Briefly stops app; mode-restricted local backup |
+| restore.sh | Guarded coordinated restore | Checksums, pre-restore backup, exact confirmation and health check |
+| reinstall.sh | Explicit clean reset | Destructive; not an update mechanism |
+| scripts/run-load-test.sh | k6 ramp to 100 virtual users | Disposable staging only |
+| scripts/seed-load-test-data.sql | 100,000 synthetic approved records | Disposable performance database only |
+| scripts/cleanup-load-test-data.sql | Remove synthetic records | Review row count first |
 
-The obsolete SQL Server-only operational preflight script has been removed from `ops/`.
+## First update from an older checkout
 
-## PRD implementation disposition
+1. Pull current main code without deploying it.
+2. Set LETTERVAULT_QUESTPDF_LICENSE in .env to the legally correct value.
+3. Run the new update.sh. It creates a coordinated pre-update backup before rebuilding/recreating the application.
 
-| Requirement group | Current disposition | Remaining acceptance |
-|---|---|---|
-| FR-001, FR-002, FR-006, FR-008, FR-010, FR-012, FR-014, FR-015 | Implemented in code; automated policy and PostgreSQL workflow coverage passes | Business/staging acceptance and complete authenticated negative-route matrix |
-| FR-003 | Partially implemented | Rich text, basic formatting and tables exist; end-to-end image upload/embedding and safe image persistence are not implemented |
-| FR-004 | Implemented in code; shared semantic geometry and approval snapshots are used by browser/PDF renderers | 1 mm visual comparison at 100% A4 print scale, multi-page overlap/clipping and physical stationery validation |
-| FR-005 | Approved-only PDF generation and private persistent storage are implemented and smoke-tested | Legal QuestPDF licence decision and print fidelity acceptance |
-| FR-007, FR-009 | Search/filtering and correspondence metadata are implemented | Search/dashboard performance and large-volume behaviour |
-| FR-011, FR-013 | Local authentication, setup token, role policy and validated reference format are implemented | Production security review and staging role/numbering acceptance |
-| FR-016 | Audit events are recorded with module classification; initial setup and key user-security changes are included | Full audit coverage review and failure-injection/atomicity verification for all administrative/file operations |
-| NFR response time, 99% availability, 100 concurrent users / 100,000 documents | Not demonstrated | Repeatable load, resilience and availability tests |
-| Production HTTPS, backup/restore, monitoring and audit retention | Not production-verified | Staging deployment and coordinated recovery rehearsal |
+Do not run reinstall.sh for an ordinary update. The database and persistent volumes are preserved.
 
-## Release gates still open
+## Remaining release gates
 
-1. Configure HTTPS through Nginx or an equivalent trusted reverse proxy; restrict direct application-port access and verify firewall rules. Fresh installation deliberately enables trusted-LAN HTTP on all host interfaces, so firewall restriction is mandatory until HTTPS is configured.
-2. Complete a coordinated backup and restore test for PostgreSQL, PDFs and branding.
-3. Confirm QuestPDF licence eligibility for the actual legal entity and intended use.
-4. Compare the approved master artwork and generated PDFs at 100% A4 print scale across showrooms and long/multi-page letters.
-5. Complete end-to-end image upload/embedding and verify images survive sanitization and render in generated PDFs.
-6. Run performance and resilience tests against the PRD capacity and response-time targets.
-7. Complete security review of authenticated routes, audit completeness/atomicity, container hardening, dependency/licence scanning, external CDN integrity/version pinning and CI action supply-chain controls.
-8. Rehearse update failure, database migration recovery and clean restore on a staging host.
+1. QuestPDF licence: production startup requires explicit Community, Professional or Enterprise selection. Verify the terms shipped with the pinned NuGet version. Do not assume Community eligibility.
+2. CKEditor licence: current CKEditor 5 build is GPL-2.0-or-later. Resolve GPL compatibility or obtain an appropriate commercial licence before proprietary production distribution.
+3. Physical print acceptance: compare real output against approved A4 stationery at 100% scale across showrooms, including long and multi-page letters. CI checks PDF A4 geometry but cannot validate a physical printer.
+4. Performance acceptance: run the 100-user/100,000-record harness against representative staging hardware and record p95 results.
+5. Production HTTPS/network: install the Nginx example with actual hostname/certificates, bind app to loopback, set exact trusted proxy and verify firewall externally. No live host was configured.
+6. Availability/monitoring: 99% availability requires production monitoring and an observation period.
+7. Audit completeness: core workflow/user/security events are recorded; complete administrative audit coverage and failure-injection review remain open.
+8. Operational recovery: CI proves backup/restore on disposable Compose volumes. Copy backups to encrypted off-host storage and rehearse recovery on the actual staging/production host.
 
-No production host, database, Docker volume, firewall or reverse proxy change is implied by repository CI or this status document.
+## Data migration boundary
+
+This is a PostgreSQL clean-install conversion. It does not import SQL Server users, letters, issued references, counters, audit history, PDFs or branding. Do not use reinstall.sh if existing data must be retained; arrange a separately tested migration.
+
+No production server, database, Docker volume, firewall or reverse proxy has been changed by this repository work.
