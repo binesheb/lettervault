@@ -69,7 +69,7 @@ export default function (data) {
   searchDuration.add(search.timings.duration);
   const searchOk = check(search, { 'search available': r => r.status === 200 });
   failedChecks.add(!searchOk);
-  const letterIdMatch = (search.body || '').match(/href="\\/Letters\\/Details\\/(\\d+)"/);
+  const letterIdMatch = (search.body || '').match(/href="\/Letters\/Details\/(\d+)"/);
   if (letterIdMatch) {
     const pdf = http.get(base + '/Letters/Pdf/' + letterIdMatch[1]);
     pdfDuration.add(pdf.timings.duration);
