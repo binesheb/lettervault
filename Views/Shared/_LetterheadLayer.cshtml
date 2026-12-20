@@ -10,7 +10,8 @@
     var font = Convert.ToString(ViewBag.HeaderDetailsFontSizePt, System.Globalization.CultureInfo.InvariantCulture) ?? "7.2";
     var color = (string?)ViewBag.HeaderDetailsColor ?? "#FFFFFF";
     var align = (string?)ViewBag.HeaderDetailsAlignment ?? "right";
-    var locationLine = string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var stateLine = string.Join(", ", new[] { showroom?.State, showroom?.Country, showroom?.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var addressLines = (showroom?.Address ?? "Address line 1\\nAddress line 2").Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None);
 }
 <div class="a4-letterhead-layer">
     @if (hasArtwork) {
@@ -23,10 +24,12 @@
     }
     <div class="a4-showroom-details" id="previewShowroomDetailsBlock"
          style="left:@(left)%;top:@(top)%;width:@(width)%;height:@(height)%;font-size:@(font)pt;color:@color;text-align:@align">
-        <strong data-letterhead-field="name">@(showroom?.Name ?? "Showroom name")</strong>
-        <span data-letterhead-field="address">@(showroom?.Address ?? "Address line 1, address line 2")</span>
-        <span data-letterhead-field="state">@(string.IsNullOrWhiteSpace(locationLine) ? "State, Country - PINCODE" : locationLine)</span>
+        <strong data-letterhead-field="name">@(showroom?.Name ?? "Jayalakshmi Silks Private Limited")</strong>
+        <span data-letterhead-field="address">@(addressLines.ElementAtOrDefault(0))</span>
+        <span data-letterhead-field="address2">@(addressLines.ElementAtOrDefault(1))</span>
+        <span data-letterhead-field="state">@(string.IsNullOrWhiteSpace(stateLine) ? "State, Country - PINCODE" : stateLine)</span>
         <span data-letterhead-field="phone">Ph No : @(showroom?.Phone ?? "showroom_contact")</span>
         <span data-letterhead-field="email">E-mail : @(showroom?.Email ?? "showroom_email")</span>
+        <span data-letterhead-field="website">website : @(showroom?.Website ?? "www.jayalakshmisilks.com")</span>
     </div>
 </div>
