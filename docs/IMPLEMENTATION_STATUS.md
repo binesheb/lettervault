@@ -3,11 +3,11 @@
 Last reviewed: 2026-12-20  
 Authoritative product scope: [PRD v1.2](PRD.md)  
 Current branch: `main`  
-Current commit: [`78d64f7a858e8fc8db0e7567b03ba2952f289bbb`](https://github.com/binesheb/lettervault/commit/78d64f7a858e8fc8db0e7567b03ba2952f289bbb)
+Current commit: [`2754f9cff715586dffb6817690f99a05107faa85`](https://github.com/binesheb/lettervault/commit/2754f9cff715586dffb6817690f99a05107faa85)
 
 ## Current verification
 
-**CI status: PASS** — [GitHub Actions run #50625696047](https://github.com/binesheb/lettervault/actions/runs/50625696047) completed successfully against the current main commit.
+**CI status: PASS** — [GitHub Actions run #50626085122](https://github.com/binesheb/lettervault/actions/runs/50626085122) completed successfully against the current main commit.
 
 Verified in that run:
 - Release build: **0 warnings, 0 errors**.
