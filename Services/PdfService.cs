@@ -34,15 +34,17 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             ? (creator?.Username ?? "Unknown") : creator.DisplayName.Trim();
         var printedBy = string.IsNullOrWhiteSpace(printedByDisplayName) ? null : printedByDisplayName.Trim();
 
-        var headerLines = new[]
-        {
-            company,
-            showroomName,
-            showroom?.Address,
-            showroom?.State,
-            showroom?.Phone is { Length: > 0 } phone ? "Ph No: " + phone : null,
-            showroom?.Email is { Length: > 0 } email ? "E-mail: " + email : null
-        }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+        var fallbackAddressLines = (showroom?.Address ?? "").Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var headerLines = new[] { "Jayalakshmi Silks Private Limited" }
+            .Concat(fallbackAddressLines)
+            .Concat(new[]
+            {
+                string.Join(", ", new[] { showroom?.State, showroom?.Country, showroom?.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
+                showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null,
+                showroom?.Website is { Length: > 0 } website ? "website : " + website : null
+            })
+            .Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
 
         var sanitizer = new HtmlSanitizer();
         sanitizer.AllowedSchemes.Add("data");
@@ -173,8 +175,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                     details.Spacing(0);
                                     foreach (var (line, index) in headerLines.Select((value, index) => (value, index)))
                                     {
-                                        var item = details.Item().Text(line!).FontFamily("Satoshi").FontSize(index == 0 ? 8.4f : 7.3f)
-                                            .FontColor(Colors.White);
+                                        var item = details.Item().Text(line!).FontFamily(index == 0 ? headingFont : bodyFont).FontSize(index == 0 ? 8.4f : 7.3f)
+                                            .FontColor(Colors.White).Bold();
                                         if (index == 0) item.Bold();
                                         if (index == 1) item.SemiBold();
                                     }
@@ -187,8 +189,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     {
                         headerColumn.Item().PaddingBottom(4).Column(details =>
                         {
-                            foreach (var line in headerLines)
-                                details.Item().Text(line!).FontFamily("Satoshi").FontSize(9).Bold();
+                            foreach (var (line, index) in headerLines.Select((value, index) => (value, index)))
+                                details.Item().Text(line!).FontFamily(index == 0 ? headingFont : bodyFont).FontSize(index == 0 ? 10 : 9).Bold();
                         });
                         headerColumn.Item().LineHorizontal(0.8f).LineColor(Colors.Orange.Lighten2);
                     }
