@@ -38,10 +38,21 @@ public class LetterheadPlaceholderLayoutTests
     public void ContentStartsBelowTheLowestVisibleFixedPlaceholder()
     {
         var layout = LetterheadPlaceholderLayout.Default;
-        var lowest = layout.Elements.Where(x => x.Visible).Max(x => x.Ymm + x.HeightMm);
+        var lowest = layout.Elements.Where(x => x.Visible && x.Binding is not ("letter.preparedBy" or "letter.printedBy")).Max(x => x.Ymm + x.HeightMm);
 
         Assert.Equal(lowest + 4, layout.ResolveContentStartMm(43));
         Assert.Equal(120, layout.ResolveContentStartMm(120));
+    }
+
+    [Fact]
+    public void ShrinkOverflowPolicyReducesFontSizeButNeverBelowFivePoints()
+    {
+        var element = new LetterheadPlaceholder("subject", "Subject", "letter.subject", "", "every",
+            20, 20, 35, 5, 12, "left", true, "shrink");
+        var fitted = LetterheadPlaceholderLayout.ResolveFontSizePt(element, new string('X', 250));
+
+        Assert.InRange(fitted, 5, 12);
+        Assert.Equal(12, LetterheadPlaceholderLayout.ResolveFontSizePt(element, "Short"));
     }
 
     [Fact]
