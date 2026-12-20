@@ -795,6 +795,12 @@ BACKUP_DIR="$(find "$LETTERVAULT_BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d | s
 printf 'RESTORE LETTERVAULT BACKUP\n' | bash ./restore.sh "$BACKUP_DIR"
 RESTORED_LOGIN_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE/Account/Login")"
 [[ "$RESTORED_LOGIN_STATUS" == "200" ]] || { echo "Application did not recover after restore (HTTP $RESTORED_LOGIN_STATUS)."; docker compose logs --tail=100 lettervault postgres; exit 1; }
+curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE$CONTENT_IMAGE_URL" -o "$PDF_AFTER_FILE"
+cmp -s "$LETTERHEAD_PNG" "$PDF_AFTER_FILE" || { echo "Uploaded content image did not survive volume restore."; exit 1; }
+curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID" -o "$PDF_AFTER_FILE"
+PDF_SHA_RESTORED="$(sha256sum "$PDF_AFTER_FILE" | cut -d' ' -f1)"
+[[ "$PDF_SHA_RESTORED" == "$PDF_SHA_BEFORE" ]] || { echo "Approved PDF did not survive backup/restore byte-for-byte."; exit 1; }
+docker compose exec -T lettervault sh -c 'test -f "$LETTERVAULT_BRANDING_PATH/$1"' sh "$SNAPSHOT_ASSET" || { echo "Approved letterhead artwork did not survive backup/restore."; exit 1; }
 RESTORED_LETTER_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc 'SELECT count(*) FROM "Letters"' | tr -d '[:space:]')"
 [[ "$RESTORED_LETTER_COUNT" -ge "1" ]] || { echo "Database records were not preserved by backup/restore."; exit 1; }
 echo "Coordinated PostgreSQL, PDF and branding backup/restore round trip passed."
