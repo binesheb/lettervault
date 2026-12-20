@@ -33,7 +33,7 @@ The Organization → Showrooms form requires the official showroom name, full ad
 
 The dynamic contact block is rendered as separate bold lines: company name, address line 1, address line 2 (when supplied), state/country/PIN, phone, email and website. Satoshi is used for contact lines and Clash Grotesk Semibold for the company name.
 
-The address field should contain the complete postal address if line-level locality/PIN data is needed. Country and PIN code are not separate fields in the current Showroom model.
+The address field stores the street/building and locality address lines. State, country and PIN/postal code are stored separately so the letterhead can consistently format the final address line as “State, Country - PINCODE”.
 
 ## Layout controls
 
