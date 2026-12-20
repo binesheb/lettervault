@@ -18,7 +18,8 @@ done
 cmp -s .env "$BACKUP_DIR/env.backup" || fail "The current .env differs from the backup. Review env.backup and restore the matching protected configuration before restoring database/files."
 exec 9>"$APP_DIR/.git/lettervault-restore.lock"
 flock -n 9 || fail "Another LetterVault restore is running."
-PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR")}"
+COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env | tail -n1)}"
+PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR" | tr '[:upper:]' '[:lower:]')}"
 cat <<'WARNING'
 This operation replaces the current LetterVault database, correspondence files and branding
 with the selected backup. A pre-restore backup will be created first. The app remains stopped
