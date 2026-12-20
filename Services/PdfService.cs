@@ -74,24 +74,14 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             {
                 // The same approved A4 artwork file is used by browser preview and PDF.
                 page.Margin(0);
-                page.Background().Image(templateArtwork).FitUnproportionally();
-                var leftMm = (float)(210d * render.HeaderDetailsLeftPercent / 100d);
-                var topMm = (float)(297d * render.HeaderDetailsTopPercent / 100d);
-                var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
-                var heightMm = (float)(297d * render.HeaderDetailsHeightPercent / 100d);
-                var dynamicLines = new[]
+                // Render the master and dynamic showroom block on the full A4 page.
+                // A fixed-height page header clips valid placeholder positions when the
+                // details block is moved below 40 mm, so use a full-page background layer.
+                page.Background().Layers(layers =>
                 {
-                    showroomName,
-                    showroom?.Address,
-                    string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x))),
-                    showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
-                    showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null
-                }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
-
-                page.Header().Height(40, Unit.Millimetre).Layers(layers =>
-                {
-                    layers.PrimaryLayer().Text("");
-                    layers.Layer().PaddingLeft(leftMm, Unit.Millimetre)
+                    layers.PrimaryLayer().Image(templateArtwork).FitUnproportionally();
+                    layers.Layer()
+                        .PaddingLeft(leftMm, Unit.Millimetre)
                         .PaddingTop(topMm, Unit.Millimetre)
                         .Width(widthMm, Unit.Millimetre)
                         .Height(heightMm, Unit.Millimetre)
@@ -116,7 +106,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 });
 
                 page.Content()
-                    .PaddingTop((float)Math.Max(0, render.BodyTopMarginMm - 40), Unit.Millimetre)
+                    .PaddingTop((float)render.BodyTopMarginMm, Unit.Millimetre)
                     .PaddingLeft(20, Unit.Millimetre)
                     .PaddingRight(20, Unit.Millimetre)
                     .PaddingBottom((float)Math.Max(0, render.BodyBottomMarginMm - 18), Unit.Millimetre)
