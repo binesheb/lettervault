@@ -79,6 +79,17 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
         return Math.Max(configuredStartMm, placeholderBottom > 0 ? placeholderBottom + 4 : 0);
     }
 
+    public double ResolveContentBottomMm(double configuredBottomMm)
+    {
+        var signatureTop = Elements
+            .Where(x => x.Visible && x.PageScope == "every" && x.Binding is "letter.preparedBy" or "letter.printedBy")
+            .Select(x => x.Ymm)
+            .DefaultIfEmpty(297)
+            .Min();
+        var signatureReserve = signatureTop < 297 ? 297 - signatureTop + 4 : 0;
+        return Math.Max(configuredBottomMm, signatureReserve);
+    }
+
     public static double ResolveFontSizePt(LetterheadPlaceholder element, string value)
     {
         if (element.Overflow != "shrink" || string.IsNullOrEmpty(value))
