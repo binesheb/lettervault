@@ -562,7 +562,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     }
 
     [HttpGet]
-    [Authorize(Policy = "letters.view")]
+    [Authorize(Policy = "letterhead.artwork.view")]
     public async Task<IActionResult> LetterheadArtwork(string? asset = null)
     {
         var path = string.IsNullOrWhiteSpace(asset)
