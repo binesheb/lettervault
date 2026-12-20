@@ -120,7 +120,7 @@
         </form>
     </div>
     <div class="col-xl-7">
-        <div class="d-flex justify-content-between align-items-center mb-2"><div><h2 class="h5 mb-0">Live master preview</h2><p class="small text-secondary mb-0">A4 portrait · drag the highlighted showroom block</p></div><button class="btn btn-sm btn-outline-secondary" type="button" id="resetLayout">Reset placeholder position</button></div>
+        <div class="d-flex justify-content-between align-items-center mb-2"><div><h2 class="h5 mb-0">Live master preview</h2><p class="small text-secondary mb-0">A4 portrait · drag the highlighted showroom block</p></div>@if (!((bool)(ViewBag.HasSemanticShowroomPlaceholders ?? false))) { <button class="btn btn-sm btn-outline-secondary" type="button" id="resetLayout">Reset legacy contact block</button> }</div>
         <div class="letterhead-studio-stage">
             <div class="letterhead-studio-page" id="letterheadCanvas" style="--header-left:@(Model.HeaderDetailsLeftPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;--header-top:@(Model.HeaderDetailsTopPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;--header-width:@(Model.HeaderDetailsWidthPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;--header-height:@(Model.HeaderDetailsHeightPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;--header-font:@(Model.HeaderDetailsFontSizePt.ToString(System.Globalization.CultureInfo.InvariantCulture))pt;--header-color:@Model.HeaderDetailsColor;--header-align:@Model.HeaderDetailsAlignment">
                 @if (hasArtwork) {
