@@ -178,9 +178,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             return RedirectToAction(nameof(Users));
         }
         user.IsSuperAdmin = !user.IsSuperAdmin;
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsSuperAdmin ? "Superadmin granted" : "Superadmin revoked", user.Id.ToString(), user.Username, "Users");
+        await transaction.CommitAsync();
         TempData["Success"] = user.IsSuperAdmin
             ? $"Superadmin access granted to {user.Username}. Their next request will refresh their session."
             : $"Superadmin access revoked from {user.Username}. Their next request will require a fresh sign-in.";
@@ -203,9 +202,10 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Password must contain at least 12 characters.";
             return RedirectToAction(nameof(Users));
         }
+        await using var transaction = await db.Database.BeginTransactionAsync();
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
-        await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Password reset", user.Id.ToString(), user.Username, "Users");
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Users));
     }
 
@@ -272,7 +272,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         user.DepartmentId = selectedDepartments.Length > 0 ? selectedDepartments[0] : (int?)null;
         user.ShowroomId = selectedShowrooms.Length > 0 ? selectedShowrooms[0] : (int?)null;
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User assignment updated", id.ToString(),
-            $"{role}; reportingManager={reportingManagerId?.ToString() ?? "none"}; previousReportingManager={previousManagerId?.ToString() ?? "none"}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
+            $"{role}; reportingManager={reportingManagerId?.ToString() ?? "none"}; previousReportingManager={previousManagerId?.ToString() ?? "none"}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}", "Users");
         await transaction.CommitAsync();
         TempData["Success"] = "User role, department, showroom and Reporting Manager assignments updated.";
         return RedirectToAction(nameof(Users));
@@ -688,7 +688,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead updated", current.Id.ToString(),
             User.IsInRole("Superadmin")
                 ? $"layoutSha256={layoutDigest}; reference={current.ReferenceFormat}; prefix={current.ReferencePrefix}; padding={current.ReferenceSequencePadding}"
-                : "permitted letterhead settings");
+                : "permitted letterhead settings", "Settings");
         TempData["Success"] = User.IsInRole("Superadmin")
             ? "Letterhead settings and permitted reference numbering settings saved."
             : "Letterhead settings saved. Reference numbering remains controlled by Superadmin.";
