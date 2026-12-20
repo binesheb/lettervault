@@ -6,6 +6,7 @@ public class LetterHead
 {
     public int Id { get; set; }
     [Required] public required string Name { get; set; }
+    // Legacy schema columns retained for compatibility; the current renderer uses A4 artwork and semantic placeholders.
     public string HeaderHtml { get; set; } = "";
     public string FooterHtml { get; set; } = "";
     public bool IsActive { get; set; } = true;
