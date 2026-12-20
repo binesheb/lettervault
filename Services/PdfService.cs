@@ -97,6 +97,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var hasSemanticShowroomDetails = placeholders.Any(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal));
         var fallbackHeaderLines = hasSemanticShowroomDetails ? new[] { company } : headerLines;
         var placeholderContentStartMm = placeholderLayout.ResolveContentStartMm(render.BodyTopMarginMm);
+        var placeholderContentBottomMm = placeholderLayout.ResolveContentBottomMm(render.BodyBottomMarginMm);
 
         return Document.Create(root => root.Page(page =>
         {
