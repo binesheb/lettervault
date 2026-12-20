@@ -111,7 +111,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                     _ => item.AlignRight()
                                 };
                                 var text = item.Text(line!)
-                                    .FontFamily(index == 0 ? "Clash Grotesk" : "Satoshi")
+                                    .FontFamily(index == 0 ? headingFont : bodyFont)
                                     .FontSize((float)(index == 0 ? render.HeaderDetailsFontSizePt + 1 : render.HeaderDetailsFontSizePt))
                                     .FontColor(Color.FromHex(render.HeaderDetailsColor))
                                     .Bold();
