@@ -514,9 +514,13 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
 
     [HttpGet]
     [Authorize(Policy = "letters.view")]
-    public async Task<IActionResult> LetterheadArtwork()
+    public async Task<IActionResult> LetterheadArtwork(string? asset = null)
     {
-        var path = await db.LetterHeads.AsNoTracking().Where(x => x.IsActive).Select(x => x.TemplateArtworkPath).FirstOrDefaultAsync();
+        var path = string.IsNullOrWhiteSpace(asset)
+            ? await db.LetterHeads.AsNoTracking().Where(x => x.IsActive).Select(x => x.TemplateArtworkPath).FirstOrDefaultAsync()
+            : asset;
+        if (!string.IsNullOrWhiteSpace(path) && (path.Contains('/') || path.Contains('\\') || !string.Equals(Path.GetFileName(path), path, StringComparison.Ordinal)))
+            return BadRequest();
         if (string.IsNullOrWhiteSpace(path)) return NotFound();
         var fullPath = Path.Combine(BrandingDirectory, path);
         if (!System.IO.File.Exists(fullPath)) return NotFound();
