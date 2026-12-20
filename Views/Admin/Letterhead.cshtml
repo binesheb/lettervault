@@ -137,9 +137,9 @@
                 </div>
                 <div id="placeholderCanvasLayer" aria-label="Selectable document placeholders"></div>
                 <div class="letterhead-preview-body" id="letterheadBodyArea"
-                 style="top:@(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@((Model.BodyBottomMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content area</div>
+                 style="top:@(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@(((double)(ViewBag.EffectiveBodyBottomMarginMm ?? Model.BodyBottomMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content area</div>
                 <div class="letterhead-content-boundary content-start" id="contentStartBoundary" role="slider" aria-label="Content start boundary" tabindex="0" style="top:@(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%"><span>CONTENT START</span></div>
-                <div class="letterhead-content-boundary content-end" id="contentEndBoundary" role="slider" aria-label="Content end boundary" tabindex="0"><span>CONTENT END</span></div>
+                <div class="letterhead-content-boundary content-end" id="contentEndBoundary" role="slider" aria-label="Content end boundary" tabindex="0" style="bottom:@(((double)(ViewBag.EffectiveBodyBottomMarginMm ?? Model.BodyBottomMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%"><span>CONTENT END</span></div>
             </div>
         </div>
         <section class="card card-body mt-3" id="placeholderEditor">
@@ -230,8 +230,15 @@
             document.getElementById('contentStartBoundary').style.top = (effective / 297 * 100) + '%';
         }
         if (key === 'bodyBottom') {
-            document.getElementById('letterheadBodyArea').style.bottom = (v / 297 * 100) + '%';
-            document.getElementById('contentEndBoundary').style.bottom = (v / 297 * 100) + '%';
+            let signatureTop = 297;
+            try {
+                const saved = JSON.parse(document.getElementById('placeholderLayoutJson')?.value || '{"Elements":[]}');
+                signatureTop = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every' && ['letter.preparedBy','letter.printedBy'].includes(x.Binding))
+                    .reduce((min, x) => Math.min(min, Number(x.Ymm)), 297);
+            } catch { signatureTop = 297; }
+            const effective = Math.max(v, signatureTop < 297 ? 297 - signatureTop + 4 : 0);
+            document.getElementById('letterheadBodyArea').style.bottom = (effective / 297 * 100) + '%';
+            document.getElementById('contentEndBoundary').style.bottom = (effective / 297 * 100) + '%';
         }
         const output = document.getElementById(key + 'Value');
         if (output) output.textContent = v.toFixed(1) + (key === 'bodyTop' || key === 'bodyBottom' ? ' mm' : key === 'font' ? ' pt' : '%');
