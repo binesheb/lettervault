@@ -1,7 +1,6 @@
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Encodings.Web;
 using LetterVault.Data;
 using LetterVault.Models;
 using LetterVault.Services;
@@ -83,22 +82,17 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
             db.Users.Add(user);
 
             var head = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
-            var safeCompany = HtmlEncoder.Default.Encode(companyName);
             if (head is null)
             {
                 db.LetterHeads.Add(new LetterHead
                 {
                     Name = companyName,
-                    HeaderHtml = "<div style='text-align:center'><p>Official Correspondence</p></div>",
-                    FooterHtml = $"<div style='text-align:center;font-size:9pt'>{safeCompany}</div>",
                     IsActive = true
                 });
             }
             else
             {
                 head.Name = companyName;
-                head.HeaderHtml = "<div style='text-align:center'><p>Official Correspondence</p></div>";
-                head.FooterHtml = $"<div style='text-align:center;font-size:9pt'>{safeCompany}</div>";
             }
 
             var state = await db.SetupStates.SingleOrDefaultAsync(x => x.Id == 1);
