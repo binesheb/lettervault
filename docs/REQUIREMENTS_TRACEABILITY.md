@@ -1,48 +1,74 @@
-# LetterVault requirements traceability
+# Requirements Traceability — LetterVault / JCMS
 
-**Status:** Current repository-level mapping  
-**Last reviewed:** 2026-12-19  
-**Authoritative requirement source:** [PRD](PRD.md)  
-**Implementation status:** [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)  
-**Current architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+Last reviewed: 2026-12-20  
+Source of truth: [PRD v1.2](PRD.md)  
+Current main commit: [`2754f9cff715586dffb6817690f99a05107faa85`](https://github.com/binesheb/lettervault/commit/2754f9cff715586dffb6817690f99a05107faa85)  
+Latest complete CI evidence: [GitHub Actions run #50626085122](https://github.com/binesheb/lettervault/actions/runs/50626085122) — success.
 
-This matrix links the PRD to current source and verification evidence. It does not claim staging or production acceptance. A CI pass proves only the scenarios exercised by that workflow on the recorded commit.
+## Verification baseline
 
-| Requirement | Primary implementation evidence | Verification evidence | Current disposition |
+The latest workflow completed:
+- .NET 10 Release build (0 warnings, 0 errors).
+- Direct and transitive NuGet vulnerability audit (no vulnerable packages reported).
+- Inline JavaScript syntax checks and Letterhead Studio regression invariants.
+- **77 automated tests passed**.
+- Bash syntax validation for all deployment/PostgreSQL/audit scripts.
+- PostgreSQL init-script permission repair test.
+- Docker Compose + PostgreSQL + application smoke test, including schema startup compatibility.
+
+CI evidence is automated evidence only. It does not substitute for business acceptance, staging deployment, browser visual QA, physical print validation, production security review, load testing or disaster-recovery rehearsal.
+
+## Functional requirements
+
+| PRD ID | Requirement | Source implementation | Verification / disposition |
 |---|---|---|---|
-| FR-001 — create unnumbered drafts | `Controllers/LettersController.cs`, `Models/Letter.cs` | PR #17 CI smoke test #466 exercises draft creation and edit | Implemented; CI-tested |
-| FR-002 — allocate scoped reference after approval | `Services/ReferenceNumberService.cs`, `Controllers/LettersController.cs`, `Models/LetterReferenceCounter.cs` | `tests/LetterVault.Tests/ReferenceNumberServiceTests.cs`; PR #17 CI smoke test #466 exercises sequential/concurrent approval numbering | Implemented; CI-tested |
-| FR-003 — rich-text authoring | `Views/Letters/_Form.cshtml`, `Views/Letters/Create.cshtml`, `Services/PdfService.cs` | CI smoke test generates PDFs; visual fidelity and full editor acceptance remain open | Partially implemented |
-| FR-004 — managed stationery | `Models/LetterHead.cs`, `Views/Admin/Letterhead.cshtml`, `Services/PdfService.cs` | Source and generated-PDF smoke evidence; business-approved stationery comparison outstanding | Partially implemented |
-| FR-005 — PDF output | `Services/PdfService.cs` | PR #17 CI smoke test #466 generates and retrieves approved-letter PDFs | Generation tested; print fidelity/licensing open |
-| FR-006 — archive metadata and files | `Controllers/LettersController.cs`, `Models/Letter.cs`, persistent PDF volume in `docker-compose.yml` | PR #17 CI smoke test #466 covers archive/restore and PDF workflow | Implemented; CI-tested |
-| FR-007 — correspondence search | `Controllers/LettersController.cs` (`Index`) | Source review; performance and complete query acceptance not measured | Implemented; performance unverified |
-| FR-008 — view, download and print | `Controllers/LettersController.cs`, `Services/PdfService.cs`, `Views/Letters/Details.cshtml` | PR #17 CI smoke test #466 exercises scoped details and PDF access | Implemented; CI-tested |
-| FR-009 — created/modified metadata | `Models/Letter.cs`, `Controllers/LettersController.cs` | Source review; dedicated timestamp acceptance not separately reported | Implemented; targeted verification open |
-| FR-010 — dashboard metrics | `Controllers/DashboardController.cs`, `Views/Dashboard/Index.cshtml` | PR #17 CI smoke test #466 exercises pending approval count; full metric reconciliation not separately reported | Implemented; targeted verification open |
-| FR-011 — local authentication | `Controllers/AccountController.cs`, `Program.cs`, `Services/ActiveUserCookieEvents.cs` | CI login/cookie checks; staging identity and session acceptance outstanding | Implemented; staging unverified |
-| FR-012 — user, role and manager administration | `Controllers/AdminController.cs`, `Models/AppUser.cs`, `Services/PermissionCatalog.cs`, `Services/ApprovalPolicy.cs` | `ApprovalPolicyTests.cs`, `PermissionCatalogTests.cs`; PR #17 CI smoke test #466 | Implemented; CI-tested |
-| FR-013 — Superadmin-configurable reference template | `Models/LetterHead.cs`, `Services/ReferenceNumberService.cs`, `Views/Admin/Letterhead.cshtml` | `ReferenceNumberServiceTests.cs`; PR #19 and CI run #480 verify exactly-once token validation | Implemented; CI-tested |
-| FR-014 — optional Reporting Manager routing | `Services/ApprovalPolicy.cs`, `Controllers/LettersController.cs`, `Controllers/AdminController.cs` | `ApprovalPolicyTests.cs`; PR #17 CI smoke test #466 | Implemented on main; CI-tested |
-| FR-015 — rejection reason and resubmission | `Controllers/LettersController.cs`, `Views/Letters/Details.cshtml` | PR #17 CI smoke test #466 covers rejection, correction and resubmission | Implemented; CI-tested |
-| FR-016 — atomic approval, numbering and audit | `Controllers/LettersController.cs`, `Services/ReferenceNumberService.cs`, `Services/AuditService.cs` | PR #17 CI smoke test #466 covers approval and concurrent numbering | Implemented; CI-tested |
+| FR-001 | Create unnumbered Draft correspondence | `Controllers/LettersController.cs`, `Models/Letter.cs` | Implemented; PostgreSQL workflow smoke test and automated tests pass |
+| FR-002 | Allocate unique sequential reference only after approval, scoped by showroom + department + financial year | `Services/ReferenceNumberService.cs`, approval transaction in `LettersController.cs` | Implemented; unit tests and Compose concurrency/approval smoke coverage pass |
+| FR-013 | Configure safe prefix, supported tokens, format and sequence padding | `AdminController.cs`, `ReferenceNumberService.cs`, `Views/Admin/Letterhead.cshtml` | Implemented; token/prefix validation tests pass |
+| FR-003 | Rich text, Word paste, styling, lists, tables, links and images | `Views/Letters/_Form.cshtml`, `Controllers/LettersController.cs`, `Services/PdfService.cs` | **Partially implemented**: core rich-text sanitization/rendering exists; end-to-end image upload/embedding and safe image persistence are not implemented |
+| FR-004 | Shared A4 master artwork, editable showroom placeholders and consistent preview/PDF | `Models/LetterheadPlaceholderLayout.cs`, `_LetterheadLayer.cshtml`, `Letterhead.cshtml`, `PdfService.cs`, snapshot model | Implemented in code with common millimetre geometry and approval snapshots; **100% A4 print-scale comparison and physical stationery acceptance remain open** |
+| FR-005 | PDF with letterhead, reference, date, subject, body and page numbers | `Services/PdfService.cs`, `LettersController.cs` | Implemented; PDF generation is exercised by Compose smoke test; QuestPDF licence and print fidelity remain open |
+| FR-006 | Archive metadata, content, PDF, creator and timestamps | `LettersController.cs`, `Models/Letter.cs` | Implemented; archive/restore workflow covered by tests/smoke |
+| FR-007 | Search by reference, subject, department, creator and date range | `LettersController.cs`, `Views/Letters/Index.cshtml` | Implemented; performance at 100,000 records not tested |
+| FR-008 | View, preview, download and print correspondence | `LettersController.cs`, `Views/Letters/Details.cshtml`, `PdfService.cs` | Implemented; authorization and PDF smoke coverage pass |
+| FR-009 | Preserve created and last-modified date/user | `Models/Letter.cs`, `LettersController.cs` | Implemented in source; full audit of every update path remains part of acceptance |
+| FR-010 | Dashboard totals, period statistics and latest correspondence | `Controllers/DashboardController.cs`, dashboard view | Implemented; reconciliation and performance against production data remain open |
+| FR-011 | Local login and future directory integration | `AccountController.cs`, `SetupController.cs`, `Program.cs` | Local authentication, setup token, rate limits and cookie revalidation implemented; external directory integration is V2 |
+| FR-012 | User administration, roles, password resets and Reporting Manager assignment | `AdminController.cs`, `PermissionCatalog.cs`, `ActiveUserCookieEvents.cs` | Implemented; 77 tests and CI policy/smoke checks pass. Full authenticated negative-route matrix remains open |
+| FR-014 | Manager approval or self-approval only when no manager assigned | `LettersController.cs`, `ApprovalPolicy.cs` | Implemented; workflow smoke and policy tests pass |
+| FR-015 | Rejection requires reason; correction/resubmission remains unnumbered | `LettersController.cs`, approval workflow views | Implemented; workflow tests/smoke pass |
+| FR-016 | Approval, reference allocation and approval audit event are atomic | `LettersController.cs`, `ReferenceNumberService.cs`, `AuditService.cs` | Implemented in the approval transaction; administrative audit failure-injection and completeness checks remain open |
+
+## Authorization and data-scope traceability
+
+| Rule | Implementation | Verification / disposition |
+|---|---|---|
+| Superadmin global scope | `LetterAccessService.cs`, Superadmin policy in `PermissionCatalog.cs` | CI policy/smoke coverage |
+| Other users: own letters OR department AND showroom intersection | `LetterAccessPolicy.cs`, `LetterAccessService.cs` | Unit/policy tests |
+| Administrator cannot bypass all scope; narrow legacy exception for letters without showroom metadata | `LetterAccessService.cs`, `LetterAccessPolicy.cs` | Regression tests |
+| User/ReadOnly require assignments; custom roles require scope only when granted correspondence permissions | `PermissionCatalog.RequiresOrganizationScope`, `AdminController.cs` | Unit tests; controller acceptance remains in access-control test plan |
+| Master names cannot be renamed/deactivated while historical letters reference them | `AdminController.cs` | Server-side guard; test-plan acceptance remains open |
+| Settings-only users can read artwork but cannot save shared layout | `letterhead.artwork.view` policy, Superadmin-only Letterhead POST | Source and CI authorization tests; dedicated negative-route acceptance remains open |
+| Password reset invalidates stale authentication cookies | `PasswordVersion.cs`, `AccountController.cs`, `ActiveUserCookieEvents.cs` | Fingerprint unit test; full existing-cookie integration test remains open |
 
 ## Non-functional requirements and release gates
 
-| Area | Current evidence | Remaining acceptance |
+| PRD target | Current state | Remaining evidence |
 |---|---|---|
-| Authentication/session security | BCrypt; HttpOnly, SameSite=Lax and Secure authentication cookie; active-user revalidation | HTTPS edge, trusted-proxy and spoofing tests on staging |
-| Authorization | Server-side permission policies and department AND showroom scope | Full authenticated MVC negative-route matrix and business acceptance |
-| Database lifecycle | PostgreSQL 18; versioned initial EF Core migration; startup uses MigrateAsync | CI PostgreSQL migration/concurrency smoke test; backup/restore and staging acceptance remain open |
-| Data protection | PostgreSQL, PDF and branding use separate persistent volumes; database port is not published | Tested consistent backup/restore and recovery objectives |
-| Database transport | PostgreSQL is private to the Compose network; app uses a dedicated non-superuser role | TLS/network controls for the actual deployment topology and staging verification |
-| PDF/stationery | QuestPDF generation and sanitised content rendering | Legal licence eligibility, approved stationery comparison and print fidelity |
-| Performance/capacity | PRD targets are documented | Load test for 100 concurrent users/100,000 documents and response-time objectives |
-| Operations | Installer, safe updater and Docker Compose configuration | Staging deployment, monitoring, rollback and disaster-recovery rehearsal |
+| Create < 2s, search < 3s, PDF < 5s | Not measured under representative load | Repeatable performance test |
+| 99% availability | Not measured | Staging/production uptime and resilience evidence |
+| 100 concurrent users / 100,000 documents | Not demonstrated | Load and database query/index tuning |
+| HTTPS mandatory for production | Installer intentionally supports trusted-LAN HTTP on all host interfaces | Firewall restriction, HTTPS reverse proxy, trusted-proxy validation |
+| BCrypt password hashing | Implemented | Periodic security review |
+| Audit trail for all material activities | Core events recorded and module-classified | Full operation coverage, atomicity/failure-injection and retention review |
+| No public database/PDF storage | PostgreSQL is private to Compose; PDFs are stored in a persistent private volume | Production firewall and backup/restore validation |
+| Backups and disaster recovery | Three persistent volumes are documented | Coordinated PostgreSQL/PDF/branding backup and tested restore |
+| Legal/licence compliance | NuGet audit passed; QuestPDF commercial eligibility not decided | Legal review and licence sign-off |
 
-## Change control
+## Operational and release notes
 
-- Update this matrix when a PRD requirement changes or implementation evidence moves.
-- Link tests and CI runs to the exact commit; do not carry forward historical CI results as proof for a later commit.
-- Mark a requirement accepted only after the relevant business and operational acceptance has been recorded.
-- Keep deployment observations separate from repository source evidence.
+- PostgreSQL is the current supported database. SQL Server data import is not part of this clean-install conversion.
+- `install.sh` preserves existing data; `reinstall.sh` is destructive and requires the exact confirmation phrase.
+- `update.sh` fast-forwards `main`, rebuilds the app and preserves volumes; automatic rollback is not implemented.
+- The obsolete SQL Server-only operational preflight script has been removed.
+- See [Implementation Status](IMPLEMENTATION_STATUS.md), [Deployment](DEPLOYMENT.md), [Access Control Test Plan](ACCESS_CONTROL_TEST_PLAN.md), [Letterhead Studio](LETTERHEAD-STUDIO.md) and [Reporting Manager Workflow](REPORTING-MANAGER-APPROVAL-WORKFLOW.md) for current release gates.
