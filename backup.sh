@@ -13,7 +13,7 @@ flock -n 9 || fail "Another LetterVault backup is running."
 COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env | tail -n1)}"
 PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR" | tr '[:upper:]' '[:lower:]')}"
 BACKUP_ROOT="${LETTERVAULT_BACKUP_DIR:-/var/backups/lettervault}"
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$(date +%s%N)"
 BACKUP_DIR="$BACKUP_ROOT/$STAMP"
 umask 077
 mkdir -p "$BACKUP_DIR"
