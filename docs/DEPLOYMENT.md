@@ -16,9 +16,17 @@
     cd lettervault
     sudo bash install.sh
 
-The installer generates missing PostgreSQL credentials and a one-time setup token, preserves an existing .env and volumes, validates Compose, builds the application, starts PostgreSQL and waits for PostgreSQL health and the application login endpoint. The app applies checked-in EF Core migrations before seeding roles, departments and the default letterhead.
+The installer generates missing PostgreSQL credentials and a one-time setup token, preserves an existing .env and volumes, validates Compose, builds the application, starts PostgreSQL and waits for PostgreSQL health and the application login endpoint. The app applies checked-in EF Core migrations before seeding roles, departments and the default letterhead. Startup requires an explicit QuestPDF licence selection in `.env`.
 
 The installer defaults to trusted-LAN HTTP and binds the app port to all host interfaces. HTTP does not encrypt credentials or session cookies. Restrict the port to trusted LAN clients with the host/network firewall; never expose it to the internet, guest Wi-Fi or an untrusted network. Before wider use, configure Nginx HTTPS, set LETTERVAULT_TRUSTED_PROXY to the exact proxy IP and restrict direct app-port access.
+
+## QuestPDF licence selection
+
+The application refuses to start until `LETTERVAULT_QUESTPDF_LICENSE` is explicitly set to `Community`, `Professional` or `Enterprise`. The installer prompts for this selection. The updater fails closed if it is absent or invalid.
+
+Do not select Community by default. QuestPDF's current Community terms are limited to eligible individuals and businesses below USD 1,000,000 annual gross revenue, qualifying charities, academic institutions and open-source projects; public-sector entities and publicly traded companies are excluded. A business above the threshold needs a paid Professional or Enterprise licence. The deploying legal entity must confirm eligibility before selecting Community. This is a legal/commercial decision, not something CI can certify. See the [QuestPDF licence configuration](https://questpdf.com/license/configuration.html) and [Community License terms](https://questpdf.com/license/community.html).
+
+For CI only, the disposable workflow explicitly sets Community so it can exercise PDF generation. That CI setting is not a production licence determination.
 
 ## PostgreSQL configuration
 
@@ -41,9 +49,43 @@ Do not publish port 5432. Do not put database passwords in Git, shell history, t
     docker compose restart lettervault
     sudo bash update.sh
 
-update.sh fast-forwards main, rebuilds and recreates only the application container, preserves .env and all named volumes, and does not restart PostgreSQL. The app runs pending EF migrations on startup. Take and verify a database/files/branding backup before production updates. The updater does not automatically roll back an application image or reverse a database migration.
+update.sh fast-forwards main, rebuilds and recreates only the application container, preserves .env and all named volumes, and does not restart PostgreSQL. The app runs pending EF migrations on startup. `update.sh` creates a coordinated pre-update backup; verify and copy it to encrypted off-host storage before production updates. The updater does not automatically roll back an application image or reverse a database migration.
 
 docker compose down preserves named volumes. Never run docker compose down -v, docker volume prune, or a broad Docker prune unless the intended data loss has been explicitly approved.
+
+## HTTPS reverse proxy
+
+A reference Nginx server block is provided at `ops/nginx/lettervault.conf.example`. Replace the example hostname and certificate paths. For same-host Nginx, set `LETTERVAULT_BIND_ADDRESS=127.0.0.1` and `LETTERVAULT_TRUSTED_PROXY=127.0.0.1` in `.env`; keep Nginx forwarding `X-Forwarded-Proto: https`. If Nginx runs on another host/container, set the exact private proxy address instead. Never trust an entire subnet or arbitrary forwarded headers. Restrict the app port with the firewall and verify HTTPS from a separate client before staff access.
+
+## Coordinated backup and restore
+
+Run a coordinated backup before updates and on a scheduled basis:
+
+    sudo bash backup.sh
+
+The script briefly stops the application container to obtain a consistent PostgreSQL dump and matching correspondence/branding volume archives, then restarts it. Backups are written under `/var/backups/lettervault` by default (override with `LETTERVAULT_BACKUP_DIR`). The directory is mode 0700 and its files mode 0600. Copy backups to encrypted off-host storage and verify that the off-host copy is readable.
+
+Restore only on an explicitly approved target:
+
+    sudo bash restore.sh /var/backups/lettervault/<timestamp>
+
+The restore verifies SHA-256 checksums, creates a fresh pre-restore backup, requires the exact phrase `RESTORE LETTERVAULT BACKUP`, restores PostgreSQL plus both persistent file volumes, and checks application health. If a restore step fails, the application is left stopped rather than serving a partially restored state. Keep the pre-restore backup until business validation is complete.
+
+The current `update.sh` creates a coordinated pre-update backup before fetching code or recreating the app. For the first upgrade from an older checkout that does not yet contain this backup integration, first pull the repository code without deploying, configure the QuestPDF licence in `.env`, run `backup.sh`, then run `update.sh`.
+
+## Capacity/performance test
+
+Use a disposable staging database, never production. The seed script inserts 100,000 synthetic approved records owned by the active Superadmin:
+
+    docker compose exec -T postgres psql -U postgres -d lettervault < scripts/seed-load-test-data.sql
+
+Install k6 and set `BASE_URL`, `LETTERVAULT_USERNAME`, `LETTERVAULT_PASSWORD`, `LETTERVAULT_SHOWROOM`, `LETTERVAULT_DEPARTMENT`, and `LETTERVAULT_LOAD_TEST_CONFIRM=DISPOSABLE_STAGING`, then run:
+
+    bash scripts/run-load-test.sh
+
+The ramp test drives up to 100 virtual users and measures dashboard, search, draft creation and approved PDF response times against the PRD thresholds. It produces real measurements; the presence of a script does not mean the target has passed. Remove only the synthetic rows after reviewing the count:
+
+    docker compose exec -T postgres psql -U postgres -d lettervault < scripts/cleanup-load-test-data.sql
 
 ## Destructive clean reinstall
 
