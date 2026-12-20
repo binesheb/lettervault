@@ -197,7 +197,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             else
             {
                 page.MarginHorizontal(20, Unit.Millimetre);
-                var fallbackHeaderHeightMm = headerStrip is { Length: > 0 } ? 37d : 9d;
+                var fallbackHeaderHeightMm = headerStrip is { Length: > 0 } ? 37d : Math.Max(9d, fallbackHeaderLines.Length * 4d + 2d);
                 page.MarginTop((float)Math.Max(0, placeholderContentStartMm - fallbackHeaderHeightMm), Unit.Millimetre);
                 page.MarginBottom((float)placeholderContentBottomMm, Unit.Millimetre);
                 page.Background().Layers(layers =>
