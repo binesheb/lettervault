@@ -14,18 +14,16 @@ public static class ContentImageStorage
         contentType = "";
         if (bytes.Length is < 24 or > MaxFileBytes) return false;
 
-        if (bytes[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+        if (bytes[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) &&
+            TryValidatePng(bytes, out var pngWidth, out var pngHeight) && ValidDimensions(pngWidth, pngHeight))
         {
-            var width = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(16, 4));
-            var height = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(20, 4));
-            if (!ValidDimensions(width, height)) return false;
             extension = ".png";
             contentType = "image/png";
             return true;
         }
 
-        if (bytes[0] == 0xff && bytes[1] == 0xd8 && TryReadJpegDimensions(bytes, out var jpegWidth, out var jpegHeight)
-            && ValidDimensions(jpegWidth, jpegHeight))
+        if (bytes[0] == 0xff && bytes[1] == 0xd8 &&
+            TryReadJpegDimensions(bytes, out var jpegWidth, out var jpegHeight) && ValidDimensions(jpegWidth, jpegHeight))
         {
             extension = ".jpg";
             contentType = "image/jpeg";
@@ -33,6 +31,53 @@ public static class ContentImageStorage
         }
 
         return false;
+    }
+
+    private static bool TryValidatePng(ReadOnlySpan<byte> bytes, out uint width, out uint height)
+    {
+        width = height = 0;
+        var offset = 8;
+        var sawHeader = false;
+        var sawData = false;
+        var sawEnd = false;
+        while (offset + 12 <= bytes.Length)
+        {
+            var length = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(offset, 4));
+            if (length > MaxFileBytes || offset + 12L + length > bytes.Length) return false;
+            var type = bytes.Slice(offset + 4, 4);
+            var data = bytes.Slice(offset + 8, (int)length);
+            var storedCrc = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(offset + 8 + (int)length, 4));
+            if (Crc32(bytes.Slice(offset + 4, 4 + (int)length)) != storedCrc) return false;
+
+            if (!sawHeader)
+            {
+                if (!type.SequenceEqual("IHDR"u8) || length != 13) return false;
+                width = BinaryPrimitives.ReadUInt32BigEndian(data[..4]);
+                height = BinaryPrimitives.ReadUInt32BigEndian(data.Slice(4, 4));
+                sawHeader = true;
+            }
+            else if (type.SequenceEqual("IDAT"u8)) sawData = true;
+            else if (type.SequenceEqual("IEND"u8))
+            {
+                if (length != 0 || offset + 12 != bytes.Length) return false;
+                sawEnd = true;
+                break;
+            }
+            offset += 12 + (int)length;
+        }
+        return sawHeader && sawData && sawEnd;
+    }
+
+    private static uint Crc32(ReadOnlySpan<byte> bytes)
+    {
+        var crc = 0xffffffffu;
+        foreach (var value in bytes)
+        {
+            crc ^= value;
+            for (var bit = 0; bit < 8; bit++)
+                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+        }
+        return ~crc;
     }
 
     public static string GetDirectory(IConfiguration configuration, IWebHostEnvironment environment)
@@ -57,6 +102,7 @@ public static class ContentImageStorage
     {
         width = height = 0;
         var offset = 2;
+        var sawStartOfFrame = false;
         while (offset + 4 <= bytes.Length)
         {
             if (bytes[offset] != 0xff) return false;
@@ -72,8 +118,10 @@ public static class ContentImageStorage
                 if (length < 7) return false;
                 height = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(offset + 3, 2));
                 width = BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(offset + 5, 2));
-                return true;
+                sawStartOfFrame = true;
             }
+            if (marker == 0xda)
+                return sawStartOfFrame && bytes.Length >= 2 && bytes[^2] == 0xff && bytes[^1] == 0xd9;
             offset += length;
         }
         return false;
