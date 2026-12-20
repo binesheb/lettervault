@@ -12,7 +12,7 @@ exec 9>"$APP_DIR/.git/lettervault-backup.lock"
 flock -n 9 || fail "Another LetterVault backup is running."
 PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(basename "$APP_DIR")}"
 BACKUP_ROOT="${LETTERVAULT_BACKUP_DIR:-/var/backups/lettervault}"
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$"
 BACKUP_DIR="$BACKUP_ROOT/$STAMP"
 umask 077
 mkdir -p "$BACKUP_DIR"
