@@ -154,8 +154,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                 }
                             });
                     }
-                    foreach (var placeholder in placeholders.Where(x =>
-                        !x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) || headerStrip is not { Length: > 0 }))
+                    foreach (var placeholder in placeholders)
                     {
                         var item = layers.Layer()
                             .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
@@ -205,7 +204,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     if (watermark is { Length: > 0 })
                         layers.PrimaryLayer().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
                             .Width(118, Unit.Millimetre).Image(watermark).FitArea();
-                    foreach (var placeholder in placeholders)
+                    foreach (var placeholder in placeholders.Where(x =>
+                        !x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) || headerStrip is not { Length: > 0 }))
                     {
                         var item = layers.Layer()
                             .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
