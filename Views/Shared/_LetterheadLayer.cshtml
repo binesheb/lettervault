@@ -1,6 +1,8 @@
 @using LetterVault.Models
+@using System.Text.Json
 @{
     var showroom = ViewBag.PreviewShowroom as Showroom;
+    var letter = ViewData.Model as Letter;
     var hasArtwork = (bool)(ViewBag.PreviewHasArtwork ?? false);
     var artworkUrl = (string?)ViewBag.PreviewArtworkUrl ?? "";
     var left = Convert.ToString(ViewBag.HeaderDetailsLeftPercent, System.Globalization.CultureInfo.InvariantCulture) ?? "66";
@@ -11,6 +13,25 @@
     var color = (string?)ViewBag.HeaderDetailsColor ?? "#FFFFFF";
     var align = (string?)ViewBag.HeaderDetailsAlignment ?? "right";
     var locationLine = string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var layoutJson = (string?)ViewBag.PreviewPlaceholderLayoutJson ?? LetterheadPlaceholderLayout.DefaultJson;
+    LetterheadPlaceholderLayout layout;
+    try { layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(layoutJson) ?? LetterheadPlaceholderLayout.Default; }
+    catch (JsonException) { layout = LetterheadPlaceholderLayout.Default; }
+    var creator = letter?.CreatedBy?.DisplayName ?? "";
+    var values = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["letter.reference"] = letter?.ReferenceNo ?? "Assigned after approval",
+        ["letter.date"] = letter?.LetterDate.ToString("dd MMMM yyyy") ?? DateTime.Today.ToString("dd MMMM yyyy"),
+        ["letter.department"] = letter?.Department ?? "Department",
+        ["letter.showroom"] = letter?.Showroom ?? showroom?.Name ?? "Showroom",
+        ["letter.subject"] = letter?.Subject ?? "Subject",
+        ["letter.preparedBy"] = creator,
+        ["letter.printedBy"] = "",
+        ["showroom.name"] = showroom?.Name ?? "",
+        ["showroom.address"] = showroom?.Address ?? "",
+        ["showroom.phone"] = showroom?.Phone ?? "",
+        ["showroom.email"] = showroom?.Email ?? ""
+    };
 }
 <div class="a4-letterhead-layer">
     @if (hasArtwork) {
@@ -29,4 +50,13 @@
         <span data-letterhead-field="phone">Ph No : @(showroom?.Phone ?? "showroom_contact")</span>
         <span data-letterhead-field="email">E-mail : @(showroom?.Email ?? "showroom_email")</span>
     </div>
+    @foreach (var item in layout.Elements.Where(x => x.Visible && x.Binding != "letter.body" && values.ContainsKey(x.Binding))) {
+        var value = values[item.Binding];
+        if (!string.IsNullOrWhiteSpace(value)) {
+            <div class="a4-semantic-placeholder" data-placeholder-key="@item.Key"
+                 style="left:@(item.Xmm / 210d * 100d)%;top:@(item.Ymm / 297d * 100d)%;width:@(item.WidthMm / 210d * 100d)%;height:@(item.HeightMm / 297d * 100d)%;font-size:@(item.FontSizePt)pt;text-align:@item.Alignment">
+                @value
+            </div>
+        }
+    }
 </div>
