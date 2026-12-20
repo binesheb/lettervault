@@ -675,7 +675,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 !ReferenceNumberService.IsValidPrefix(input.ReferencePrefix) ||
                 input.ReferenceSequencePadding is < 1 or > 12)
             {
-                TempData["Error"] = "Reference format must include {PREFIX}, {SHOWROOM}, {DEPARTMENT}, {YEAR} and {SEQ}. Prefix and sequence padding are also required.";
+                TempData["Error"] = "Reference format must include each supported token exactly once. Prefix must be 1–20 letters, numbers, hyphens or underscores; sequence padding must be 1–12.";
                 return RedirectToAction(nameof(Letterhead));
             }
             current.ReferenceFormat = input.ReferenceFormat.Trim();
