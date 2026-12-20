@@ -23,7 +23,7 @@ The xUnit policy suite covers creator access, default deny, department/showroom 
 | User requests an out-of-scope PDF URL directly | 404; no file bytes |
 | Search for known out-of-scope reference | No row and no count leakage |
 | Dashboard totals and pagination | Only authorized records included |
-| User creates with unassigned department or showroom | Validation failure |
+| User or ReadOnly account is created without department/showroom assignments | Validation failure |\n| Administrator-profile account has no assignments | Allowed; can access only its own letters until assigned a scope |\n| User creates with unassigned department or showroom | Validation failure |
 | User edits own letter to unassigned department or showroom | Validation failure |
 | User requests edit of another user's in-scope draft | Deny (403/Access Denied); out-of-scope letter | 404 |
 | ReadOnly attempts Create/Edit | Authorization denied |
