@@ -77,3 +77,21 @@ Letterhead artwork access must permit the `settings.manage` policy as well as `l
 
 - [ ] Custom role without correspondence permissions can be assigned without a department/showroom scope.
 - [ ] Custom role with any correspondence permission requires at least one active department and showroom assignment.
+
+## Content image access
+
+- [ ] A user without correspondence create/edit permission cannot upload a content image.
+- [ ] A non-image, spoofed MIME type, oversized image, invalid PNG/JPEG structure or image above the pixel/dimension limit is rejected.
+- [ ] An uploader can retrieve their own unsaved image while composing a draft.
+- [ ] Another user can retrieve an image only when it is referenced by a letter visible under their own scope or explicitly assigned approval workflow.
+- [ ] A user cannot retrieve another user's unreferenced upload by guessing a filename.
+- [ ] Image URLs are allowlisted by the shared sanitizer; remote and data-URI images are removed.
+- [ ] An approved PDF embeds uploaded image content and the image remains available after coordinated backup/restore.
+
+## Recovery acceptance
+
+- [ ] Backup captures PostgreSQL, correspondence PDFs/content images, branding assets and the protected .env configuration.
+- [ ] SHA-256 verification rejects a modified or incomplete backup.
+- [ ] Restore creates a pre-restore backup and requires the exact confirmation phrase.
+- [ ] Restore reproduces database records, PDFs, content images and approved letterhead artwork byte-for-byte in disposable CI/staging.
+- [ ] Failed restore leaves the application stopped rather than serving partial state.
