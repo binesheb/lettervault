@@ -290,8 +290,12 @@ jobs:
             --data-urlencode "shortCode=CITEST" \
             --data-urlencode "address=CI Test Address" \
             --data-urlencode "state=Kerala" \
+            --data-urlencode "country=India" \
+            --data-urlencode "postalCode=682025" \
             --data-urlencode "gstin=" \
             --data-urlencode "phone=0000000000" \
+            --data-urlencode "email=ci-showroom@example.test" \
+            --data-urlencode "website=https://example.test" \
             "$BASE/Admin/SaveShowroom" -o /dev/null
 
           curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
@@ -303,9 +307,12 @@ jobs:
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" "$BASE/Letters/Create" -o "$LETTER_CREATE_HTML"
           LETTER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidden" value="\([^"]*\)".*/\1/p' "$LETTER_CREATE_HTML" | head -n1)"
           [[ -n "$LETTER_CREATE_TOKEN" ]] || { echo "Letter creation anti-forgery token missing."; exit 1; }
-          grep -q "LetterVault CI" "$LETTER_CREATE_HTML" || { echo "Configured company identity is missing from letter preview."; exit 1; }
+          grep -q "Jayalakshmi Silks Private Limited" "$LETTER_CREATE_HTML" || { echo "Shared company identity is missing from letter preview."; exit 1; }
           grep -q 'data-address="CI Test Address"' "$LETTER_CREATE_HTML" || { echo "Showroom address is missing from the letter preview data."; exit 1; }
           grep -q 'data-phone="0000000000"' "$LETTER_CREATE_HTML" || { echo "Showroom phone is missing from the letter preview data."; exit 1; }
+          grep -q 'data-country="India"' "$LETTER_CREATE_HTML" || { echo "Showroom country is missing from the letter preview data."; exit 1; }
+          grep -q 'data-pin="682025"' "$LETTER_CREATE_HTML" || { echo "Showroom PIN is missing from the letter preview data."; exit 1; }
+          grep -q 'data-website="https://example.test"' "$LETTER_CREATE_HTML" || { echo "Showroom website is missing from the letter preview data."; exit 1; }
           grep -q "a4-letterhead-layer" "$LETTER_CREATE_HTML" || { echo "Create page is missing the shared A4 letterhead layer."; exit 1; }
           grep -q "previewShowroomDetailsBlock" "$LETTER_CREATE_HTML" || { echo "Create page is missing dynamic showroom placeholders."; exit 1; }
 
