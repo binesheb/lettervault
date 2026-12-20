@@ -44,6 +44,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Showroom>().Property(x => x.Location).HasMaxLength(200);
         b.Entity<Showroom>().Property(x => x.Address).HasMaxLength(500);
         b.Entity<Showroom>().Property(x => x.State).HasMaxLength(100);
+        b.Entity<Showroom>().Property(x => x.Country).HasMaxLength(100);
+        b.Entity<Showroom>().Property(x => x.PostalCode).HasMaxLength(20);
+        b.Entity<Showroom>().Property(x => x.Website).HasMaxLength(200);
         b.Entity<Showroom>().Property(x => x.GSTIN).HasMaxLength(15);
         b.Entity<Showroom>().Property(x => x.Phone).HasMaxLength(30);
         b.Entity<Showroom>().Property(x => x.Email).HasMaxLength(254);
