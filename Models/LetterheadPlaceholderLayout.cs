@@ -19,6 +19,16 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
     ]);
 
     public static string DefaultJson => JsonSerializer.Serialize(Default);
+
+    public double ResolveContentStartMm(double configuredStartMm)
+    {
+        var placeholderBottom = Elements
+            .Where(x => x.Visible && x.PageScope == "every" && x.Binding != "letter.body")
+            .Select(x => x.Ymm + x.HeightMm)
+            .DefaultIfEmpty(0)
+            .Max();
+        return Math.Max(configuredStartMm, placeholderBottom > 0 ? placeholderBottom + 4 : 0);
+    }
 }
 
 public sealed record LetterheadPlaceholder(
