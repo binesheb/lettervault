@@ -388,7 +388,7 @@
                         item.Ymm = Math.max(0,Math.min(297-item.HeightMm,start.ymm+(e.clientY-start.y)/rect.height*297));
                         node.style.left = (item.Xmm / 210 * 100) + '%';
                         node.style.top = (item.Ymm / 297 * 100) + '%';
-                        persist(); set('bodyTop', inputs.bodyTop.value);
+                        persist(); set('bodyTop', inputs.bodyTop.value); set('bodyBottom', inputs.bodyBottom.value);
                     };
                     const stop = () => { node.removeEventListener('pointermove',move); node.removeEventListener('pointerup',stop); node.removeEventListener('pointercancel',stop); };
                     node.addEventListener('pointermove',move); node.addEventListener('pointerup',stop); node.addEventListener('pointercancel',stop);
@@ -426,6 +426,7 @@
                 bodyArea.textContent = bodySamples[profile?.value || 'typical'] || bodySamples.typical;
             }
             set('bodyTop', inputs.bodyTop.value);
+            set('bodyBottom', inputs.bodyBottom.value);
         };
         const selectItem = () => {
             const item = find(selectedKey);
