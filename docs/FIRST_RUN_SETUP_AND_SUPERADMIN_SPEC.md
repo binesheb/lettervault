@@ -1,106 +1,79 @@
 # First-Run Setup and Superadmin Access Specification
 
-Status: Approved functional requirement
-Date: 2026-12-13
-Repository: binesheb/lettervault
+**Status:** Approved functional baseline; current implementation is in main  
+**Last reconciled:** 2026-12-20  
+**Database:** PostgreSQL 18
 
 ## 1. First-run setup
 
-A fresh LetterVault installation must present a browser-based first-run Setup page instead of the normal Login page.
+A fresh LetterVault installation presents a browser-based Setup page instead of Login until the first Superadmin account is created.
 
-The setup flow must:
-1. Detect whether initial setup has been completed.
-2. If no Superadmin exists and setup is incomplete, route anonymous visitors to the setup wizard.
-3. Collect the company identity and the initial Superadmin account details.
-4. Validate and persist the setup atomically; store only a strong password hash.
-5. Mark setup complete only after the Superadmin and required initial configuration have been committed successfully.
-6. Redirect to the normal Login page after completion.
-7. Prevent public re-entry into setup after completion. Do not expose a setup reset route in production.
-8. Be safe across application restarts and concurrent first requests. A database-level uniqueness/transaction strategy must prevent two initial Superadmins from being created by simultaneous setup submissions.
+The installer generates a one-time setup token and stores it in the protected `.env` file. The setup wizard collects:
+- One-time setup token.
+- Company name.
+- Initial Superadmin username.
+- Password and confirmation.
 
-The setup page must not expose SQL Server credentials or require users to edit application source code.
+The server validates the token using a fixed-time comparison, validates the company/account/password fields, hashes the password with BCrypt, and commits the initial account, role and setup-complete state in a PostgreSQL transaction protected by a transaction-scoped advisory lock.
+
+Setup is closed after completion. If setup is already complete or a user already exists, the wizard redirects to Login. The installer token is not a password and must not be exposed in URLs, logs or tickets.
 
 ## 2. Initial Superadmin
 
-The first account created by the setup wizard is the **Superadmin**.
+The first account created by the setup wizard is Superadmin. Superadmin has global access to correspondence and administrative modules, independent of ordinary department/showroom scope.
 
-Superadmin has unrestricted access to every LetterVault module and all records, independent of department, showroom, creator, or ordinary role scope.
+Superadmin can:
+- View and manage correspondence globally.
+- Manage users, active status, password resets and role assignments.
+- Manage departments and showrooms.
+- Manage shared company settings, letterhead and reference numbering.
+- View audit records.
+- Grant/revoke Superadmin status, subject to last-active-Superadmin safeguards.
 
-Superadmin capabilities include:
-- All correspondence operations, including create, view, edit, archive, restore and PDF access.
-- User account creation, activation/deactivation and password reset.
-- Role and permission management.
-- Department and showroom management and assignment.
-- Company settings, branding, letterhead and reference-number configuration.
-- Audit log access and administrative operations.
+Superadmin access is a separate database-backed flag and server-side policy, not an ordinary role form value. The application revalidates active status, role permissions and Superadmin state on authenticated requests so stale cookies cannot retain revoked access.
 
-The Superadmin permission bypass must be enforced server-side, not merely by hiding or showing navigation links.
+## 3. Roles, permissions and organization scope
 
-The system must prevent accidental removal of the last active Superadmin. Superadmin elevation must not be obtainable through a normal user-edit form or self-service registration.
+Role permissions are stored as a validated permission set. The current catalog includes dashboard, correspondence view/create/edit/PDF/archive/approve, user administration, organization administration, settings and audit permissions. Custom roles may use only permissions in this catalog.
 
-## 3. Other users: role + organization scope
+The effective access rule is the intersection of:
+1. The user's active role permissions.
+2. The user's active department and showroom scope.
 
-All accounts created after initial setup are governed by:
-- **Role permissions:** determine which modules and actions are available (for example, view, create, edit, archive, restore, administer).
-- **Department assignments:** determine which departmental records the user may access.
-- **Showroom assignments:** apply where the record or workflow is showroom-scoped.
+Superadmin is the explicit global-scope exception. Other users may access their own letters and letters whose department AND showroom both match their active assignments. Approval assignment grants only the minimum additional access needed to review that specific pending item and the final item they personally decided.
 
-Effective access is the intersection of the user's granted role permissions and their assigned organization scope. A role must not grant access to records outside the user's scope, and a department assignment must not grant modules/actions excluded by the role.
+The server enforces policies on controllers and data queries; hiding navigation controls is not authorization. Direct GET/POST requests must be covered by integration tests.
 
-Both UI navigation and every server-side controller/action/data query must enforce the same permission policy. Direct URL/API access must not bypass it.
+## 4. Setup and governance safeguards
 
-## 4. Role and permission administration
+- Passwords are BCrypt-hashed; plaintext passwords are never stored.
+- Setup POST is rate-limited to three requests per client IP per minute.
+- Login POST is rate-limited to five requests per client IP per minute.
+- Setup creation is serialized by a PostgreSQL transaction-scoped advisory lock.
+- Only Superadmin can grant or revoke Superadmin status.
+- The last active Superadmin cannot be disabled or demoted.
+- A Superadmin with pending assigned approvals cannot be demoted until those approvals are resolved.
+- Role/permission or Superadmin changes invalidate stale sessions on the next request.
+- Reporting Manager assignment rejects inactive approvers, self-reporting and circular relationships.
 
-The current code maps role names to only three fixed permission profiles (Administrator, User, ReadOnly). This is insufficient for the approved requirement.
+## 5. Database and migration boundary
 
-Implementation must introduce an explicit, centrally defined module/action permission model. Administrators should be able to create named roles and assign allowed modules/actions, subject to Superadmin governance. Avoid relying on role-name string comparisons as the authorization system.
+The supported clean-install platform is PostgreSQL 18 with Npgsql EF Core 10. Startup applies the checked-in EF Core migration and then runs the idempotent seeder. Startup also applies an idempotent compatibility patch for the semantic letterhead-layout column on PostgreSQL databases that already recorded the single baseline migration.
 
-A practical initial permission matrix should cover:
-- Dashboard
-- Correspondence list and search
-- Create correspondence
-- Edit correspondence
-- View/download PDF
-- Archive and restore
-- User administration
-- Role and permission administration
-- Department administration
-- Showroom administration
-- Company branding and letterhead
-- Reference-number settings
-- Audit logs
+The release does not import existing SQL Server users, letters, counters, audit history, PDFs or branding. The destructive `reinstall.sh` is a separate operator action and must never be run unless all LetterVault persistent data may be permanently deleted.
 
-Use deny-by-default authorization. The Superadmin is the explicit system-wide exception.
+## 6. Acceptance tests
 
-## 5. Migration and deployment safety
-
-- Existing SQL data, letter records, generated PDFs and branding must be preserved.
-- Do not reset or recreate existing databases or Docker volumes to introduce setup.
-- Existing installations with a seeded Administrator must be handled by an explicit, safe upgrade path; they must not unexpectedly become setup-open or lose access.
-- The production deployment must not be updated until the new setup and authorization behavior passes build, automated tests and first-run/restart tests.
-- Never use `docker compose down -v` or destructive volume/database operations for this change.
-
-## 6. Required acceptance tests
-
-1. Empty database: anonymous visitor is redirected to Setup, not Login.
-2. Valid setup submission creates exactly one Superadmin and setup-complete state.
-3. Setup completion redirects to Login.
-4. Refresh/restart: Setup remains closed and Login is shown.
-5. Concurrent setup submissions cannot create multiple Superadmins.
-6. Setup endpoints reject attempts after completion.
-7. Superadmin can access every module and record regardless of department/showroom assignment.
-8. A normal role cannot access a module/action it has not been granted, including by direct URL.
-9. A user cannot read or modify records outside assigned department/showroom scope even if their role allows the module.
-10. Role or assignment changes take effect for existing sessions without stale permissions.
-11. At least one active Superadmin must remain; ordinary administrators cannot promote themselves or another user to Superadmin.
-12. Upgrade of an existing installation preserves users, roles, letters, counters, PDFs and branding.
-
-## 7. Current implementation gap
-
-At the time this specification was approved, the repository:
-- Seeds an `Administrator` account from environment variables during database startup.
-- Sends users to the Login page after installation.
-- Uses fixed `Administrator`, `User`, and `ReadOnly` permission profiles.
-- Has department and showroom scoping for correspondence, but not a complete configurable module/action permission matrix.
-
-Therefore, this specification is a requirement baseline, not a claim that the application already implements the setup wizard or full permissions model.
+- Empty PostgreSQL database routes anonymous visitors to Setup.
+- Invalid or missing setup token is rejected without creating an account.
+- Weak password and mismatched confirmation are rejected.
+- Valid setup creates exactly one Superadmin and one setup-complete state.
+- Concurrent setup submissions cannot create multiple initial Superadmins.
+- Setup remains closed after refresh and application restart.
+- Superadmin can access all administrative modules and correspondence scopes.
+- Custom roles cannot be granted permissions outside the catalog or beyond the acting administrator's authority.
+- Role and Superadmin changes invalidate stale sessions.
+- Last active Superadmin cannot be disabled or demoted.
+- Direct requests to forbidden endpoints are denied.
+- Existing PostgreSQL data survives a normal application update and compatible schema startup patch.
+- SQL Server data migration is not claimed or implied.
