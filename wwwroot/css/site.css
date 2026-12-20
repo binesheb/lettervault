@@ -59,12 +59,7 @@
 .letterhead-dynamic-block{z-index:2;position:absolute;left:var(--header-left,66%);top:var(--header-top,2.2%);width:var(--header-width,29%);height:var(--header-height,9.5%);font-size:var(--header-font,7.2pt);line-height:1.25;color:var(--header-color,#fff);text-align:var(--header-align,right);display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:1px 3px;cursor:move;touch-action:none;user-select:none;outline:1px dashed rgba(255,255,255,.75);outline-offset:2px;text-shadow:0 1px 1px rgba(0,0,0,.15)}
 .letterhead-dynamic-block strong{font-weight:700;font-size:1.08em}
 .letterhead-preview-body{position:absolute;left:5%;right:5%;top:16%;bottom:12%;box-sizing:border-box;color:#718096;font-size:10pt;opacity:.36;background:rgba(22,119,210,.035);border-top:1px solid rgba(22,119,210,.28);border-bottom:1px solid rgba(196,91,25,.28);padding:4mm 5% 0;pointer-events:none}
-.letterhead-content-boundary{position:absolute;left:5%;right:5%;z-index:8;height:0;border-top:2px dashed #1677d2;cursor:ns-resize;touch-action:none;user-select:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
-.letterhead-content-boundary span{position:absolute;right:0;bottom:4px;padding:3px 7px;border:1px solid rgba(255,255,255,.9);border-radius:4px;background:#1268b3;color:#fff;font:700 8px/1.35 Arial,sans-serif;letter-spacing:.035em;white-space:nowrap;box-shadow:0 1px 4px rgba(15,23,42,.2)}
-.letterhead-content-boundary.content-start{border-color:#1677d2}
-.letterhead-content-boundary.content-end{border-color:#c45b19}
-.letterhead-content-boundary.content-end span{top:4px;bottom:auto;background:#ad4c13}
-@media(max-width:767px){.letterhead-content-boundary span{font-size:6px;padding:2px 4px}}
+
 .letterhead-fallback-header{position:absolute;inset:0 0 auto;height:13%;background:#e51d2a;display:flex;align-items:center;justify-content:space-between;padding:2% 5%;color:#fff}
 .letterhead-fallback-mark{font-family:Georgia,serif;font-style:italic;font-size:clamp(9px,2vw,22px)}
 .letterhead-fallback-lines{width:32%;height:45%;border-top:1px solid #fff;border-bottom:1px solid rgba(255,255,255,.6);position:relative}
@@ -131,29 +126,34 @@
 }
 .letterhead-content-boundary{
     position:absolute;
-    left:7%;
-    right:7%;
-    z-index:4;
+    left:5%;
+    right:5%;
+    z-index:8;
     height:0;
-    border-top:1.5px dashed #1677d2;
+    border-top:2px dashed #1677d2;
     cursor:ns-resize;
     touch-action:none;
     user-select:none;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.18));
 }
 .letterhead-content-boundary span{
     position:absolute;
     right:0;
-    bottom:3px;
-    padding:2px 6px;
-    border-radius:3px;
-    background:#1677d2;
+    bottom:4px;
+    padding:3px 7px;
+    border:1px solid rgba(255,255,255,.9);
+    border-radius:4px;
+    background:#1268b3;
     color:#fff;
-    font:600 7px/1.4 Arial,sans-serif;
-    letter-spacing:.04em;
+    font:700 8px/1.35 Arial,sans-serif;
+    letter-spacing:.035em;
+    white-space:nowrap;
+    box-shadow:0 1px 4px rgba(15,23,42,.2);
 }
 .letterhead-content-boundary.content-start{border-color:#1677d2}
 .letterhead-content-boundary.content-end{border-color:#c45b19}
-.letterhead-content-boundary.content-end span{background:#c45b19}
+.letterhead-content-boundary.content-end span{top:4px;bottom:auto;background:#ad4c13}
+@media(max-width:767px){.letterhead-content-boundary span{font-size:6px;padding:2px 4px}}
 
 
 /* Semantic placeholder editor overlays in the A4 Letterhead Studio. */
