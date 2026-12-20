@@ -1,14 +1,14 @@
 # LetterVault access-control test plan
 
 ## Authorization rule
-- Administrator: all letters.
-- User and ReadOnly: own letters OR letters whose department AND showroom both match active user assignments.
+- Superadmin: all letters.
+- Every non-Superadmin role, including Administrator: own letters OR letters whose department AND showroom both match active user assignments; explicitly assigned approvers receive only the narrow approval exception.
 - Department and showroom are an intersection for shared access, not independent grants.
 - Unknown and out-of-scope letter IDs return the same HTTP 404 response.
 - Apply scope before filtering, counting, sorting, paging, details and PDF generation.
 
 ## Automated tests
-The xUnit policy suite covers creator access, default deny, department/showroom intersection, multiple assignments, administrator bypass and legacy records without showroom metadata. CI runs it before the container smoke test.
+The xUnit policy suite covers creator access, default deny, department/showroom intersection, multiple assignments, Superadmin bypass and legacy records without showroom metadata. CI runs it before the container smoke test.
 
 ## Required integration / acceptance tests
 | Scenario | Expected result |
@@ -33,11 +33,11 @@ The xUnit policy suite covers creator access, default deny, department/showroom 
 | Remove user's department or showroom assignment | Shared-scope access revoked on next request |
 
 ## Existing-data rollout
-The schema upgrade adds nullable Letters.Showroom. It does not guess showroom ownership for historical letters. Until an Administrator reviews and assigns the correct showroom, non-admin visibility is limited to the original creator. Back up SQL data before deploying and verify historical letter access with records owners.
+The PostgreSQL baseline includes showroom and department metadata on letters. Startup does not guess showroom ownership for historical records that lack it. Until an Administrator reviews and assigns the correct showroom, non-Superadmin visibility is limited to the original creator. Back up PostgreSQL data and all file volumes before deploying and verify historical letter access with records owners.
 
 ## Security review
 - Confirm PDF storage remains outside wwwroot and no static route exposes it.
-- Test using deployed SQL Server and reverse proxy, not only policy unit tests.
+- Test using deployed PostgreSQL and reverse proxy, not only policy unit tests.
 - Check every future endpoint or download route that reads letters applies LetterAccessService.
 - Disabling an account or changing its role must invalidate the existing authentication cookie on the next request; verify both paths.
 
