@@ -69,3 +69,5 @@ The PostgreSQL baseline includes showroom and department metadata on letters. St
 These cases are implemented in the application/CI workflow to varying degrees. Passing the current CI workflow does not replace restored-legacy-database migration rehearsal, staging authorization tests or production acceptance.
 
 Letterhead artwork access must permit the `settings.manage` policy as well as `letters.view`, without granting correspondence permissions to a settings-only account.
+
+- [ ] Reset a user's password and verify that an existing authentication cookie is rejected on the next request.
