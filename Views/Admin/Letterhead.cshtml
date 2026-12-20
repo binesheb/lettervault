@@ -157,6 +157,12 @@
                 <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderW">Width (mm)</label><input class="form-control form-control-sm" id="selectedPlaceholderW" type="number" min="1" max="210" step="0.5" disabled /></div>
                 <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderH">Height (mm)</label><input class="form-control form-control-sm" id="selectedPlaceholderH" type="number" min="1" max="297" step="0.5" disabled /></div>
             </div>
+            <div class="row g-2 mt-2">
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderFont">Font size (pt)</label><input class="form-control form-control-sm" id="selectedPlaceholderFont" type="number" min="5" max="36" step="0.5" disabled /></div>
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderColor">Text colour</label><input class="form-control form-control-sm form-control-color w-100" id="selectedPlaceholderColor" type="color" disabled /></div>
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderAlign">Alignment</label><select class="form-select form-select-sm" id="selectedPlaceholderAlign" disabled><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderOverflow">Overflow</label><select class="form-select form-select-sm" id="selectedPlaceholderOverflow" disabled><option value="wrap">Wrap</option><option value="shrink">Shrink to fit</option><option value="hide">Hide when empty</option></select></div>
+            </div>
             <div class="small text-secondary mt-2" id="selectedPlaceholderDescription">Choose a placeholder to edit its geometry. Sample profiles change preview values only and are never saved as letter data.</div>
         </section>
         <p class="small text-secondary mt-2">The preview uses the shared artwork and saved placeholder geometry. Changes become the common showroom standard after saving.</p>
@@ -300,6 +306,12 @@
         WidthMm: document.getElementById('selectedPlaceholderW'),
         HeightMm: document.getElementById('selectedPlaceholderH')
     };
+    const styleInputs = {
+        FontSizePt: document.getElementById('selectedPlaceholderFont'),
+        Color: document.getElementById('selectedPlaceholderColor'),
+        Alignment: document.getElementById('selectedPlaceholderAlign'),
+        Overflow: document.getElementById('selectedPlaceholderOverflow')
+    };
     if (layoutInput && layer) {
         let layout;
         try { layout = JSON.parse(layoutInput.value || '{"SchemaVersion":1,"Elements":[]}'); }
@@ -401,6 +413,10 @@
                 input.disabled = !item;
                 input.value = item ? Number(item[key]).toFixed(1) : '';
             });
+            Object.entries(styleInputs).forEach(([key,input]) => {
+                input.disabled = !item;
+                input.value = item ? item[key] : '';
+            });
             const description = document.getElementById('selectedPlaceholderDescription');
             if (description) description.textContent = item ? item.Label + ' · ' + item.Binding + ' · ' + item.PageScope + ' page' : 'Choose a placeholder to edit its geometry.';
         };
@@ -409,6 +425,15 @@
             const value = Number(input.value); if (!Number.isFinite(value)) return;
             const max = key === 'Xmm' ? 210-item.WidthMm : key === 'Ymm' ? 297-item.HeightMm : key === 'WidthMm' ? 210-item.Xmm : 297-item.Ymm;
             item[key] = Math.max(key === 'WidthMm' ? 10 : key === 'HeightMm' ? 5 : 0, Math.min(max,value));
+            persist(); render(); selectItem();
+        }));
+        Object.entries(styleInputs).forEach(([key,input]) => input.addEventListener('change', () => {
+            const item = find(selectedKey); if (!item) return;
+            if (key === 'FontSizePt') {
+                const value = Number(input.value);
+                if (!Number.isFinite(value)) return;
+                item[key] = Math.max(5, Math.min(36, value));
+            } else item[key] = input.value;
             persist(); render(); selectItem();
         }));
         profile?.addEventListener('change', render);
