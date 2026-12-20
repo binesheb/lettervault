@@ -47,7 +47,7 @@ public class HtmlSanitizerTests
     [Fact]
     public void ContentImageStorageAcceptsBoundedPngAndRejectsSpoofedFiles()
     {
-        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/yXcAAAAASUVORK5CYII=");
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC");
         Assert.True(ContentImageStorage.TryValidate(png, out var extension, out var contentType));
         Assert.Equal(".png", extension);
         Assert.Equal("image/png", contentType);
@@ -57,7 +57,7 @@ public class HtmlSanitizerTests
     [Fact]
     public void ContentImageStorageRejectsOversizedDimensions()
     {
-        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/yXcAAAAASUVORK5CYII=");
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC");
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(16, 4), 8000);
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(20, 4), 8000);
         Assert.False(ContentImageStorage.TryValidate(png, out _, out _));
