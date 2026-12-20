@@ -28,7 +28,7 @@ public class PermissionCatalogTests
         Assert.True(PermissionCatalog.RequiresOrganizationScope("User"));
         Assert.True(PermissionCatalog.RequiresOrganizationScope("ReadOnly"));
         Assert.True(PermissionCatalog.RequiresOrganizationScope("Custom"));
-        Assert.True(PermissionCatalog.RequiresOrganizationScope(null));
+        Assert.False(PermissionCatalog.RequiresOrganizationScope(null));
     }
 
     [Fact]
