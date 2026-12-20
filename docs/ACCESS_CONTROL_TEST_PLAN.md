@@ -74,3 +74,6 @@ Letterhead artwork access must permit the `settings.manage` policy as well as `l
 
 - [ ] A settings.manage-only user can read the approved artwork asset but cannot access correspondence endpoints.
 - [ ] A settings.manage-only user cannot POST shared letterhead layout, footer or reference settings; only Superadmin can save them.
+
+- [ ] Custom role without correspondence permissions can be assigned without a department/showroom scope.
+- [ ] Custom role with any correspondence permission requires at least one active department and showroom assignment.
