@@ -64,6 +64,37 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var footerLocations = render.FooterLocations;
         var companyGstin = render.CompanyGSTIN;
         var companyCin = render.CompanyCIN;
+        LetterheadPlaceholderLayout placeholderLayout;
+        try
+        {
+            placeholderLayout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(
+                render.PlaceholderLayoutJson ?? LetterheadPlaceholderLayout.DefaultJson) ?? LetterheadPlaceholderLayout.Default;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            placeholderLayout = LetterheadPlaceholderLayout.Default;
+        }
+        var placeholderValues = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["letter.reference"] = letter.ReferenceNo ?? "Pending approval",
+            ["letter.date"] = letter.LetterDate.ToString("dd MMMM yyyy"),
+            ["letter.department"] = letter.Department,
+            ["letter.showroom"] = letter.Showroom,
+            ["letter.subject"] = letter.Subject,
+            ["letter.preparedBy"] = preparedBy,
+            ["letter.printedBy"] = printedBy ?? "",
+            ["showroom.name"] = showroomName,
+            ["showroom.address"] = showroom?.Address ?? "",
+            ["showroom.phone"] = showroom?.Phone ?? "",
+            ["showroom.email"] = showroom?.Email ?? ""
+        };
+        var placeholders = placeholderLayout.Elements
+            .Where(x => x.Visible && x.PageScope == "every" && x.Binding != "letter.body" &&
+                placeholderValues.TryGetValue(x.Binding, out var value) && !string.IsNullOrWhiteSpace(value))
+            .Select(x => (Layout: x, Value: placeholderValues[x.Binding]))
+            .ToArray();
+        var placeholderContentStartMm = Math.Max(render.BodyTopMarginMm,
+            placeholders.Length == 0 ? 0 : placeholders.Max(x => x.Layout.Ymm + x.Layout.HeightMm + 4));
 
         return Document.Create(root => root.Page(page =>
         {
@@ -117,29 +148,36 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                 if (index == 0) text.Bold();
                             }
                         });
+                    foreach (var placeholder in placeholders)
+                    {
+                        var item = layers.Layer()
+                            .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
+                            .PaddingTop((float)placeholder.Layout.Ymm, Unit.Millimetre)
+                            .Width((float)placeholder.Layout.WidthMm, Unit.Millimetre)
+                            .Height((float)placeholder.Layout.HeightMm, Unit.Millimetre);
+                        item = placeholder.Layout.Alignment switch
+                        {
+                            "left" => item.AlignLeft(),
+                            "center" => item.AlignCenter(),
+                            _ => item.AlignRight()
+                        };
+                        var text = item.Text(placeholder.Value)
+                            .FontFamily(bodyFont)
+                            .FontSize((float)placeholder.Layout.FontSizePt)
+                            .FontColor(Colors.Grey.Darken3);
+                        if (placeholder.Layout.Overflow == "shrink") text.FitArea();
+                    }
                 });
 
                 page.Content()
-                    .PaddingTop((float)render.BodyTopMarginMm, Unit.Millimetre)
+                    .PaddingTop((float)placeholderContentStartMm, Unit.Millimetre)
                     .PaddingLeft(20, Unit.Millimetre)
                     .PaddingRight(20, Unit.Millimetre)
                     .PaddingBottom((float)Math.Max(0, render.BodyBottomMarginMm - 18), Unit.Millimetre)
                     .Column(column =>
                     {
                         column.Spacing(8);
-                        column.Item().Row(row =>
-                        {
-                            row.RelativeItem().Text($"Ref: {letter.ReferenceNo ?? "Pending approval"}").FontFamily(headingFont).SemiBold();
-                            row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy")).FontFamily("Satoshi");
-                        });
-                        column.Item().PaddingTop(8).Text(letter.Subject).FontFamily("Clash Grotesk").SemiBold().FontSize(12);
                         RenderChildren(column, bodyRoot.ChildNodes, webRoot);
-                        column.Item().PaddingTop(16).Row(row =>
-                        {
-                            row.RelativeItem().Text($"Prepared by : {preparedBy}").FontFamily("Satoshi").Bold().FontSize(9);
-                            if (!string.IsNullOrWhiteSpace(printedBy))
-                                row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontFamily("Satoshi").Bold().FontSize(9);
-                        });
                     });
                 page.Footer().Height(18, Unit.Millimetre).AlignCenter()
                     .PaddingBottom(6, Unit.Millimetre)
@@ -154,11 +192,33 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             else
             {
                 page.MarginHorizontal(10, Unit.Millimetre);
-                page.MarginTop(10, Unit.Millimetre);
+                page.MarginTop((float)placeholderContentStartMm, Unit.Millimetre);
                 page.MarginBottom(27, Unit.Millimetre);
-                if (watermark is { Length: > 0 })
-                    page.Background().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
-                        .Width(118, Unit.Millimetre).Image(watermark).FitArea();
+                page.Background().Layers(layers =>
+                {
+                    if (watermark is { Length: > 0 })
+                        layers.PrimaryLayer().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
+                            .Width(118, Unit.Millimetre).Image(watermark).FitArea();
+                    foreach (var placeholder in placeholders)
+                    {
+                        var item = layers.Layer()
+                            .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
+                            .PaddingTop((float)placeholder.Layout.Ymm, Unit.Millimetre)
+                            .Width((float)placeholder.Layout.WidthMm, Unit.Millimetre)
+                            .Height((float)placeholder.Layout.HeightMm, Unit.Millimetre);
+                        item = placeholder.Layout.Alignment switch
+                        {
+                            "left" => item.AlignLeft(),
+                            "center" => item.AlignCenter(),
+                            _ => item.AlignRight()
+                        };
+                        var text = item.Text(placeholder.Value)
+                            .FontFamily(bodyFont)
+                            .FontSize((float)placeholder.Layout.FontSizePt)
+                            .FontColor(Colors.Grey.Darken3);
+                        if (placeholder.Layout.Overflow == "shrink") text.FitArea();
+                    }
+                });
 
                 page.Header().Column(headerColumn =>
                 {
@@ -197,19 +257,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 page.Content().PaddingTop(7, Unit.Millimetre).Column(column =>
                 {
                     column.Spacing(8);
-                    column.Item().Row(row =>
-                    {
-                        row.RelativeItem().Text($"Ref: {letter.ReferenceNo}").FontFamily(headingFont).SemiBold();
-                        row.AutoItem().Text(letter.LetterDate.ToString("dd MMMM yyyy")).FontFamily("Satoshi");
-                    });
-                    column.Item().PaddingTop(8).Text(letter.Subject).FontFamily("Clash Grotesk").SemiBold().FontSize(12);
                     RenderChildren(column, bodyRoot.ChildNodes, webRoot);
-                    column.Item().PaddingTop(16).Row(row =>
-                    {
-                        row.RelativeItem().Text($"Prepared by : {preparedBy}").FontFamily("Satoshi").Bold().FontSize(9);
-                        if (!string.IsNullOrWhiteSpace(printedBy))
-                            row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontFamily("Satoshi").Bold().FontSize(9);
-                    });
                 });
 
                 page.Footer().Column(footer =>
