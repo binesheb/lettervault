@@ -17,7 +17,7 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="alert alert-info py-2 small mb-3">This letter will be saved as a draft. A reference number is assigned only after approval.</div>
             <div class="mb-3"><label asp-for="LetterDate" class="form-label">Letter date</label><input asp-for="LetterDate" id="letterDate" type="date" class="form-control" value="@Model.LetterDate.ToString("yyyy-MM-dd")" /><span asp-validation-for="LetterDate" class="text-danger"></span></div>
-            <div class="mb-3"><label asp-for="Showroom" class="form-label"></label><select asp-for="Showroom" class="form-select" required><option value="">Select showroom</option>@foreach (var showroom in (IEnumerable<Showroom>)ViewBag.Showrooms) { <option value="@showroom.Name" data-display="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-location="@showroom.Location" data-gstin="@showroom.GSTIN" data-phone="@showroom.Phone" data-email="@showroom.Email">@showroom.Name</option> }</select><span asp-validation-for="Showroom" class="text-danger"></span></div>
+            <div class="mb-3"><label asp-for="Showroom" class="form-label"></label><select asp-for="Showroom" class="form-select" required><option value="">Select showroom</option>@foreach (var showroom in (IEnumerable<Showroom>)ViewBag.Showrooms) { <option value="@showroom.Name" data-display="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-country="@showroom.Country" data-pin="@showroom.PostalCode" data-location="@showroom.Location" data-phone="@showroom.Phone" data-email="@showroom.Email" data-website="@showroom.Website">@showroom.Name</option> }</select><span asp-validation-for="Showroom" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Department" class="form-label"></label><select asp-for="Department" class="form-select" required><option value="">Select department</option>@foreach (var department in (IEnumerable<Department>)ViewBag.Departments) { <option value="@department.Name">@department.Name</option> }</select><span asp-validation-for="Department" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Subject" class="form-label"></label><input asp-for="Subject" id="letterSubject" class="form-control" required maxlength="250" /><span asp-validation-for="Subject" class="text-danger"></span></div>
             <div class="mb-3"><label class="form-label">Letter content</label><textarea asp-for="ContentHtml" id="editor" class="form-control" rows="16"></textarea><span asp-validation-for="ContentHtml" class="text-danger"></span></div>
@@ -84,11 +84,16 @@
         const updateBlock = root => {
             const block = root.querySelector('#previewShowroomDetailsBlock');
             if (!block) return;
-            block.querySelector('[data-letterhead-field="name"]').textContent = option.dataset.display || option.textContent;
-            block.querySelector('[data-letterhead-field="address"]').textContent = option.dataset.address || 'Address not configured';
-            block.querySelector('[data-letterhead-field="state"]').textContent = [option.dataset.state, option.dataset.location].filter(Boolean).join(', ') || 'State / location not configured';
+            const addressLines = (option.dataset.address || 'Address not configured').split(/\\r?\\n/);
+            block.querySelector('[data-letterhead-field="name"]').textContent = 'Jayalakshmi Silks Private Limited';
+            block.querySelector('[data-letterhead-field="address"]').textContent = addressLines[0] || '';
+            block.querySelector('[data-letterhead-field="address2"]').textContent = addressLines.slice(1).join(', ');
+            block.querySelector('[data-letterhead-field="address2"]').hidden = !addressLines.slice(1).join(', ');
+            const stateLine = [option.dataset.state, option.dataset.country].filter(Boolean).join(', ') + (option.dataset.pin ? ' - ' + option.dataset.pin : '');
+            block.querySelector('[data-letterhead-field="state"]').textContent = stateLine || 'State, Country - PINCODE';
             block.querySelector('[data-letterhead-field="phone"]').textContent = 'Ph No : ' + (option.dataset.phone || 'Not configured');
             block.querySelector('[data-letterhead-field="email"]').textContent = 'E-mail : ' + (option.dataset.email || 'Not configured');
+            block.querySelector('[data-letterhead-field="website"]').textContent = 'website : ' + (option.dataset.website || 'www.jayalakshmisilks.com');
         };
         updateBlock(firstPage);
         updateBlock(pageTemplate);
