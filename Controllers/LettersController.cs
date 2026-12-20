@@ -407,7 +407,9 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.HeaderDetailsFontSizePt = snapshot?.HeaderDetailsFontSizePt ?? head?.HeaderDetailsFontSizePt ?? 7.2;
         ViewBag.HeaderDetailsColor = snapshot?.HeaderDetailsColor ?? head?.HeaderDetailsColor ?? "#FFFFFF";
         ViewBag.HeaderDetailsAlignment = snapshot?.HeaderDetailsAlignment ?? head?.HeaderDetailsAlignment ?? "right";
-        var layoutJson = LetterheadPlaceholderLayout.NormalizeJson(snapshot?.PlaceholderLayoutJson ?? head?.PlaceholderLayoutJson);
+        var layoutJson = snapshot is null
+            ? LetterheadPlaceholderLayout.NormalizeJson(head?.PlaceholderLayoutJson)
+            : LetterheadPlaceholderLayout.NormalizeSnapshotJson(snapshot.PlaceholderLayoutJson);
         LetterheadPlaceholderLayout layout;
         try { layout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(layoutJson) ?? LetterheadPlaceholderLayout.Default; }
         catch (System.Text.Json.JsonException) { layout = LetterheadPlaceholderLayout.Default; }
