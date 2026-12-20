@@ -93,8 +93,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 placeholderValues.TryGetValue(x.Binding, out var value) && !string.IsNullOrWhiteSpace(value))
             .Select(x => (Layout: x, Value: placeholderValues[x.Binding]))
             .ToArray();
-        var placeholderContentStartMm = Math.Max(render.BodyTopMarginMm,
-            placeholders.Length == 0 ? 0 : placeholders.Max(x => x.Layout.Ymm + x.Layout.HeightMm + 4));
+        var placeholderContentStartMm = placeholderLayout.ResolveContentStartMm(render.BodyTopMarginMm);
 
         return Document.Create(root => root.Page(page =>
         {
