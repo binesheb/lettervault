@@ -84,6 +84,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 - No public exposure of database or private PDF storage.
 - Coordinated backup and restore for PostgreSQL, correspondence PDFs, uploaded content images and branding.
 - Production PDF generation must use a QuestPDF licence confirmed for the deploying legal entity; Community eligibility must not be assumed.
+- Production editor distribution must comply with CKEditor 5 GPL-2.0-or-later terms or use an appropriate commercial licence; the product must not assume that a public source repository alone establishes compliance.
 
 ## 7. Technology direction
 - ASP.NET Core 10 LTS MVC
