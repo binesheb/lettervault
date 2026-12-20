@@ -106,11 +106,31 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "This account is the assigned approver for pending letters. Reassign or resolve those approvals before disabling the account.";
             return RedirectToAction(nameof(Users));
         }
+        if (user.IsActive && await db.Users.AnyAsync(x => x.IsActive && x.ReportingManagerId == id))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "This account is the active Reporting Manager for other users. Reassign those users before disabling it.";
+            return RedirectToAction(nameof(Users));
+        }
         if (user.IsSuperAdmin && !User.IsInRole("Superadmin"))
         {
             await transaction.RollbackAsync();
             TempData["Error"] = "Only a Superadmin can change another Superadmin account.";
             return RedirectToAction(nameof(Users));
+        }
+        if (user.IsSuperAdmin)
+        {
+            var assignedRole = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Name == user.Role && x.IsActive);
+            var assignedPermissions = PermissionCatalog.Parse(assignedRole?.PermissionsJson);
+            if (assignedPermissions.Length == 0 && assignedRole is not null)
+                assignedPermissions = PermissionCatalog.Defaults(assignedRole.PermissionProfile);
+            if (!assignedPermissions.Contains("letters.approve", StringComparer.Ordinal) &&
+                await db.Users.AnyAsync(x => x.IsActive && x.ReportingManagerId == id))
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "This Superadmin is an assigned Reporting Manager. Reassign direct reports or grant approval permission before revoking Superadmin access.";
+                return RedirectToAction(nameof(Users));
+            }
         }
         if (user.IsSuperAdmin && user.IsActive &&
             await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
@@ -221,6 +241,12 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             await db.Letters.AnyAsync(x => x.Status == "Pending Approval" && x.ApproverUserId == id))
         {
             TempData["Error"] = "This user has pending approvals. Keep approval permission or resolve/reassign those letters before changing the role.";
+            return RedirectToAction(nameof(Users));
+        }
+        if (!user.IsSuperAdmin && !proposedRolePermissions.Contains("letters.approve", StringComparer.Ordinal) &&
+            await db.Users.AnyAsync(x => x.IsActive && x.ReportingManagerId == id))
+        {
+            TempData["Error"] = "This user is an active Reporting Manager. Preserve approval permission or reassign their direct reports before changing the role.";
             return RedirectToAction(nameof(Users));
         }
         if (reportingManagerId == id ||
@@ -372,6 +398,13 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 db.Users.Any(u => u.Id == x.ApproverUserId && u.Role == previousName)))
         {
             TempData["Error"] = "This role is assigned to users with pending approvals. Preserve approval permission or resolve/reassign those approvals first.";
+            return RedirectToAction(nameof(Organization));
+        }
+        if (!PermissionCatalog.Parse(proposedPermissionsJson).Contains("letters.approve", StringComparer.Ordinal) &&
+            await db.Users.AnyAsync(u => u.IsActive && u.Role == previousName &&
+                db.Users.Any(report => report.IsActive && report.ReportingManagerId == u.Id)))
+        {
+            TempData["Error"] = "This role is assigned to active Reporting Managers. Preserve approval permission or reassign their direct reports first.";
             return RedirectToAction(nameof(Organization));
         }
         item.Name = name;
