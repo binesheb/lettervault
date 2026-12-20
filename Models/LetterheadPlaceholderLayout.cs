@@ -82,7 +82,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
     public double ResolveContentBottomMm(double configuredBottomMm)
     {
         var signatureTop = Elements
-            .Where(x => x.Visible && x.PageScope == "every" && x.Binding is "letter.preparedBy" or "letter.printedBy")
+            .Where(x => x.Visible && x.PageScope == "every" && (x.Binding is "letter.preparedBy" or "letter.printedBy"))
             .Select(x => x.Ymm)
             .DefaultIfEmpty(297)
             .Min();
