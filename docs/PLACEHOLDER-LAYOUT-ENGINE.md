@@ -11,11 +11,11 @@ Every variable document element must be selectable and positionable in Letterhea
 ## Supported element model
 
 Each element has:
-- Stable key and semantic binding (for example `letter.reference`, `letter.date`, `letter.recipient.name`, `letter.subject`, `letter.body`, `letter.preparedBy`, `letter.printedBy`, `showroom.name`, `showroom.address`, `showroom.phone`, `showroom.email`).
-- Page scope: first page, every page, last page, or body-flow.
+- Stable key and semantic binding (for example `letter.reference`, `letter.date`, `letter.department`, `letter.showroom`, `letter.subject`, `letter.preparedBy`, `letter.printedBy`, `showroom.name`, `showroom.address`, `showroom.state`, `showroom.phone`, `showroom.email`).
+- Page scope: every page for fixed placeholders. Letter body content remains a separate flowing region bounded by the content start/end controls.
 - Position and size in millimetres relative to the A4 page or the body-flow region.
-- Typography: family, size, weight, style, colour, line-height and alignment.
-- Overflow policy: wrap, shrink within a configured minimum, continue in flow, clip only when explicitly chosen, or hide when optional data is empty.
+- Typography: size, colour and alignment are configurable; font family, weight, style and line-height remain controlled by the renderer theme.
+- Overflow policy: wrap, shrink to a minimum of 5 pt, or hide when the optional value is empty.
 - Visibility and z-order.
 - A versioned layout schema.
 
@@ -26,20 +26,20 @@ The editor must reject unknown semantic bindings and invalid/out-of-page geometr
 - Show a real A4 canvas with zoom and page boundaries.
 - Select, drag and resize every supported element.
 - Provide numeric X, Y, width and height controls in mm.
-- Provide alignment, font, line-height, padding and overflow controls.
+- Provide alignment, font size, text colour and overflow controls.
 - Provide a properties panel showing the semantic binding and sample value.
-- Include undo/redo, reset-to-default and unsaved-change state.
+- Provide deterministic sample profiles, numeric geometry editing and persisted changes.
 - Keep the showroom details block as a group whose individual fields can also be selected when required.
 - Keep body-flow content distinct from fixed-position fields so long letters paginate naturally.
 
 ## Sample data and stress profiles
 
 The Studio must provide deterministic sample profiles:
-1. Typical: ordinary reference, date, recipient, subject and short paragraphs.
-2. Long fields: maximum-length reference, long recipient name, multi-line address and long subject.
+1. Typical: ordinary reference, date, department, showroom, subject and short paragraphs.
+2. Long fields: long reference, showroom identity, department and subject values.
 3. Dense: long body, headings, lists and a multi-page table.
 4. Sparse: missing optional recipient/contact/signature values.
-5. Multi-page: enough content to force at least three pages.
+5. Multi-page: enough content to stress a three-page letter layout.
 
 A sample profile is preview data only. It must never be persisted into a real letter.
 
@@ -51,7 +51,7 @@ The same versioned layout definition must be consumed by:
 - Pending approval and review preview.
 - QuestPDF generation.
 
-Use a shared geometry model in millimetres. Browser pixels are only a display conversion. PDF coordinates must not be independently re-authored as offsets. The browser and PDF renderers must implement the same page-scope, wrapping, alignment and overflow semantics.
+Use a shared geometry model in millimetres. Browser pixels are only a display conversion. PDF coordinates must not be independently re-authored as offsets. The browser and PDF renderers must implement the same every-page scope, wrapping, alignment, colour and shrink sizing semantics. Fixed placeholders reserve their vertical space before the body-flow region; prepared-by and printed-by fields remain in the lower signature area.
 
 ## Approval immutability
 
