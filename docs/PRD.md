@@ -50,6 +50,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 - Unauthorized letter detail and PDF requests return 404.
 - Dashboard totals, archive listing, search results, counts and pagination use the same server-side scope.
 - User and ReadOnly accounts require at least one active department and one active showroom assignment.
+- Department and showroom names are retained as correspondence scope values. Once a name is referenced by letters, it cannot be renamed or deactivated; create a new master record for future correspondence so historical scope and issued references remain stable.
 - Existing letters with no showroom metadata are visible only to their creator and Administrators until reviewed and assigned.
 
 ## 5. Functional requirements
