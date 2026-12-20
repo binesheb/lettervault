@@ -26,6 +26,10 @@ case "$QUESTPDF_LICENSE" in
   *) fail "Set LETTERVAULT_QUESTPDF_LICENSE=Community, Professional or Enterprise in .env after confirming the legal entity's eligibility. No source update or container change has been made." ;;
 esac
 
+[[ -f backup.sh ]] || fail "backup.sh is missing. Pull the current main branch before updating."
+info "Creating a coordinated pre-update backup of PostgreSQL, correspondence files and branding..."
+bash ./backup.sh || fail "Pre-update backup failed. No source update or container recreation was attempted."
+
 BRANCH="$(git branch --show-current)"
 [[ "$BRANCH" == "main" ]] || fail "Updates are supported from main only (current branch: $BRANCH). Switch to main after preserving any local work."
 if [[ -n "$(git status --porcelain)" ]]; then
