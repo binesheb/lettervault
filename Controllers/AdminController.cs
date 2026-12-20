@@ -77,7 +77,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         db.Users.Add(user);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "User created", user.Id.ToString(),
-            $"{username} ({role}); manager={reportingManagerId?.ToString() ?? "none"}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}");
+            $"{username} ({role}); manager={reportingManagerId?.ToString() ?? "none"}; departments={string.Join(",", selectedDepartments)}; showrooms={string.Join(",", selectedShowrooms)}", "Users");
         await transaction.CommitAsync();
         return RedirectToAction(nameof(Users));
     }
@@ -126,7 +126,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             return RedirectToAction(nameof(Users));
         }
         user.IsActive = !user.IsActive;
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsActive ? "User enabled" : "User disabled", user.Id.ToString(), user.Username);
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), user.IsActive ? "User enabled" : "User disabled", user.Id.ToString(), user.Username, "Users");
         await transaction.CommitAsync();
         return RedirectToAction(nameof(Users));
     }
@@ -308,7 +308,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         item.ShortCode = shortCode;
         if (!id.HasValue) db.Departments.Add(item);
         await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Department updated" : "Department created", item.Id.ToString(), $"{name} ({shortCode})");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Department updated" : "Department created", item.Id.ToString(), $"{name} ({shortCode})", "Organization");
         TempData["Success"] = $"Department saved with shortcode {shortCode}.";
         return RedirectToAction(nameof(Organization));
     }
@@ -323,7 +323,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (item.IsActive && await db.Letters.AnyAsync(x => x.Department == item.Name))
         { TempData["Error"] = "This department is referenced by correspondence and cannot be deactivated while those records are retained."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Department enabled" : "Department disabled", id.ToString(), item.Name);
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Department enabled" : "Department disabled", id.ToString(), item.Name, "Organization");
         return RedirectToAction(nameof(Organization));
     }
 
@@ -349,7 +349,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (!id.HasValue) db.Showrooms.Add(item);
         await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Showroom updated" : "Showroom created", item.Id.ToString(),
-            $"{name} ({shortCode}); address={item.Address}; state={item.State}; GSTIN={item.GSTIN}; phone={item.Phone}; email={item.Email}");
+            $"{name} ({shortCode}); address={item.Address}; state={item.State}; GSTIN={item.GSTIN}; phone={item.Phone}; email={item.Email}", "Organization");
         TempData["Success"] = $"Showroom saved with shortcode {shortCode}.";
         return RedirectToAction(nameof(Organization));
     }
@@ -364,7 +364,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         if (item.IsActive && await db.Letters.AnyAsync(x => x.Showroom == item.Name))
         { TempData["Error"] = "This showroom is referenced by correspondence and cannot be deactivated while those records are retained."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Showroom enabled" : "Showroom disabled", id.ToString(), item.Name);
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Showroom enabled" : "Showroom disabled", id.ToString(), item.Name, "Roles");
         return RedirectToAction(nameof(Organization));
     }
 
@@ -417,7 +417,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             foreach (var assignedUser in assignedUsers) assignedUser.Role = name;
         }
         await db.SaveChangesAsync();
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Role updated" : "Role created", item.Id.ToString(), $"{name} ({permissionProfile}) permissions={item.PermissionsJson}");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), id.HasValue ? "Role updated" : "Role created", item.Id.ToString(), $"{name} ({permissionProfile}) permissions={item.PermissionsJson}", "Roles");
         await transaction.CommitAsync();
         TempData["Success"] = "Role and permissions saved. Changes take effect on the user's next request.";
         return RedirectToAction(nameof(Organization));
@@ -488,7 +488,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         await using (var input = logo.OpenReadStream())
             await input.CopyToAsync(output);
 
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Company logo updated", "branding");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Company logo updated", "branding", null, "Settings");
         TempData["Success"] = "Company logo uploaded successfully.";
         return RedirectToAction(nameof(Letterhead));
     }
@@ -540,7 +540,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         }
         // Keep the previous version: approved letters may still reference it
         // through their immutable LetterheadSnapshotJson until their PDF is pinned.
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork replaced", current.Id.ToString(), "A4 portrait PNG; " + artwork.Length + " bytes");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork replaced", current.Id.ToString(), "A4 portrait PNG; " + artwork.Length + " bytes", "Settings");
         TempData["Success"] = "The shared A4 letterhead master artwork has been replaced.";
         return RedirectToAction(nameof(Letterhead));
     }
@@ -555,7 +555,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             current.TemplateArtworkPath = null;
             await db.SaveChangesAsync();
             // Retain the previous asset because issued letters may still reference it.
-            await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork removed", current.Id.ToString(), "Built-in fallback restored; historical asset retained");
+            await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead master artwork removed", current.Id.ToString(), "Built-in fallback restored; historical asset retained", "Settings");
         }
         TempData["Success"] = "The uploaded master artwork was removed. The built-in fallback template is active.";
         return RedirectToAction(nameof(Letterhead));
@@ -581,7 +581,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     public async Task<IActionResult> RemoveCompanyLogo()
     {
         if (LogoExists()) System.IO.File.Delete(BrandingPath);
-        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Company logo removed", "branding");
+        await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Company logo removed", "branding", null, "Settings");
         TempData["Success"] = "Company logo removed.";
         return RedirectToAction(nameof(Letterhead));
     }
