@@ -39,9 +39,4 @@ public class LetterAccessPolicyTests
         var p = LetterAccessPolicy.BuildPredicate(10, false, ["HR"], ["Kochi"]).Compile();
         Assert.False(p(MakeLetter(11, "HR", null)));
     }
-    [Fact] public void UnassignedLegacyLetterIsNotVisibleToAnotherUser()
-    {
-        var p = LetterAccessPolicy.BuildPredicate(10, false, ["HR"], ["Kochi"]).Compile();
-        Assert.False(p(MakeLetter(11, "HR", null)));
-    }
 }
