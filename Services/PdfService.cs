@@ -165,7 +165,6 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                             .FontFamily(bodyFont)
                             .FontSize((float)placeholder.Layout.FontSizePt)
                             .FontColor(Colors.Grey.Darken3);
-                        if (placeholder.Layout.Overflow == "shrink") text.FitArea();
                     }
                 });
 
