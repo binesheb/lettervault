@@ -604,7 +604,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                         x.FontSizePt is < 5 or > 36 ||
                         x.Alignment is not ("left" or "center" or "right") ||
                         x.PageScope is not "every" ||
-                        x.Overflow is not ("wrap" or "shrink" or "hide")))
+                        x.Overflow is not ("wrap" or "shrink" or "hide") ||
+                        !System.Text.RegularExpressions.Regex.IsMatch(x.Color ?? "", "^#[0-9A-Fa-f]{6}$")))
                 {
                     TempData["Error"] = "The placeholder layout is invalid. Check the element positions, dimensions, bindings and formatting.";
                     return RedirectToAction(nameof(Letterhead));
