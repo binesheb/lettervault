@@ -147,7 +147,7 @@
                 <div><h3 class="h6 mb-1">Selectable document placeholders</h3><p class="small text-secondary mb-0">Select an item on the page, drag it to position, and use its corner handle to resize.</p></div>
                 <label class="small">Sample profile
                     <select class="form-select form-select-sm" id="placeholderSampleProfile">
-                        <option value="typical">Typical content</option><option value="long">Long names and addresses</option><option value="sparse">Optional fields missing</option><option value="dense">Dense / multi-page content</option>
+                        <option value="typical">Typical content</option><option value="long">Long names and addresses</option><option value="sparse">Optional fields missing</option><option value="dense">Dense content</option><option value="multi">Three-page stress test</option>
                     </select>
                 </label>
             </div>
@@ -305,6 +305,7 @@
         try { layout = JSON.parse(layoutInput.value || '{"SchemaVersion":1,"Elements":[]}'); }
         catch { layout = { SchemaVersion: 1, Elements: [] }; }
         if (!Array.isArray(layout.Elements)) layout.Elements = [];
+        if (block) block.hidden = layout.Elements.some(x => String(x.Binding || "").startsWith("showroom."));
         let selectedKey = null;
         const profiles = {
             typical: {},
@@ -314,8 +315,9 @@
                 'letter.showroom': 'Palarivattom Corporate Office — Kerala',
                 'letter.subject': 'Regarding the implementation of revised showroom operational procedures and compliance requirements'
             },
-            sparse: { 'letter.recipient.address': '', 'letter.printedBy': '' },
-            dense: { 'letter.subject': 'Detailed operational review and action plan', 'letter.preparedBy': 'B. Sample Employee — Administration Department' }
+            sparse: { 'letter.printedBy': '' },
+            dense: { 'letter.subject': 'Detailed operational review and action plan', 'letter.preparedBy': 'B. Sample Employee — Administration Department' },
+            multi: { 'letter.subject': 'Multi-page correspondence layout stress test', 'letter.reference': 'JSPL/CO/OPERATIONS/2026-27/000001' }
         };
         const persist = () => { layoutInput.value = JSON.stringify(layout); };
         const find = key => layout.Elements.find(x => x.Key === key);
@@ -331,6 +333,8 @@
                 node.style.height = (item.HeightMm / 297 * 100) + '%';
                 node.style.fontSize = Math.max(5, Number(item.FontSizePt) || 9) + 'pt';
                 node.style.textAlign = item.Alignment || 'left';
+                node.style.color = item.Color || '#20252B';
+                if (!item.Visible) return;
                 const values = profiles[profile?.value || 'typical'] || {};
                 const sample = Object.prototype.hasOwnProperty.call(values, item.Binding) ? values[item.Binding] : item.SampleValue;
                 node.textContent = sample || (item.Visible ? item.Label : '');
@@ -374,6 +378,17 @@
                 layer.append(node);
             });
             persist();
+            const bodyArea = document.getElementById('letterheadBodyArea');
+            if (bodyArea) {
+                const bodySamples = {
+                    typical: 'Dear Team,\\n\\nThis is a sample letter body. The text begins below the reserved placeholder area and continues within the configured content boundaries.\\n\\nRegards,',
+                    long: 'Dear Regional Operations Team,\\n\\nThis sample contains a long opening paragraph to test the available writing area, line wrapping, and the spacing between the fixed document fields and flowing content. The content should remain inside the A4 page margins.\\n\\nPlease review the attached operational details and confirm the next steps.',
+                    sparse: 'Dear Sir / Madam,\\n\\nOptional values such as the printed-by name may be absent. The remaining document fields should retain their positions without leaving unwanted blank labels.',
+                    dense: Array(7).fill('This is a dense sample paragraph with enough text to test wrapping, spacing and content flow within the reserved A4 writing area. It should continue naturally without overlapping the stationery footer or fixed placeholders.').join('\\n\\n'),
+                    multi: Array(18).fill('This is a deliberately long paragraph used to stress-test a multi-page letter. The browser composer and QuestPDF must preserve paragraph flow, page margins, fixed stationery and page numbering across continuation pages.').join('\\n\\n')
+                };
+                bodyArea.textContent = bodySamples[profile?.value || 'typical'] || bodySamples.typical;
+            }
             set('bodyTop', inputs.bodyTop.value);
         };
         const selectItem = () => {
