@@ -332,6 +332,10 @@
                 node.style.width = (item.WidthMm / 210 * 100) + '%';
                 node.style.height = (item.HeightMm / 297 * 100) + '%';
                 node.style.fontSize = Math.max(5, Number(item.FontSizePt) || 9) + 'pt';
+                if (item.Overflow === 'shrink' && sample) {
+                    const capacity = Number(item.WidthMm) * Number(item.HeightMm) / (Number(item.FontSizePt) ** 2 * 0.0746);
+                    node.style.fontSize = Math.max(5, Math.min(Number(item.FontSizePt), Number(item.FontSizePt) * Math.sqrt(capacity / String(sample).length))) + 'pt';
+                }
                 node.style.textAlign = item.Alignment || 'left';
                 node.style.color = item.Color || '#20252B';
                 if (!item.Visible) return;
