@@ -38,7 +38,7 @@ Sign in as an Administrator and open **Administration → Company branding & let
 
 ## Showroom master data and letterheads
 
-Users with organization-management permission maintain each showroom's official name, user-facing display name, shortcode, full postal address, state, GSTIN and individual phone number under **Administration → Organization setup**. The user-facing showroom selector displays the configured display name (falling back to the official name) and is limited to the active showrooms assigned to the signed-in user; Superadmin can select all active showrooms; other users are limited to their assigned active showrooms. The creation form orders the fields as **Date → Showroom → Department**. The selected showroom's display name, address, state, GSTIN and phone are included in the letterhead preview and generated PDF. Existing showroom rows are upgraded with nullable fields, so current organization data and issued letters are retained.
+Users with organization-management permission maintain each showroom's official name, shortcode, location, postal address, state, GSTIN, phone and email under **Administration → Organization setup**. The showroom selector displays the official showroom name and is limited to active showrooms assigned to the signed-in user; Superadmin can select all active showrooms, while other users are limited to their active assignments. The creation form orders the fields as **Date → Showroom → Department**. The selected showroom's official name, address, state/location, phone and email are available to the letterhead preview and generated PDF. GSTIN remains showroom master data and is not currently a semantic letterhead placeholder.
 
 ## Correspondence workflow
 
