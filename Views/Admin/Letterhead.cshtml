@@ -66,6 +66,7 @@
             <input type="hidden" asp-for="Id" />
             <input type="hidden" asp-for="Name" />
             <input type="hidden" asp-for="PlaceholderLayoutJson" id="placeholderLayoutJson" />
+            <input type="hidden" id="defaultPlaceholderLayout" value="@LetterheadPlaceholderLayout.DefaultJson" />
             @if ((bool)(ViewBag.HasSemanticShowroomPlaceholders ?? false)) {
                 <input type="hidden" asp-for="HeaderDetailsLeftPercent" />
                 <input type="hidden" asp-for="HeaderDetailsTopPercent" />
@@ -157,6 +158,7 @@
         <section class="card card-body mt-3" id="placeholderEditor">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div><h3 class="h6 mb-1">Selectable document placeholders</h3><p class="small text-secondary mb-0">Select an item on the page, drag it to position, and use its corner handle to resize.</p></div>
+                <div><button class="btn btn-sm btn-outline-secondary" type="button" id="resetPlaceholderLayout" disabled="@(!User.IsInRole("Superadmin"))">Restore default placeholders</button></div>
                 <label class="small">Sample profile
                     <select class="form-select form-select-sm" id="placeholderSampleProfile">
                         <option value="typical">Typical content</option><option value="long">Long names and addresses</option><option value="sparse">Optional fields missing</option><option value="dense">Dense content</option><option value="multi">Three-page stress test</option>
@@ -468,6 +470,13 @@
             } else item[key] = input.value;
             persist(); render(); selectItem();
         }));
+        document.getElementById('resetPlaceholderLayout')?.addEventListener('click', () => {
+            try {
+                layout = JSON.parse(document.getElementById('defaultPlaceholderLayout').value);
+                selectedKey = null;
+                render(); selectItem();
+            } catch { }
+        });
         profile?.addEventListener('change', render);
         render(); selectItem();
     }
