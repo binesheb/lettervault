@@ -86,5 +86,10 @@ public static class PermissionCatalog
         }
         options.AddPolicy(SuperadminPolicy, policy =>
             policy.RequireAssertion(context => context.User.IsInRole("Superadmin")));
+        options.AddPolicy("letterhead.artwork.view", policy =>
+            policy.RequireAssertion(context =>
+                context.User.IsInRole("Superadmin") ||
+                context.User.HasClaim(ClaimType, "settings.manage") ||
+                context.User.HasClaim(ClaimType, "letters.view")));
     }
 }
