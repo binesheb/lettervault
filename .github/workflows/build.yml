@@ -17,6 +17,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Install PDF inspection tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Restore
         run: dotnet restore LetterVault.csproj
       - name: Audit NuGet vulnerabilities
@@ -393,6 +397,12 @@ jobs:
           PDF_STATUS="$(curl --silent --show-error --output "$PDF_FILE" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LETTER_ID")"
           [[ "$PDF_STATUS" == "200" ]] || { echo "PDF download failed with HTTP $PDF_STATUS."; exit 1; }
           [[ "$(head -c 4 "$PDF_FILE")" == "%PDF" ]] || { echo "Generated PDF does not have a valid PDF signature."; exit 1; }
+          PDF_INFO="$(pdfinfo "$PDF_FILE")"
+          grep -Eq '^Page size: +595([.][0-9]+)? x 842([.][0-9]+)? pts \\(A4\\)' <<<"$PDF_INFO" || { echo "Generated PDF is not A4 portrait: $PDF_INFO"; exit 1; }
+          PDF_PAGE_COUNT="$(awk -F: '/^Pages:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<<"$PDF_INFO")"
+          [[ "$PDF_PAGE_COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "Generated PDF has no pages."; exit 1; }
+          pdftotext "$PDF_FILE" - | grep -q "CI Reference and PDF Test" || { echo "Generated PDF is missing the letter subject text."; exit 1; }
+          echo "Generated PDF page size, page count and searchable text verified."
           SNAPSHOT_ASSET="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT (\"LetterheadSnapshotJson\"::jsonb ->> 'TemplateArtworkPath') FROM \"Letters\" WHERE \"Id\" = $LETTER_ID" | tr -d '[:space:]')"
           [[ "$SNAPSHOT_ASSET" == letterhead-master-*.png ]] || { echo "Approved letter did not capture the master artwork version."; exit 1; }
           docker compose exec -T lettervault sh -c 'test -f "$LETTERVAULT_BRANDING_PATH/$1"' sh "$SNAPSHOT_ASSET" || { echo "The captured master artwork asset was not retained."; exit 1; }
