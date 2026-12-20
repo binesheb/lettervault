@@ -42,18 +42,24 @@ function tokenFrom(html) {
   return match ? match[1] : '';
 }
 
-export default function () {
+export function setup() {
   const loginPage = http.get(base + '/Account/Login');
   const loginToken = tokenFrom(loginPage.body || '');
+  if (!loginToken) throw new Error('Could not retrieve the login anti-forgery token.');
   const login = http.post(base + '/Account/Login', {
     __RequestVerificationToken: loginToken,
     username,
     password,
   }, { redirects: 0 });
-  const loginOk = check(login, { 'login accepted': r => r.status === 302 });
-  failedChecks.add(!loginOk);
-  if (!loginOk) return;
+  const authCookie = login.cookies['LetterVault.Auth']?.[0]?.value;
+  if (login.status !== 302 || !authCookie) throw new Error('Load-test account login failed.');
+  return { authCookie };
+}
 
+export default function (data) {
+  // Authenticate once in setup and reuse the signed cookie across VUs so the
+  // per-IP login throttle is not mistaken for application workload capacity.
+  http.cookieJar().set(base, 'LetterVault.Auth', data.authCookie, { path: '/', secure: base.startsWith('https://') });
   const dashboard = http.get(base + '/Dashboard');
   dashboardDuration.add(dashboard.timings.duration);
   const dashboardOk = check(dashboard, { 'dashboard available': r => r.status === 200 });
