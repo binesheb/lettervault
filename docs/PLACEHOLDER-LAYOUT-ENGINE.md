@@ -80,3 +80,10 @@ Store the layout definition in a dedicated database column on LetterHeads and in
 - A layout change after approval does not change an issued document.
 - Migration succeeds on an existing PostgreSQL installation and on a fresh installation.
 - Automated tests cover schema validation, coordinate conversion, page scopes, snapshot compatibility and long-content overflow.
+
+
+## Compatibility and rollout
+
+The PostgreSQL baseline includes `PlaceholderLayoutJson`. Application startup also performs an idempotent `ADD COLUMN IF NOT EXISTS` and backfills only empty legacy rows, so databases that already recorded the single baseline migration are upgraded without adding a second EF migration. Existing customised layouts are not overwritten.
+
+New approval snapshots include the normalized semantic layout. Legacy snapshots without that field remain on the legacy renderer path rather than silently adopting today's default layout. This protects previously issued documents if an old PDF must be regenerated.
