@@ -85,6 +85,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             ["letter.printedBy"] = printedBy ?? "",
             ["showroom.name"] = showroomName,
             ["showroom.address"] = showroom?.Address ?? "",
+            ["showroom.state"] = string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x))),
             ["showroom.phone"] = showroom?.Phone ?? "",
             ["showroom.email"] = showroom?.Email ?? ""
         };
@@ -123,30 +124,33 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 page.Background().Layers(layers =>
                 {
                     layers.PrimaryLayer().Image(templateArtwork).FitUnproportionally();
-                    layers.Layer()
-                        .PaddingLeft(leftMm, Unit.Millimetre)
-                        .PaddingTop(topMm, Unit.Millimetre)
-                        .Width(widthMm, Unit.Millimetre)
-                        .Height(heightMm, Unit.Millimetre)
-                        .AlignMiddle()
-                        .Column(details =>
-                        {
-                            details.Spacing(0);
-                            foreach (var (line, index) in dynamicLines.Select((value, index) => (value, index)))
+                    if (!placeholders.Any(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal)))
+                    {
+                        layers.Layer()
+                            .PaddingLeft(leftMm, Unit.Millimetre)
+                            .PaddingTop(topMm, Unit.Millimetre)
+                            .Width(widthMm, Unit.Millimetre)
+                            .Height(heightMm, Unit.Millimetre)
+                            .AlignMiddle()
+                            .Column(details =>
                             {
-                                var item = details.Item();
-                                item = render.HeaderDetailsAlignment switch
+                                details.Spacing(0);
+                                foreach (var (line, index) in dynamicLines.Select((value, index) => (value, index)))
                                 {
-                                    "left" => item.AlignLeft(),
-                                    "center" => item.AlignCenter(),
-                                    _ => item.AlignRight()
-                                };
-                                var text = item.Text(line!).FontFamily("Clash Grotesk")
-                                    .FontSize((float)render.HeaderDetailsFontSizePt)
-                                    .FontColor(Color.FromHex(render.HeaderDetailsColor));
-                                if (index == 0) text.Bold();
-                            }
-                        });
+                                    var item = details.Item();
+                                    item = render.HeaderDetailsAlignment switch
+                                    {
+                                        "left" => item.AlignLeft(),
+                                        "center" => item.AlignCenter(),
+                                        _ => item.AlignRight()
+                                    };
+                                    var text = item.Text(line!).FontFamily("Clash Grotesk")
+                                        .FontSize((float)render.HeaderDetailsFontSizePt)
+                                        .FontColor(Color.FromHex(render.HeaderDetailsColor));
+                                    if (index == 0) text.Bold();
+                                }
+                            });
+                    }
                     foreach (var placeholder in placeholders)
                     {
                         var item = layers.Layer()
