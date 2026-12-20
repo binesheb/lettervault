@@ -19,6 +19,9 @@ APP_USER="$(docker inspect --format '{{.Config.User}}' lettervault)"
 [[ "$APP_USER" == "1654" || "$APP_USER" == "1654:1654" ]] || { echo "Application container is not running as the non-root UID 1654: $APP_USER"; exit 1; }
 docker compose exec -T lettervault sh -ec 'test -w /app/App_Data/letters && test -w /app/App_Data/branding' || { echo "Non-root application user cannot write to persistent volumes."; exit 1; }
 echo "Verified non-root application identity and persistent-volume write access."
+docker compose run --rm --no-deps --cap-add CHOWN --user 0 --entrypoint /bin/sh lettervault -ec 'mkdir -p /app/App_Data/letters /app/App_Data/branding && chown -R "${APP_UID:-1654}:${APP_UID:-1654}" /app/App_Data/letters /app/App_Data/branding'
+docker compose exec -T lettervault sh -ec 'test -w /app/App_Data/letters && test -w /app/App_Data/branding'
+echo "Verified installer/updater non-root volume ownership repair command."
 PUBLISHED_APP_PORT="$(docker compose port lettervault 8080)"
 [[ "$PUBLISHED_APP_PORT" == 127.0.0.1:* ]] || { echo "Application port is not loopback-only: $PUBLISHED_APP_PORT"; exit 1; }
 echo "Verified loopback-only application binding: $PUBLISHED_APP_PORT"
