@@ -78,6 +78,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             double.IsFinite(x.FontSizePt) &&
             x.Xmm >= 0 && x.Ymm >= 0 && x.WidthMm > 0 && x.HeightMm > 0 &&
             x.Xmm + x.WidthMm <= 210 && x.Ymm + x.HeightMm <= 297 &&
+            (x.Binding is not ("letter.preparedBy" or "letter.printedBy") || x.Ymm + x.HeightMm <= 279) &&
             x.FontSizePt is >= 5 and <= 36 &&
             (x.Alignment is "left" or "center" or "right") &&
             x.PageScope == "every" &&
