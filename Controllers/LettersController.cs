@@ -72,6 +72,21 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             ModelState.AddModelError(nameof(input.Department), "Select a department assigned to your account.");
         if (string.IsNullOrWhiteSpace(input.Showroom) || !showrooms.Any(x => x.Name == input.Showroom.Trim()))
             ModelState.AddModelError(nameof(input.Showroom), "Select a showroom assigned to your account.");
+        else
+        {
+            var selectedShowroom = await db.Showrooms.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Name == input.Showroom.Trim() && x.IsActive);
+            if (selectedShowroom is null ||
+                string.IsNullOrWhiteSpace(selectedShowroom.Address) ||
+                string.IsNullOrWhiteSpace(selectedShowroom.State) ||
+                string.IsNullOrWhiteSpace(selectedShowroom.Country) ||
+                string.IsNullOrWhiteSpace(selectedShowroom.PostalCode) ||
+                string.IsNullOrWhiteSpace(selectedShowroom.Phone) ||
+                string.IsNullOrWhiteSpace(selectedShowroom.Email) ||
+                string.IsNullOrWhiteSpace(selectedShowroom.Website))
+                ModelState.AddModelError(nameof(input.Showroom),
+                    "This showroom's letterhead contact details are incomplete. Ask an Organization Manager to complete its address, state, country, PIN, phone, email and website before creating a letter.");
+        }
         if (!ModelState.IsValid)
         {
             ViewBag.Departments = departments;
