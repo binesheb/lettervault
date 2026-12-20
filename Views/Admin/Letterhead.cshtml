@@ -67,7 +67,7 @@
             <input type="hidden" asp-for="Name" />
             <input type="hidden" asp-for="PlaceholderLayoutJson" id="placeholderLayoutJson" />
             <h2 class="h5 mb-1">02 · Placeholder layout</h2>
-            <p class="small text-secondary">Select a showroom, drag the contact block, and position the two horizontal content-boundary lines. The area between those lines is the permitted letter-content region.</p>
+            <p class="small text-secondary">Select any placeholder on the A4 canvas, drag to position it, and resize from its corner. The blue and orange boundaries control the flowing letter-content area.</p>
             <div class="mb-3">
                 <label class="form-label" for="previewShowroom">Preview showroom</label>
                 <select class="form-select" id="previewShowroom">
@@ -77,6 +77,7 @@
                 </select>
             </div>
             <fieldset class="border rounded p-3 mb-3" disabled="@(!User.IsInRole("Superadmin"))">
+                @if (!((bool)(ViewBag.HasSemanticShowroomPlaceholders ?? false))) {
                 <legend class="float-none w-auto px-2 fs-6 fw-semibold">Showroom details placeholder</legend>
                 <div class="mb-3"><label asp-for="HeaderDetailsLeftPercent" class="form-label">Horizontal position <output id="leftValue">@Model.HeaderDetailsLeftPercent.ToString("0.0")%</output></label><input asp-for="HeaderDetailsLeftPercent" class="form-range" type="range" min="0" max="95" step="0.5" data-layout="left"/></div>
                 <div class="mb-3"><label asp-for="HeaderDetailsTopPercent" class="form-label">Vertical position <output id="topValue">@Model.HeaderDetailsTopPercent.ToString("0.0")%</output></label><input asp-for="HeaderDetailsTopPercent" class="form-range" type="range" min="0" max="20" step="0.1" data-layout="top"/></div>
@@ -87,6 +88,7 @@
                     <div class="col-6"><label asp-for="HeaderDetailsColor" class="form-label">Text colour</label><input asp-for="HeaderDetailsColor" class="form-control form-control-color w-100" type="color" data-layout="color"/></div>
                     <div class="col-6"><label asp-for="HeaderDetailsAlignment" class="form-label">Text alignment</label><select asp-for="HeaderDetailsAlignment" class="form-select" data-layout="align"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></div>
                 </div>
+                }
                 <hr />
                 <div class="row g-2">
                     <div class="col-6"><label asp-for="BodyTopMarginMm" class="form-label">Minimum content top margin (mm)</label><input asp-for="BodyTopMarginMm" class="form-control" type="number" min="30" max="220" step="0.5"/></div>
