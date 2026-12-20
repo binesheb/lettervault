@@ -178,7 +178,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     .PaddingTop((float)placeholderContentStartMm, Unit.Millimetre)
                     .PaddingLeft(20, Unit.Millimetre)
                     .PaddingRight(20, Unit.Millimetre)
-                    .PaddingBottom((float)Math.Max(0, render.BodyBottomMarginMm - 18), Unit.Millimetre)
+                    .PaddingBottom((float)Math.Max(0, placeholderContentBottomMm - 18), Unit.Millimetre)
                     .Column(column =>
                     {
                         column.Spacing(8);
