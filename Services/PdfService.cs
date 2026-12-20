@@ -45,13 +45,13 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
 
         var sanitizer = new HtmlSanitizer();
-        sanitizer.AllowedSchemes.Add("data");
         var safeBody = sanitizer.Sanitize(letter.ContentHtml ?? "");
         var bodyDocument = new HtmlDocument();
         bodyDocument.LoadHtml("<div>" + safeBody + "</div>");
         var bodyRoot = bodyDocument.DocumentNode.SelectSingleNode("//div") ?? bodyDocument.DocumentNode;
 
         var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+        var contentImageRoot = ContentImageStorage.GetDirectory(config, environment);
         var headerPath = Path.Combine(webRoot, "images", "letterhead", "jayalakshmi-header-strip.png");
         var watermarkPath = Path.Combine(webRoot, "images", "letterhead", "jayalakshmi-mnemonic-watermark.png");
         var headerStrip = File.Exists(headerPath) ? await File.ReadAllBytesAsync(headerPath) : null;
@@ -182,7 +182,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     .Column(column =>
                     {
                         column.Spacing(8);
-                        RenderChildren(column, bodyRoot.ChildNodes, webRoot);
+                        RenderChildren(column, bodyRoot.ChildNodes, webRoot, contentImageRoot);
                     });
                 page.Footer().Height(18, Unit.Millimetre).AlignCenter()
                     .PaddingBottom(6, Unit.Millimetre)
@@ -332,7 +332,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         }
     }
 
-    private static void RenderChildren(ColumnDescriptor column, HtmlNodeCollection nodes, string webRoot)
+    private static void RenderChildren(ColumnDescriptor column, HtmlNodeCollection nodes, string webRoot, string contentImageRoot)
     {
         foreach (var node in nodes)
         {
@@ -345,7 +345,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             }
             if (node.Name.Equals("img", StringComparison.OrdinalIgnoreCase))
             {
-                var bytes = ResolveImage(node.GetAttributeValue("src", ""), webRoot);
+                var bytes = ResolveImage(node.GetAttributeValue("src", ""), webRoot, contentImageRoot);
                 if (bytes is { Length: > 0 }) column.Item().MaxHeight(420).Image(bytes).FitArea();
                 continue;
             }
@@ -379,7 +379,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 if (images is not null)
                     foreach (var image in images)
                     {
-                        var bytes = ResolveImage(image.GetAttributeValue("src", ""), webRoot);
+                        var bytes = ResolveImage(image.GetAttributeValue("src", ""), webRoot, contentImageRoot);
                         if (bytes is { Length: > 0 }) column.Item().MaxHeight(420).Image(bytes).FitArea();
                     }
                 continue;
@@ -390,20 +390,29 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 if (!string.IsNullOrWhiteSpace(value)) column.Item().Text(value);
                 continue;
             }
-            if (node.HasChildNodes) RenderChildren(column, node.ChildNodes, webRoot);
+            if (node.HasChildNodes) RenderChildren(column, node.ChildNodes, webRoot, contentImageRoot);
         }
     }
 
-    private static byte[]? ResolveImage(string source, string webRoot)
+    private static byte[]? ResolveImage(string source, string webRoot, string contentImageRoot)
     {
         if (string.IsNullOrWhiteSpace(source)) return null;
         try
         {
-            if (source.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+            const string imageRoute = "/Letters/ContentImage/";
+            if (source.StartsWith(imageRoute, StringComparison.Ordinal))
             {
-                var comma = source.IndexOf(',');
-                if (comma < 0 || !source[..comma].Contains(";base64", StringComparison.OrdinalIgnoreCase)) return null;
-                return Convert.FromBase64String(source[(comma + 1)..]);
+                var fileName = source[imageRoute.Length..];
+                if (fileName.Length is < 10 or > 80 ||
+                    fileName.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '-' and not '.') ||
+                    !(fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)))
+                    return null;
+                var storedPath = Path.GetFullPath(Path.Combine(contentImageRoot, fileName));
+                var root = Path.GetFullPath(contentImageRoot);
+                if (!storedPath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(storedPath))
+                    return null;
+                var bytes = File.ReadAllBytes(storedPath);
+                return ContentImageStorage.TryValidate(bytes, out _, out _) ? bytes : null;
             }
             if (source.StartsWith('/') && !source.StartsWith("//"))
             {
