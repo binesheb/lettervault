@@ -31,8 +31,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
         try
         {
             var layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(json);
-            if (layout is null || layout.SchemaVersion != CurrentSchemaVersion ||
-                layout.Elements is null || layout.Elements.Count == 0)
+            if (layout is null || !IsValid(layout))
                 return DefaultJson;
             return JsonSerializer.Serialize(layout);
         }
@@ -40,6 +39,34 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
         {
             return DefaultJson;
         }
+    }
+
+    public static bool IsValid(LetterheadPlaceholderLayout layout)
+    {
+        var supportedBindings = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "letter.reference", "letter.date", "letter.department", "letter.showroom",
+            "letter.subject", "letter.preparedBy", "letter.printedBy",
+            "showroom.name", "showroom.address", "showroom.state", "showroom.phone", "showroom.email"
+        };
+        if (layout.SchemaVersion != CurrentSchemaVersion || layout.Elements is null ||
+            layout.Elements.Count is 0 or > 40 ||
+            layout.Elements.Select(x => x.Key).Distinct(StringComparer.Ordinal).Count() != layout.Elements.Count)
+            return false;
+        return layout.Elements.All(x =>
+            !string.IsNullOrWhiteSpace(x.Key) && x.Key.Length <= 80 &&
+            supportedBindings.Contains(x.Binding) && x.Binding.Length <= 120 &&
+            (x.SampleValue?.Length ?? 0) <= 2000 &&
+            double.IsFinite(x.Xmm) && double.IsFinite(x.Ymm) &&
+            double.IsFinite(x.WidthMm) && double.IsFinite(x.HeightMm) &&
+            double.IsFinite(x.FontSizePt) &&
+            x.Xmm >= 0 && x.Ymm >= 0 && x.WidthMm > 0 && x.HeightMm > 0 &&
+            x.Xmm + x.WidthMm <= 210 && x.Ymm + x.HeightMm <= 297 &&
+            x.FontSizePt is >= 5 and <= 36 &&
+            x.Alignment is "left" or "center" or "right" &&
+            x.PageScope == "every" &&
+            x.Overflow is "wrap" or "shrink" or "hide" &&
+            System.Text.RegularExpressions.Regex.IsMatch(x.Color ?? "", "^#[0-9A-Fa-f]{6}$"));
     }
 
     public double ResolveContentStartMm(double configuredStartMm)
