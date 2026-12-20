@@ -26,7 +26,7 @@ public class LetterAccessPolicyTests
         Assert.True(p(MakeLetter(11, "Finance", "Thrissur")));
         Assert.False(p(MakeLetter(11, "Finance", "Calicut")));
     }
-    [Fact] public void AdministratorHasNoGlobalBypassAndStillRequiresAssignedScope()
+    [Fact] public void NonSuperadminHasNoGlobalBypassAndStillRequiresAssignedScope()
     {
         var p = LetterAccessPolicy.BuildPredicate(10, ["HR"], ["Kochi"]).Compile();
         Assert.True(p(MakeLetter(10, "Finance", "Thrissur")));
