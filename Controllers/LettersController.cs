@@ -392,8 +392,6 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.PreviewShowroom = showrooms.FirstOrDefault(x => x.Name == showroomName) ?? showrooms.FirstOrDefault();
         ViewBag.PreviewCompanyName = snapshot?.CompanyName ??
             (string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name);
-        ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
-        ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
         ViewBag.PreviewFooterLocations = snapshot?.FooterLocations ?? head?.FooterLocations ?? "";
         ViewBag.PreviewCompanyGSTIN = snapshot?.CompanyGSTIN ?? head?.CompanyGSTIN ?? "";
         ViewBag.PreviewCompanyCIN = snapshot?.CompanyCIN ?? head?.CompanyCIN ?? "";
@@ -421,15 +419,6 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.BodyBottomMarginMm = layout.ResolveContentBottomMm(snapshot?.BodyBottomMarginMm ?? head?.BodyBottomMarginMm ?? 27);
         ViewBag.PreviewPlaceholderLayoutJson = layoutJson;
     }
-    private static string ToPreviewText(string html)
-    {
-        var safe = new HtmlSanitizer().Sanitize(html ?? "");
-        safe = System.Text.RegularExpressions.Regex.Replace(safe, @"<(br|/p|/div|/li|/h[1-6]|/tr|/blockquote)\b[^>]*>", Environment.NewLine, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        safe = System.Text.RegularExpressions.Regex.Replace(safe, "<[^>]+>", " ");
-        var decoded = System.Net.WebUtility.HtmlDecode(safe).Replace("\u00a0", " ");
-        return System.Text.RegularExpressions.Regex.Replace(decoded, @"[ \t]+", " ").Replace(" \r\n", "\r\n").Trim();
-    }
-
     private async Task<byte[]> GetIssuedPdfAsync(Letter letter)
     {
         var directory = Path.GetFullPath(configuration["LETTERVAULT_STORAGE_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "letters"));
