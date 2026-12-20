@@ -63,6 +63,15 @@ export default function () {
   searchDuration.add(search.timings.duration);
   const searchOk = check(search, { 'search available': r => r.status === 200 });
   failedChecks.add(!searchOk);
+  const letterIdMatch = (search.body || '').match(/href="\\/Letters\\/Details\\/(\\d+)"/);
+  if (letterIdMatch) {
+    const pdf = http.get(base + '/Letters/Pdf/' + letterIdMatch[1]);
+    pdfDuration.add(pdf.timings.duration);
+    const pdfOk = check(pdf, { 'approved PDF available': r => r.status === 200 && (r.body || '').startsWith('%PDF') });
+    failedChecks.add(!pdfOk);
+  } else {
+    failedChecks.add(true);
+  }
 
   const createPage = http.get(base + '/Letters/Create');
   const createToken = tokenFrom(createPage.body || '');
