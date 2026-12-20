@@ -6,6 +6,7 @@ cd "$APP_DIR"
 fail(){ printf '[LetterVault Restore] ERROR: %s\n' "$*" >&2; exit 1; }
 command -v docker >/dev/null 2>&1 || fail "Docker is required."
 command -v flock >/dev/null 2>&1 || fail "flock is required."
+command -v curl >/dev/null 2>&1 || fail "curl is required for the post-restore health check."
 [[ -f .env && -f docker-compose.yml ]] || fail "Run from an installed LetterVault checkout with .env."
 docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required."
 BACKUP_DIR="${1:-}"
