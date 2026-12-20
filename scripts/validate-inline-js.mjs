@@ -4,7 +4,8 @@ const files = [
   "Views/Admin/Letterhead.cshtml",
   "Views/Shared/_LetterheadLayer.cshtml",
   "Views/Letters/Create.cshtml",
-  "Views/Letters/_Form.cshtml"
+  "Views/Letters/_Form.cshtml",
+  "Views/Shared/_Layout.cshtml"
 ];
 
 let checked = 0;
