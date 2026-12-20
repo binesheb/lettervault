@@ -59,9 +59,9 @@ The init script runs only when PostgreSQL initialises an empty data directory. C
 
 | Volume | Contents |
 |---|---|
-| lettervault_postgres_data | PostgreSQL database cluster |
-| lettervault_files | Generated correspondence PDFs |
-| lettervault_branding | Uploaded company logo and branding assets |
+| `postgres_data` → `lettervault_postgres_data` | PostgreSQL database cluster |
+| `lettervault_files` → `lettervault_lettervault_files` | Generated correspondence PDFs |
+| `lettervault_branding` → `lettervault_lettervault_branding` | Uploaded company logo and branding assets |
 
 All three volumes must be backed up and restored as a coordinated application set. PostgreSQL is not exposed on host port 5432. The app's published HTTP port is operator-configurable; the installer currently selects trusted-LAN HTTP. Firewall rules are external to Compose and must be restricted to trusted clients. HTTPS through Nginx is required before broader access.
 
