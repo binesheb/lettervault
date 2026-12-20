@@ -4,7 +4,7 @@ namespace LetterVault.Models;
 
 /// <summary>
 /// Immutable rendering settings captured at approval. This keeps the approved
-/// stationery and its asset version stable if the active corporate master changes.
+/// stationery, semantic placeholder layout and asset version stable if the active master changes.
 /// </summary>
 public sealed record LetterheadRenderSnapshot(
     string CompanyName,
@@ -20,7 +20,8 @@ public sealed record LetterheadRenderSnapshot(
     double BodyBottomMarginMm,
     string FooterLocations,
     string CompanyGSTIN,
-    string CompanyCIN)
+    string CompanyCIN,
+    string? PlaceholderLayoutJson = null)
 {
     public static LetterheadRenderSnapshot From(LetterHead? head, string? fallbackCompanyName = null)
     {
@@ -38,7 +39,8 @@ public sealed record LetterheadRenderSnapshot(
             head?.BodyBottomMarginMm ?? 27,
             string.IsNullOrWhiteSpace(head?.FooterLocations) ? "KOCHI | TRIVANDRUM | THRISSUR | CALICUT | MANGALORE" : head.FooterLocations.Trim(),
             string.IsNullOrWhiteSpace(head?.CompanyGSTIN) ? "32AABCJ9829N1Z3" : head.CompanyGSTIN.Trim(),
-            string.IsNullOrWhiteSpace(head?.CompanyCIN) ? "U52321KL1994PTC007763" : head.CompanyCIN.Trim());
+            string.IsNullOrWhiteSpace(head?.CompanyCIN) ? "U52321KL1994PTC007763" : head.CompanyCIN.Trim(),
+            string.IsNullOrWhiteSpace(head?.PlaceholderLayoutJson) ? LetterheadPlaceholderLayout.DefaultJson : head.PlaceholderLayoutJson);
     }
 
     public static LetterheadRenderSnapshot FromJson(string? json, LetterHead? current, string? fallbackCompanyName = null)
@@ -48,7 +50,8 @@ public sealed record LetterheadRenderSnapshot(
             try
             {
                 var saved = JsonSerializer.Deserialize<LetterheadRenderSnapshot>(json);
-                if (saved is not null) return saved;
+                if (saved is not null)
+                    return saved with { PlaceholderLayoutJson = saved.PlaceholderLayoutJson ?? LetterheadPlaceholderLayout.DefaultJson };
             }
             catch (JsonException) { }
         }
