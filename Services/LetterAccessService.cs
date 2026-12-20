@@ -20,6 +20,6 @@ public sealed class LetterAccessService(AppDbContext db)
         showrooms.AddRange(await db.Users.AsNoTracking()
             .Where(x => x.Id == userId && x.ShowroomId != null && x.Showroom!.IsActive)
             .Select(x => x.Showroom!.Name).ToListAsync());
-        return query.Where(LetterAccessPolicy.BuildPredicate(userId, false, departments, showrooms));
+        return query.Where(LetterAccessPolicy.BuildPredicate(userId, departments, showrooms));
     }
 }
