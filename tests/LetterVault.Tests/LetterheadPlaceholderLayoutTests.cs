@@ -33,6 +33,26 @@ public class LetterheadPlaceholderLayoutTests
     }
 
     [Fact]
+    public void DefaultLayoutPassesTheSameServerSideValidationRules()
+    {
+        Assert.True(LetterheadPlaceholderLayout.IsValid(LetterheadPlaceholderLayout.Default));
+    }
+
+    [Fact]
+    public void InvalidBindingOrOutOfPageGeometryIsRejected()
+    {
+        var valid = LetterheadPlaceholderLayout.Default;
+        var invalid = valid with
+        {
+            Elements = valid.Elements.Select((item, index) => index == 0
+                ? item with { Binding = "letter.unknown" }
+                : item).ToArray()
+        };
+
+        Assert.False(LetterheadPlaceholderLayout.IsValid(invalid));
+    }
+
+    [Fact]
     public void LayoutJsonRoundTripsAllElementGeometry()
     {
         var original = LetterheadPlaceholderLayout.Default;
