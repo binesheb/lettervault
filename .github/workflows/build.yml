@@ -398,7 +398,7 @@ jobs:
           [[ "$PDF_STATUS" == "200" ]] || { echo "PDF download failed with HTTP $PDF_STATUS."; exit 1; }
           [[ "$(head -c 4 "$PDF_FILE")" == "%PDF" ]] || { echo "Generated PDF does not have a valid PDF signature."; exit 1; }
           PDF_INFO="$(pdfinfo "$PDF_FILE")"
-          grep -Eq '^Page size: +595([.][0-9]+)? x 84[0-2]([.][0-9]+)? pts \\(A4\\)' <<<"$PDF_INFO" || { echo "Generated PDF is not A4 portrait: $PDF_INFO"; exit 1; }
+          grep -Eq '^Page size: +595([.][0-9]+)? x 84[0-2]([.][0-9]+)? pts \(A4\)' <<<"$PDF_INFO" || { echo "Generated PDF is not A4 portrait: $PDF_INFO"; exit 1; }
           PDF_PAGE_COUNT="$(awk -F: '/^Pages:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<<"$PDF_INFO")"
           [[ "$PDF_PAGE_COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "Generated PDF has no pages."; exit 1; }
           pdftotext "$PDF_FILE" - | grep -q "CI Reference and PDF Test" || { echo "Generated PDF is missing the letter subject text."; exit 1; }
