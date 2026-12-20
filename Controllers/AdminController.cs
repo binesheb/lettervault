@@ -583,9 +583,15 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             try
             {
                 var layout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(input.PlaceholderLayoutJson ?? "");
+                var supportedBindings = new HashSet<string>(StringComparer.Ordinal)
+                {
+                    "letter.reference", "letter.date", "letter.department", "letter.showroom",
+                    "letter.subject", "letter.body", "letter.preparedBy", "letter.printedBy",
+                    "showroom.name", "showroom.address", "showroom.phone", "showroom.email"
+                };
                 if (layout is null || layout.SchemaVersion != LetterheadPlaceholderLayout.CurrentSchemaVersion ||
                     layout.Elements is null || layout.Elements.Count > 40 ||
-                    layout.Elements.Any(x => string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Binding) ||
+                    layout.Elements.Any(x => string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Binding) || !supportedBindings.Contains(x.Binding) ||
                         x.Key.Length > 80 || x.Binding.Length > 120 || x.SampleValue?.Length > 2000 ||
                         !double.IsFinite(x.Xmm) || !double.IsFinite(x.Ymm) || !double.IsFinite(x.WidthMm) ||
                         !double.IsFinite(x.HeightMm) || !double.IsFinite(x.FontSizePt) ||
