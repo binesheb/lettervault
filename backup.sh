@@ -22,7 +22,11 @@ APP_WAS_RUNNING=0
 if docker compose ps --status running --services | grep -qx lettervault; then APP_WAS_RUNNING=1; fi
 RESTART_APP=0
 restore_app(){ if [[ "$RESTART_APP" == 1 && "$APP_WAS_RUNNING" == 1 ]]; then docker compose start lettervault >/dev/null || true; fi; }
-trap restore_app EXIT
+cleanup(){
+  if [[ ! -s "$BACKUP_DIR/SHA256SUMS" ]]; then rm -rf -- "$BACKUP_DIR"; fi
+  restore_app
+}
+trap cleanup EXIT
 
 docker compose ps --status running --services | grep -qx postgres || fail "PostgreSQL must be running before backup."
 if [[ "$APP_WAS_RUNNING" == 1 ]]; then
