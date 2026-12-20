@@ -35,4 +35,11 @@ if (!studio.includes("const effectiveValue = direction === 1") ||
   throw new Error("Boundary dragging must begin from the effective visible guide position.");
 }
 
+const letterForm = fs.readFileSync("Views/Letters/_Form.cshtml", "utf8");
+const legacyShowroomBlock = letterForm.indexOf("const block = page.querySelector('#previewShowroomDetailsBlock')");
+const nullGuard = letterForm.indexOf("if (!block) return;", legacyShowroomBlock);
+if (legacyShowroomBlock < 0 || nullGuard < legacyShowroomBlock) {
+  throw new Error("The legacy showroom preview updater must tolerate semantic layouts with no legacy showroom block.");
+}
+
 console.log(`Validated ${checked} inline JavaScript blocks across ${files.length} Razor views and checked Letterhead Studio interaction invariants.`);
