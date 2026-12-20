@@ -31,8 +31,10 @@ public static class PermissionCatalog
         ["audit.view"] = "Audit log — view"
     };
 
-    public static bool RequiresOrganizationScope(string? permissionProfile) =>
-        permissionProfile is "User" or "ReadOnly" or "Custom";
+    public static bool RequiresOrganizationScope(string? permissionProfile, IReadOnlyCollection<string>? permissions = null) =>
+        permissionProfile is "User" or "ReadOnly" ||
+        (permissionProfile == "Custom" && permissions?.Any(permission =>
+            permission.StartsWith("letters.", StringComparison.Ordinal)) == true);
 
     public static string[] Defaults(string profile) => profile switch
     {
