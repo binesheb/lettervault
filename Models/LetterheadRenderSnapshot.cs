@@ -51,7 +51,7 @@ public sealed record LetterheadRenderSnapshot(
             {
                 var saved = JsonSerializer.Deserialize<LetterheadRenderSnapshot>(json);
                 if (saved is not null)
-                    return saved with { PlaceholderLayoutJson = string.IsNullOrWhiteSpace(saved.PlaceholderLayoutJson) ? LetterheadPlaceholderLayout.EmptyJson : LetterheadPlaceholderLayout.NormalizeJson(saved.PlaceholderLayoutJson) };
+                    return saved with { PlaceholderLayoutJson = LetterheadPlaceholderLayout.NormalizeSnapshotJson(saved.PlaceholderLayoutJson) };
             }
             catch (JsonException) { }
         }
