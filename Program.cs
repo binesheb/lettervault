@@ -70,7 +70,15 @@ builder.Services.AddRateLimiter(options =>
                 AutoReplenishment = true
             }));
 });
-QuestPDF.Settings.License = LicenseType.Community;
+var questPdfLicense = builder.Configuration["LETTERVAULT_QUESTPDF_LICENSE"]?.Trim().ToLowerInvariant();
+QuestPDF.Settings.License = questPdfLicense switch
+{
+    "community" => LicenseType.Community,
+    "professional" => LicenseType.Professional,
+    "enterprise" => LicenseType.Enterprise,
+    _ => throw new InvalidOperationException(
+        "Set LETTERVAULT_QUESTPDF_LICENSE to Community, Professional or Enterprise after confirming the applicable QuestPDF licence for the deploying legal entity.")
+};
 
 var app = builder.Build();
 app.UseForwardedHeaders();
