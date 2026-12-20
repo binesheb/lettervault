@@ -325,9 +325,14 @@
                 'letter.reference': 'JSPL/CORPORATE-OFFICE/ADMINISTRATION/2026-27/000001',
                 'letter.department': 'Corporate Administration and Regional Operations',
                 'letter.showroom': 'Palarivattom Corporate Office — Kerala',
-                'letter.subject': 'Regarding the implementation of revised showroom operational procedures and compliance requirements'
+                'letter.subject': 'Regarding the implementation of revised showroom operational procedures and compliance requirements',
+                'showroom.name': 'Palarivattom Regional Corporate Showroom',
+                'showroom.address': 'Door No. 14/280, Main Junction, Palarivattom, Ernakulam, Kerala - 682025',
+                'showroom.state': 'Kerala, India',
+                'showroom.phone': 'Ph No : +91 484 000 0000',
+                'showroom.email': 'E-mail : regional.operations@example.com'
             },
-            sparse: { 'letter.printedBy': '' },
+            sparse: { 'letter.printedBy': '', 'showroom.address': '', 'showroom.phone': '', 'showroom.email': '' },
             dense: { 'letter.subject': 'Detailed operational review and action plan', 'letter.preparedBy': 'B. Sample Employee — Administration Department' },
             multi: { 'letter.subject': 'Multi-page correspondence layout stress test', 'letter.reference': 'JSPL/CO/OPERATIONS/2026-27/000001' }
         };
@@ -353,7 +358,8 @@
                 if (!item.Visible) return;
                 const values = profiles[profile?.value || 'typical'] || {};
                 const sample = Object.prototype.hasOwnProperty.call(values, item.Binding) ? values[item.Binding] : item.SampleValue;
-                node.textContent = sample || (item.Visible ? item.Label : '');
+                if (!item.Visible || !sample) return;
+                node.textContent = sample;
                 node.title = item.Label + ' · ' + item.Binding;
                 node.setAttribute('role', 'button');
                 node.setAttribute('aria-label', item.Label + ' placeholder. Drag to move; use corner to resize.');
