@@ -7,7 +7,7 @@ Current commit: [`78d64f7a858e8fc8db0e7567b03ba2952f289bbb`](https://github.com/
 
 ## Current verification
 
-<badge color="success">CI passed</badge> [GitHub Actions run #50625696047](https://github.com/binesheb/lettervault/actions/runs/50625696047) completed successfully against the current main commit.
+**CI status: PASS** — [GitHub Actions run #50625696047](https://github.com/binesheb/lettervault/actions/runs/50625696047) completed successfully against the current main commit.
 
 Verified in that run:
 - Release build: **0 warnings, 0 errors**.
@@ -62,7 +62,7 @@ The obsolete SQL Server-only operational preflight script has been removed from 
 | Requirement group | Current disposition | Remaining acceptance |
 |---|---|---|
 | FR-001, FR-002, FR-006, FR-008, FR-010, FR-012, FR-014, FR-015 | Implemented in code; automated policy and PostgreSQL workflow coverage passes | Business/staging acceptance and complete authenticated negative-route matrix |
-| FR-003 | Partially implemented | Rich text, basic formatting and tables exist; image upload/embedding and safe image persistence are not yet proven end-to-end in PDF output |
+| FR-003 | Partially implemented | Rich text, basic formatting and tables exist; end-to-end image upload/embedding and safe image persistence are not implemented |
 | FR-004 | Implemented in code; shared semantic geometry and approval snapshots are used by browser/PDF renderers | 1 mm visual comparison at 100% A4 print scale, multi-page overlap/clipping and physical stationery validation |
 | FR-005 | Approved-only PDF generation and private persistent storage are implemented and smoke-tested | Legal QuestPDF licence decision and print fidelity acceptance |
 | FR-007, FR-009 | Search/filtering and correspondence metadata are implemented | Search/dashboard performance and large-volume behaviour |
