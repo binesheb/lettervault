@@ -586,7 +586,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 var supportedBindings = new HashSet<string>(StringComparer.Ordinal)
                 {
                     "letter.reference", "letter.date", "letter.department", "letter.showroom",
-                    "letter.subject", "letter.body", "letter.preparedBy", "letter.printedBy",
+                    "letter.subject", "letter.preparedBy", "letter.printedBy",
                     "showroom.name", "showroom.address", "showroom.phone", "showroom.email"
                 };
                 if (layout is null || layout.SchemaVersion != LetterheadPlaceholderLayout.CurrentSchemaVersion ||
@@ -599,7 +599,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                         x.Xmm + x.WidthMm > 210 || x.Ymm + x.HeightMm > 297 ||
                         x.FontSizePt is < 5 or > 36 ||
                         x.Alignment is not ("left" or "center" or "right") ||
-                        x.PageScope is not ("first" or "every" or "last" or "body") ||
+                        x.PageScope is not "every" ||
                         x.Overflow is not ("wrap" or "shrink" or "hide")))
                 {
                     TempData["Error"] = "The placeholder layout is invalid. Check the element positions, dimensions, bindings and formatting.";
