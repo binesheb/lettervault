@@ -17,6 +17,10 @@ public class LetterheadLegacySnapshotTests
 
         Assert.NotNull(layout);
         Assert.Empty(layout!.Elements);
+        var restoredAgain = LetterheadRenderSnapshot.FromJson(JsonSerializer.Serialize(restored), null);
+        var layoutAgain = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(restoredAgain.PlaceholderLayoutJson!);
+        Assert.NotNull(layoutAgain);
+        Assert.Empty(layoutAgain!.Elements);
     }
 
     [Fact]
