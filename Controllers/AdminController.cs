@@ -118,20 +118,6 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             TempData["Error"] = "Only a Superadmin can change another Superadmin account.";
             return RedirectToAction(nameof(Users));
         }
-        if (user.IsSuperAdmin)
-        {
-            var assignedRole = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Name == user.Role && x.IsActive);
-            var assignedPermissions = PermissionCatalog.Parse(assignedRole?.PermissionsJson);
-            if (assignedPermissions.Length == 0 && assignedRole is not null)
-                assignedPermissions = PermissionCatalog.Defaults(assignedRole.PermissionProfile);
-            if (!assignedPermissions.Contains("letters.approve", StringComparer.Ordinal) &&
-                await db.Users.AnyAsync(x => x.IsActive && x.ReportingManagerId == id))
-            {
-                await transaction.RollbackAsync();
-                TempData["Error"] = "This Superadmin is an assigned Reporting Manager. Reassign direct reports or grant approval permission before revoking Superadmin access.";
-                return RedirectToAction(nameof(Users));
-            }
-        }
         if (user.IsSuperAdmin && user.IsActive &&
             await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
         {
@@ -169,6 +155,20 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             await transaction.RollbackAsync();
             TempData["Error"] = "This Superadmin has pending approvals. Resolve or reassign them before revoking Superadmin access.";
             return RedirectToAction(nameof(Users));
+        }
+        if (user.IsSuperAdmin)
+        {
+            var assignedRole = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Name == user.Role && x.IsActive);
+            var assignedPermissions = PermissionCatalog.Parse(assignedRole?.PermissionsJson);
+            if (assignedPermissions.Length == 0 && assignedRole is not null)
+                assignedPermissions = PermissionCatalog.Defaults(assignedRole.PermissionProfile);
+            if (!assignedPermissions.Contains("letters.approve", StringComparer.Ordinal) &&
+                await db.Users.AnyAsync(x => x.IsActive && x.ReportingManagerId == id))
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "This Superadmin is an assigned Reporting Manager. Reassign direct reports or grant approval permission before revoking Superadmin access.";
+                return RedirectToAction(nameof(Users));
+            }
         }
         if (user.IsSuperAdmin && user.IsActive &&
             await db.Users.CountAsync(x => x.IsSuperAdmin && x.IsActive) <= 1)
