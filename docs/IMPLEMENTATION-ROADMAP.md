@@ -4,9 +4,9 @@
 
 Repository: `binesheb/lettervault`. This roadmap governs requirements, implementation, security, testing, release and operations. Establish project scope, users, data classes, supported platforms and integrations from repository evidence; unknowns remain NOT ASSESSED.
 
-## Current database platform change — 2026-12-19
+## Current database platform — 2026-12-20
 
-The PostgreSQL 18 clean-install conversion is being developed on branch feat/postgresql-clean-reinstall and pull request #24. This supersedes the earlier SQL Server production-edition and SQL TLS work items as the active database direction. The old SQL Server notes below are historical evidence for the previous deployment, not requirements for the new PostgreSQL stack.
+The PostgreSQL 18 clean-install conversion is merged into `main`. Earlier references below to branch `feat/postgresql-clean-reinstall` and PR #24 describe the historical implementation phase, not the current release state. PostgreSQL supersedes the earlier SQL Server production-edition and SQL TLS work items as the active database direction. The old SQL Server notes below are historical evidence for the previous deployment, not requirements for the current PostgreSQL stack.
 
 - Provider: Npgsql EF Core 10.
 - Database: PostgreSQL 18, private Compose service, no host-published database port.
@@ -350,9 +350,9 @@ Status: IN PROGRESS. The specific README stack contradiction was corrected in co
 ### Security and operations observations
 
 - Historical SQL Server TLS finding LETTERVAULT-SEC-002 is superseded by the PostgreSQL private Compose-network design. PostgreSQL is not host-published; confirm whether the actual Docker/network threat model requires database TLS before production rollout.
-- Historical SQL Server edition/licensing finding is superseded by the PostgreSQL clean-install direction on PR #24. Keep LV-OPS-001 IN PROGRESS for PostgreSQL operational hardening and backup/restore.
+- Historical SQL Server edition/licensing finding is superseded by the PostgreSQL clean-install direction merged into main. Keep LV-OPS-001 IN PROGRESS for PostgreSQL operational hardening and backup/restore.
 - The PostgreSQL branch adds an initial migration and model snapshot and uses MigrateAsync. Keep LV-DB-001 IN PROGRESS until PostgreSQL CI, staging and coordinated backup/restore are evidenced. SQL Server data import is not part of this clean-install conversion.
-- install.sh creates .env with mode 0600 and defaults application binding to loopback. These are positive source-level controls; actual host permissions, reverse proxy and firewall remain NOT ASSESSED.
+- install.sh creates .env with mode 0600 and, on a fresh install, defaults application binding to 0.0.0.0 with LETTERVAULT_ALLOW_INSECURE_HTTP=true for trusted-LAN access. This is an explicit plaintext HTTP exposure on all host interfaces; host firewall restriction and HTTPS reverse-proxy configuration remain mandatory and have not been verified on production.
 - CI workflow .github/workflows/build.yml declares no explicit permissions block and uses mutable action tags (actions/checkout@v4, actions/setup-dotnet@v4). Dependency audit, build, authorization policy tests, installer syntax and Compose smoke test are present in workflow source. No fresh workflow execution was triggered by this audit.
 - LetterVault.csproj references QuestPDF 2024.12.3 while deployment documentation says Community licence eligibility must be assessed for the actual licensee. Keep LV-PDF-001 OPEN pending finance/legal determination and approved output validation.
 
