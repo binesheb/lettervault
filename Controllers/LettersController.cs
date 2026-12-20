@@ -40,6 +40,41 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync());
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadContentImage(IFormFile? upload)
+    {
+        if (!User.IsInRole("Superadmin") && !User.HasClaim("LetterVault.Permission", "letters.create") && !User.HasClaim("LetterVault.Permission", "letters.edit")) return Forbid();
+        if (upload is null || upload.Length is < 24 or > ContentImageStorage.MaxFileBytes) return BadRequest(new { error = "Choose a PNG or JPEG image no larger than 5 MB." });
+        await using var input = upload.OpenReadStream();
+        using var buffer = new MemoryStream((int)upload.Length);
+        await input.CopyToAsync(buffer, HttpContext.RequestAborted);
+        var bytes = buffer.ToArray();
+        if (!ContentImageStorage.TryValidate(bytes, out var extension, out _)) return BadRequest(new { error = "The uploaded file is not a supported PNG or JPEG image." });
+        var userId = CurrentUserId();
+        var fileName = $"{userId}-{Guid.NewGuid():N}{extension}";
+        var directory = ContentImageStorage.GetDirectory(configuration, environment);
+        Directory.CreateDirectory(directory);
+        await System.IO.File.WriteAllBytesAsync(Path.Combine(directory, fileName), bytes, HttpContext.RequestAborted);
+        await audit.WriteAsync(userId, "Correspondence image uploaded", fileName, $"bytes={bytes.Length}");
+        return Ok(new { url = Url.Action(nameof(ContentImage), "Letters", new { fileName }) });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ContentImage(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName) || fileName.Length > 80 || fileName.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '-' and not '.') || !(fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))) return NotFound();
+        var userId = CurrentUserId();
+        var imageUrl = $"/Letters/ContentImage/{fileName}";
+        var accessibleLetters = await access.ApplyAsync(db.Letters.AsNoTracking(), User);
+        var isReferenced = await accessibleLetters.AnyAsync(letter => letter.ContentHtml.Contains(imageUrl));
+        if (!isReferenced && !ContentImageStorage.IsOwnedFileName(fileName, userId)) return NotFound();
+        var path = Path.Combine(ContentImageStorage.GetDirectory(configuration, environment), fileName);
+        if (!System.IO.File.Exists(path)) return NotFound();
+        var bytes = await System.IO.File.ReadAllBytesAsync(path, HttpContext.RequestAborted);
+        if (!ContentImageStorage.TryValidate(bytes, out _, out var contentType)) return NotFound();
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return File(bytes, contentType);
+    }
     [HttpGet, Authorize(Policy = "letters.approve")]
     public async Task<IActionResult> Approvals()
     {
