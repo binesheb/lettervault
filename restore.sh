@@ -46,13 +46,13 @@ echo "[LetterVault Restore] Restoring correspondence files..."
 docker run --rm --network none \
   -v "${PROJECT_NAME}_lettervault_files:/target" \
   -v "$BACKUP_DIR:/backup:ro" busybox:1.37.0 sh -ec \
-  'find /target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; tar -xzf /backup/letters.tar.gz -C /target'
+  'find /target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; tar -xzf /backup/letters.tar.gz -C /target; chown -R 1654:1654 /target'
 
 echo "[LetterVault Restore] Restoring branding files..."
 docker run --rm --network none \
   -v "${PROJECT_NAME}_lettervault_branding:/target" \
   -v "$BACKUP_DIR:/backup:ro" busybox:1.37.0 sh -ec \
-  'find /target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; tar -xzf /backup/branding.tar.gz -C /target'
+  'find /target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; tar -xzf /backup/branding.tar.gz -C /target; chown -R 1654:1654 /target'
 
 RESTORE_OK=1
 if [[ "$APP_WAS_RUNNING" == 1 ]]; then
