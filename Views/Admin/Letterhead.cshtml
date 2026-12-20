@@ -378,7 +378,17 @@
                 node.style.color = item.Color || '#20252B';
                 if (!item.Visible) return;
                 const values = profiles[profile?.value || 'typical'] || {};
-                const sample = Object.prototype.hasOwnProperty.call(values, item.Binding) ? values[item.Binding] : item.SampleValue;
+                const selectedShowroom = showroom?.selectedOptions?.[0];
+                const showroomSamples = {
+                    'showroom.name': selectedShowroom?.dataset.name || selectedShowroom?.textContent || item.SampleValue,
+                    'showroom.address': selectedShowroom?.dataset.address || '',
+                    'showroom.state': [selectedShowroom?.dataset.state, selectedShowroom?.dataset.location].filter(Boolean).join(', '),
+                    'showroom.phone': selectedShowroom?.dataset.phone || '',
+                    'showroom.email': selectedShowroom?.dataset.email || ''
+                };
+                const sample = Object.prototype.hasOwnProperty.call(values, item.Binding) ? values[item.Binding]
+                    : Object.prototype.hasOwnProperty.call(showroomSamples, item.Binding) ? showroomSamples[item.Binding]
+                    : item.SampleValue;
                 if (!item.Visible || !sample) return;
                 node.textContent = sample;
                 node.title = item.Label + ' · ' + item.Binding;
