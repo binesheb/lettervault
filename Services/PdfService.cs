@@ -154,7 +154,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                 }
                             });
                     }
-                    foreach (var placeholder in placeholders.Where(x => !x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal)))
+                    foreach (var placeholder in placeholders.Where(x =>
+                        !x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) || headerStrip is not { Length: > 0 }))
                     {
                         var item = layers.Layer()
                             .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
@@ -219,8 +220,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         };
                         var text = item.Text(placeholder.Value)
                             .FontFamily(bodyFont)
-                            .FontSize((float)placeholder.Layout.FontSizePt)
-                            .FontColor(Colors.Grey.Darken3);
+                            .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
+                            .FontColor(Color.FromHex(placeholder.Layout.Color));
 
                     }
                 });
