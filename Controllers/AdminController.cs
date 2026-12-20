@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Ganss.Xss;
 using LetterVault.Data;
 using LetterVault.Models;
 using LetterVault.Services;
@@ -571,7 +570,6 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     [Authorize(Policy = "settings.manage")]
     public async Task<IActionResult> Letterhead(LetterHead input)
     {
-        var sanitizer = new HtmlSanitizer();
         var current = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
         if (current is null)
         {
@@ -579,7 +577,6 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             db.LetterHeads.Add(current);
         }
 
-        current.HeaderHtml = sanitizer.Sanitize(input.HeaderHtml ?? "");
         if (User.IsInRole("Superadmin"))
         {
             try
@@ -598,7 +595,6 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 return RedirectToAction(nameof(Letterhead));
             }
         }
-        current.FooterHtml = sanitizer.Sanitize(input.FooterHtml ?? "");
         if (User.IsInRole("Superadmin"))
         {
             if (input.HeaderDetailsLeftPercent is < 0 or > 95 ||
@@ -659,7 +655,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), "Letterhead updated", current.Id.ToString(),
             User.IsInRole("Superadmin")
                 ? $"layoutSha256={layoutDigest}; reference={current.ReferenceFormat}; prefix={current.ReferencePrefix}; padding={current.ReferenceSequencePadding}"
-                : "header/footer");
+                : "permitted letterhead settings");
         TempData["Success"] = User.IsInRole("Superadmin")
             ? "Letterhead settings and permitted reference numbering settings saved."
             : "Letterhead settings saved. Reference numbering remains controlled by Superadmin.";
