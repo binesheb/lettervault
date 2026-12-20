@@ -63,6 +63,8 @@ PUBLISHED_HOST="${PUBLISHED%:*}"
 PUBLISHED_PORT="${PUBLISHED##*:}"
 case "$PUBLISHED_HOST" in
   0.0.0.0|::|\[::\]) PUBLISHED_HOST="127.0.0.1" ;;
+  # Compose may already bracket an IPv6 address for use in a URL.
+  \[*\]) ;;
   *:*) PUBLISHED_HOST="[$PUBLISHED_HOST]" ;;
 esac
 [[ "$PUBLISHED_PORT" =~ ^[0-9]+$ ]] || fail "Docker Compose returned an invalid published endpoint: $PUBLISHED"
