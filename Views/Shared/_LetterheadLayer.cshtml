@@ -12,6 +12,9 @@
     var font = Convert.ToString(ViewBag.HeaderDetailsFontSizePt, System.Globalization.CultureInfo.InvariantCulture) ?? "7.2";
     var color = (string?)ViewBag.HeaderDetailsColor ?? "#FFFFFF";
     var align = (string?)ViewBag.HeaderDetailsAlignment ?? "right";
+    var footerLocations = (string?)ViewBag.PreviewFooterLocations ?? "";
+    var companyGstin = (string?)ViewBag.PreviewCompanyGSTIN ?? "";
+    var companyCin = (string?)ViewBag.PreviewCompanyCIN ?? "";
     var locationLine = string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x)));
     var layoutJson = (string?)ViewBag.PreviewPlaceholderLayoutJson ?? LetterheadPlaceholderLayout.DefaultJson;
     LetterheadPlaceholderLayout layout;
@@ -41,7 +44,7 @@
         <div class="a4-fallback-red-header"><span>Jayalakshmi Silks</span><span class="a4-fallback-lines"></span></div>
         <div class="a4-fallback-watermark">J</div>
         <div class="a4-fallback-gold-line"></div>
-        <div class="a4-fallback-footer">KOCHI&nbsp; | &nbsp;TRIVANDRUM&nbsp; | &nbsp;THRISSUR&nbsp; | &nbsp;CALICUT&nbsp; | &nbsp;MANGALORE<br/><hr/>GST No. 32AABCJ9829N1Z3 <span>CIN : U52321KL1994PTC007763</span></div>
+        <div class="a4-fallback-footer">@footerLocations<br/><hr/>GST No. @companyGstin <span>CIN : @companyCin</span></div>
     }
     @if (!layout.Elements.Any(x => x.Binding.StartsWith("showroom.", StringComparison.Ordinal))) {
     <div class="a4-showroom-details" id="previewShowroomDetailsBlock"
