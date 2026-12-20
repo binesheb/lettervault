@@ -104,12 +104,9 @@ using (var scope = app.Services.CreateScope())
                 ADD COLUMN IF NOT EXISTS "PlaceholderLayoutJson" text NOT NULL
                 DEFAULT '{"SchemaVersion":1,"Elements":[]}';
                 """);
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE "LetterHeads"
-                SET "PlaceholderLayoutJson" = {LetterheadPlaceholderLayout.DefaultJson}
-                WHERE "PlaceholderLayoutJson" IS NULL
-                   OR "PlaceholderLayoutJson" = '{"SchemaVersion":1,"Elements":[]}';
-                """);
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE \"LetterHeads\" SET \"PlaceholderLayoutJson\" = {0} WHERE \"PlaceholderLayoutJson\" IS NULL OR \"PlaceholderLayoutJson\" = '{\"SchemaVersion\":1,\"Elements\":[]}';",
+                LetterheadPlaceholderLayout.DefaultJson);
             await DbSeeder.SeedAsync(db);
             ready = true;
         }
