@@ -363,14 +363,18 @@
                 node.addEventListener('pointerdown', event => {
                     if (event.target === handle) return;
                     if (event.button !== 0) return;
-                    selectedKey = item.Key; render(); selectItem();
+                    selectedKey = item.Key;
+                    layer.querySelectorAll('.letterhead-placeholder').forEach(x => x.classList.toggle('is-selected', x.dataset.key === selectedKey));
+                    selectItem();
                     const rect = canvas.getBoundingClientRect();
                     const start = {x:event.clientX,y:event.clientY,xmm:item.Xmm,ymm:item.Ymm};
                     node.setPointerCapture(event.pointerId);
                     const move = e => {
                         item.Xmm = Math.max(0,Math.min(210-item.WidthMm,start.xmm+(e.clientX-start.x)/rect.width*210));
                         item.Ymm = Math.max(0,Math.min(297-item.HeightMm,start.ymm+(e.clientY-start.y)/rect.height*297));
-                        persist(); render(); selectItem();
+                        node.style.left = (item.Xmm / 210 * 100) + '%';
+                        node.style.top = (item.Ymm / 297 * 100) + '%';
+                        persist(); set('bodyTop', inputs.bodyTop.value);
                     };
                     const stop = () => { node.removeEventListener('pointermove',move); node.removeEventListener('pointerup',stop); node.removeEventListener('pointercancel',stop); };
                     node.addEventListener('pointermove',move); node.addEventListener('pointerup',stop); node.addEventListener('pointercancel',stop);
@@ -385,7 +389,9 @@
                     const move = e => {
                         item.WidthMm = Math.max(10,Math.min(210-item.Xmm,start.w+(e.clientX-start.x)/rect.width*210));
                         item.HeightMm = Math.max(5,Math.min(297-item.Ymm,start.h+(e.clientY-start.y)/rect.height*297));
-                        persist(); render(); selectItem();
+                        node.style.width = (item.WidthMm / 210 * 100) + '%';
+                        node.style.height = (item.HeightMm / 297 * 100) + '%';
+                        persist(); set('bodyTop', inputs.bodyTop.value);
                     };
                     const stop = () => { handle.removeEventListener('pointermove',move); handle.removeEventListener('pointerup',stop); handle.removeEventListener('pointercancel',stop); };
                     handle.addEventListener('pointermove',move); handle.addEventListener('pointerup',stop); handle.addEventListener('pointercancel',stop);
