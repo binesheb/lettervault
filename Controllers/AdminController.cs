@@ -575,32 +575,9 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
             try
             {
                 var layout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(input.PlaceholderLayoutJson ?? "");
-                var supportedBindings = new HashSet<string>(StringComparer.Ordinal)
-                {
-                    "letter.reference", "letter.date", "letter.department", "letter.showroom",
-                    "letter.subject", "letter.preparedBy", "letter.printedBy",
-                    "showroom.name", "showroom.address", "showroom.state", "showroom.phone", "showroom.email"
-                };
-                if (layout is null || layout.SchemaVersion != LetterheadPlaceholderLayout.CurrentSchemaVersion ||
-                    layout.Elements is null || layout.Elements.Count is 0 or > 40 ||
-                    layout.Elements.Any(x => x is null || string.IsNullOrWhiteSpace(x.Key) || string.IsNullOrWhiteSpace(x.Binding) || !supportedBindings.Contains(x.Binding) ||
-                        x.Key.Length > 80 || x.Binding.Length > 120 || x.SampleValue?.Length > 2000 ||
-                        !double.IsFinite(x.Xmm) || !double.IsFinite(x.Ymm) || !double.IsFinite(x.WidthMm) ||
-                        !double.IsFinite(x.HeightMm) || !double.IsFinite(x.FontSizePt) ||
-                        x.Xmm < 0 || x.Ymm < 0 || x.WidthMm <= 0 || x.HeightMm <= 0 ||
-                        x.Xmm + x.WidthMm > 210 || x.Ymm + x.HeightMm > 297 ||
-                        x.FontSizePt is < 5 or > 36 ||
-                        x.Alignment is not ("left" or "center" or "right") ||
-                        x.PageScope is not "every" ||
-                        x.Overflow is not ("wrap" or "shrink" or "hide") ||
-                        !System.Text.RegularExpressions.Regex.IsMatch(x.Color ?? "", "^#[0-9A-Fa-f]{6}$")))
+                if (layout is null || !LetterheadPlaceholderLayout.IsValid(layout))
                 {
                     TempData["Error"] = "The placeholder layout is invalid. Check the element positions, dimensions, bindings and formatting.";
-                    return RedirectToAction(nameof(Letterhead));
-                }
-                if (layout.Elements.Select(x => x.Key).Distinct(StringComparer.Ordinal).Count() != layout.Elements.Count)
-                {
-                    TempData["Error"] = "Placeholder keys must be unique.";
                     return RedirectToAction(nameof(Letterhead));
                 }
                 current.PlaceholderLayoutJson = System.Text.Json.JsonSerializer.Serialize(layout);
