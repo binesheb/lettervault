@@ -63,9 +63,9 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             x.Xmm >= 0 && x.Ymm >= 0 && x.WidthMm > 0 && x.HeightMm > 0 &&
             x.Xmm + x.WidthMm <= 210 && x.Ymm + x.HeightMm <= 297 &&
             x.FontSizePt is >= 5 and <= 36 &&
-            x.Alignment is "left" or "center" or "right" &&
+            (x.Alignment is "left" or "center" or "right") &&
             x.PageScope == "every" &&
-            x.Overflow is "wrap" or "shrink" or "hide" &&
+            (x.Overflow is "wrap" or "shrink" or "hide") &&
             System.Text.RegularExpressions.Regex.IsMatch(x.Color ?? "", "^#[0-9A-Fa-f]{6}$"));
     }
 
