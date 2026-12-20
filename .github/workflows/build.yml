@@ -32,6 +32,8 @@ jobs:
           bash -n install.sh
           bash -n update.sh
           bash -n reinstall.sh
+          bash -n backup.sh
+          bash -n restore.sh
           bash -n ops/postgres/10-create-app-role.sh
           bash -n scripts/audit-nuget.sh
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
@@ -827,3 +829,14 @@ jobs:
           SETUP_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Setup")"
           [[ "$SETUP_STATUS" == "302" ]] || { echo "Setup endpoint was not closed after completion (HTTP $SETUP_STATUS)."; exit 1; }
           echo "First-run setup, Superadmin governance, reference numbering, PDF generation, custom role permissions, role-assignment escalation prevention, financial-year reference numbering, sequential and concurrent counter increments, department/showroom intersection, server-side create/edit scope and archive/restore scope passed."
+          export LETTERVAULT_BACKUP_DIR="$RUNNER_TEMP/lettervault-backups"
+          bash ./backup.sh
+          BACKUP_DIR="$(find "$LETTERVAULT_BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d | sort | tail -n1)"
+          [[ -s "$BACKUP_DIR/postgres.dump" && -s "$BACKUP_DIR/letters.tar.gz" && -s "$BACKUP_DIR/branding.tar.gz" ]] || { echo "Coordinated backup did not produce all three data artifacts."; exit 1; }
+          (cd "$BACKUP_DIR" && sha256sum -c SHA256SUMS)
+          printf 'RESTORE LETTERVAULT BACKUP\n' | bash ./restore.sh "$BACKUP_DIR"
+          RESTORED_LOGIN_STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE/Account/Login")"
+          [[ "$RESTORED_LOGIN_STATUS" == "200" ]] || { echo "Application did not recover after restore (HTTP $RESTORED_LOGIN_STATUS)."; docker compose logs --tail=100 lettervault postgres; exit 1; }
+          RESTORED_LETTER_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc 'SELECT count(*) FROM "Letters"' | tr -d '[:space:]')"
+          [[ "$RESTORED_LETTER_COUNT" -ge "1" ]] || { echo "Database records were not preserved by backup/restore."; exit 1; }
+          echo "Coordinated PostgreSQL, PDF and branding backup/restore round trip passed."
