@@ -25,6 +25,23 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
 
     public static string DefaultJson => JsonSerializer.Serialize(Default);
 
+    public static string NormalizeJson(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return DefaultJson;
+        try
+        {
+            var layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(json);
+            if (layout is null || layout.SchemaVersion != CurrentSchemaVersion ||
+                layout.Elements is null || layout.Elements.Count == 0)
+                return DefaultJson;
+            return JsonSerializer.Serialize(layout);
+        }
+        catch (JsonException)
+        {
+            return DefaultJson;
+        }
+    }
+
     public double ResolveContentStartMm(double configuredStartMm)
     {
         var placeholderBottom = Elements
