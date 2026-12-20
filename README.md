@@ -90,9 +90,9 @@ docker compose up -d --build
 
 ## Persistent data
 
-- PostgreSQL data: Docker volume `lettervault_postgres_data`
-- Generated PDF archive: Docker volume `lettervault_files`
-- Uploaded company logo: Docker volume `lettervault_branding`
+- PostgreSQL data: Docker volume `lettervault_postgres_data` (Compose project `lettervault` + key `postgres_data`)
+- Generated PDF archive: Docker volume `lettervault_lettervault_files` (Compose project `lettervault` + key `lettervault_files`)
+- Uploaded company logo: Docker volume `lettervault_lettervault_branding` (Compose project `lettervault` + key `lettervault_branding`)
 
 Back up all three volumes and test restoration together. The PostgreSQL container is not published to the host; the app connects using a dedicated non-superuser database role.
 
