@@ -39,6 +39,7 @@ jobs:
           bash -n backup.sh
           bash -n restore.sh
           bash -n scripts/run-load-test.sh
+          bash -n scripts/ci-smoke-test.sh
           bash -n ops/postgres/10-create-app-role.sh
           bash -n scripts/audit-nuget.sh
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
