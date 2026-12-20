@@ -108,6 +108,7 @@ public sealed class SetupController(AppDbContext db, ILogger<SetupController> lo
             }
 
             await db.SaveChangesAsync();
+            await audit.WriteAsync(user.Id, "Initial Superadmin created", user.Id.ToString(), companyName, "Users");
             await transaction.CommitAsync();
             return RedirectToAction("Login", "Account");
         }
