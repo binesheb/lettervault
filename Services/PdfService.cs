@@ -37,7 +37,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             .Concat(fallbackAddressLines)
             .Concat(new[]
             {
-                string.Join(", ", new[] { showroom?.State, showroom?.Country, showroom?.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                string.Join(", ", new[] { showroom?.State, showroom?.Country }.Where(x => !string.IsNullOrWhiteSpace(x))) + (string.IsNullOrWhiteSpace(showroom?.PostalCode) ? "" : " - " + showroom.PostalCode),
                 showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
                 showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null,
                 showroom?.Website is { Length: > 0 } website ? "website : " + website : null
