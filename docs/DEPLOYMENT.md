@@ -28,6 +28,12 @@ Do not select Community by default. QuestPDF's current Community terms are limit
 
 For CI only, the disposable workflow explicitly sets Community so it can exercise PDF generation. That CI setting is not a production licence determination.
 
+## CKEditor licence review
+
+The current browser editor loads CKEditor 5 Classic build 41.4.2 from CKSource's CDN. CKEditor 5's open-source distribution is GPL-2.0-or-later; use in a proprietary/distributed product requires GPL compliance or a commercial CKEditor licence. CKSource's current licensing guidance also distinguishes CDN-hosted commercial plans from self-hosted GPL use. The repository currently does not declare a project-wide GPL licence or record a commercial CKEditor entitlement. Do not treat the public GitHub repository alone as proof of GPL compliance.
+
+Before production or external distribution, the product owner must either (a) approve and apply a GPL-compatible project/distribution model with the required source and notice obligations, or (b) obtain an appropriate CKEditor commercial licence and confirm that the chosen CDN/self-hosted deployment model is covered. Alternatively, replace CKEditor with an editor whose licence is compatible with the product's intended distribution. See [CKEditor licensing options](https://ckeditor.com/legal/ckeditor-licensing-options/) and [license and legal terms](https://ckeditor.com/docs/ckeditor5/latest/getting-started/licensing/license-and-legal.html).
+
 ## PostgreSQL configuration
 
 Compose defines the following volume keys. With the documented project directory name `lettervault`, Docker creates the actual volume names shown in parentheses:
