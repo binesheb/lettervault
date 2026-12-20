@@ -34,7 +34,7 @@ The application and test projects target **.NET 10**. The Docker build and GitHu
 
 ## Company branding
 
-Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The logo appears in the application navigation and in generated correspondence PDF headers. It is stored persistently in the `lettervault_branding` Docker volume. The same page contains HTML header/footer settings. Final stationery geometry, print fidelity and rich-text PDF rendering still require approval and validation against the company's official letterhead.
+Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The uploaded company logo appears in the application navigation and is stored persistently in the `lettervault_branding` Docker volume. The official logo used in correspondence PDFs must be part of the approved A4 master artwork. Final stationery geometry, print fidelity and rich-text PDF rendering still require approval and validation against the company's official letterhead.
 
 ## Showroom master data and letterheads
 
