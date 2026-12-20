@@ -4,6 +4,7 @@
     var showroom = ViewBag.PreviewShowroom as Showroom;
     var letter = ViewData.Model as Letter;
     var hasArtwork = (bool)(ViewBag.PreviewHasArtwork ?? false);
+    var companyName = (string?)ViewBag.PreviewCompanyName ?? "Jayalakshmi Silks";
     var artworkUrl = (string?)ViewBag.PreviewArtworkUrl ?? "";
     var left = Convert.ToString(ViewBag.HeaderDetailsLeftPercent, System.Globalization.CultureInfo.InvariantCulture) ?? "66";
     var top = Convert.ToString(ViewBag.HeaderDetailsTopPercent, System.Globalization.CultureInfo.InvariantCulture) ?? "2.2";
@@ -41,7 +42,7 @@
     @if (hasArtwork) {
         <img class="a4-letterhead-artwork" src="@artworkUrl" alt="Approved Jayalakshmi letterhead artwork" />
     } else {
-        <div class="a4-fallback-red-header"><span>Jayalakshmi Silks</span><span class="a4-fallback-lines"></span></div>
+        <div class="a4-fallback-red-header"><span>@companyName</span><span class="a4-fallback-lines"></span></div>
         <div class="a4-fallback-watermark">J</div>
         <div class="a4-fallback-gold-line"></div>
         <div class="a4-fallback-footer">@footerLocations<br/><hr/>GST No. @companyGstin <span>CIN : @companyCin</span></div>
