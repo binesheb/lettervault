@@ -672,7 +672,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                 return RedirectToAction(nameof(Letterhead));
             }
             if (!ReferenceNumberService.IsValidFormat(input.ReferenceFormat) ||
-                string.IsNullOrWhiteSpace(input.ReferencePrefix) || input.ReferencePrefix.Trim().Length > 20 ||
+                !ReferenceNumberService.IsValidPrefix(input.ReferencePrefix) ||
                 input.ReferenceSequencePadding is < 1 or > 12)
             {
                 TempData["Error"] = "Reference format must include {PREFIX}, {SHOWROOM}, {DEPARTMENT}, {YEAR} and {SEQ}. Prefix and sequence padding are also required.";
