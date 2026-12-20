@@ -105,7 +105,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         if (letter is null) return NotFound();
         // Legacy records may predate write-time sanitization; sanitize again before Html.Raw rendering.
         letter.ContentHtml = new HtmlSanitizer().Sanitize(letter.ContentHtml);
-        await SetPreviewBrandingAsync(letter.Showroom);
+        await SetPreviewBrandingAsync(letter.Showroom, letter.LetterheadSnapshotJson);
         return View(letter);
     }
 
@@ -381,29 +381,34 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return await query.OrderBy(x => x.Name).ToListAsync();
     }
 
-    private async Task SetPreviewBrandingAsync(string? showroomName = null)
+    private async Task SetPreviewBrandingAsync(string? showroomName = null, string? snapshotJson = null)
     {
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        var snapshot = string.IsNullOrWhiteSpace(snapshotJson) ? null :
+            LetterheadRenderSnapshot.FromJson(snapshotJson, head, configuration["LETTERVAULT_COMPANY_NAME"]);
         var showrooms = await GetAvailableShowroomsAsync();
         ViewBag.Departments = await GetAvailableDepartmentsAsync();
         ViewBag.Showrooms = showrooms;
         ViewBag.PreviewShowroom = showrooms.FirstOrDefault(x => x.Name == showroomName) ?? showrooms.FirstOrDefault();
-        ViewBag.PreviewCompanyName = string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name;
+        ViewBag.PreviewCompanyName = snapshot?.CompanyName ??
+            (string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name);
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
         var artworkRoot = configuration["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "branding");
-        ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(head?.TemplateArtworkPath) &&
-            System.IO.File.Exists(Path.Combine(artworkRoot, head.TemplateArtworkPath));
-        ViewBag.PreviewArtworkUrl = Url.Action("LetterheadArtwork", "Admin") + "?v=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        ViewBag.HeaderDetailsLeftPercent = head?.HeaderDetailsLeftPercent ?? 66;
-        ViewBag.HeaderDetailsTopPercent = head?.HeaderDetailsTopPercent ?? 2.2;
-        ViewBag.HeaderDetailsWidthPercent = head?.HeaderDetailsWidthPercent ?? 29;
-        ViewBag.HeaderDetailsHeightPercent = head?.HeaderDetailsHeightPercent ?? 9.5;
-        ViewBag.HeaderDetailsFontSizePt = head?.HeaderDetailsFontSizePt ?? 7.2;
-        ViewBag.HeaderDetailsColor = head?.HeaderDetailsColor ?? "#FFFFFF";
-        ViewBag.HeaderDetailsAlignment = head?.HeaderDetailsAlignment ?? "right";
-        ViewBag.BodyTopMarginMm = head?.BodyTopMarginMm ?? 43;
-        ViewBag.BodyBottomMarginMm = head?.BodyBottomMarginMm ?? 27;
+        var artworkPath = snapshot is null ? head?.TemplateArtworkPath : snapshot.TemplateArtworkPath;
+        ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(artworkPath) &&
+            System.IO.File.Exists(Path.Combine(artworkRoot, artworkPath));
+        ViewBag.PreviewArtworkUrl = Url.Action("LetterheadArtwork", "Admin",
+            new { asset = snapshot is null ? null : snapshot.TemplateArtworkPath }) + "?v=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        ViewBag.HeaderDetailsLeftPercent = snapshot?.HeaderDetailsLeftPercent ?? head?.HeaderDetailsLeftPercent ?? 66;
+        ViewBag.HeaderDetailsTopPercent = snapshot?.HeaderDetailsTopPercent ?? head?.HeaderDetailsTopPercent ?? 2.2;
+        ViewBag.HeaderDetailsWidthPercent = snapshot?.HeaderDetailsWidthPercent ?? head?.HeaderDetailsWidthPercent ?? 29;
+        ViewBag.HeaderDetailsHeightPercent = snapshot?.HeaderDetailsHeightPercent ?? head?.HeaderDetailsHeightPercent ?? 9.5;
+        ViewBag.HeaderDetailsFontSizePt = snapshot?.HeaderDetailsFontSizePt ?? head?.HeaderDetailsFontSizePt ?? 7.2;
+        ViewBag.HeaderDetailsColor = snapshot?.HeaderDetailsColor ?? head?.HeaderDetailsColor ?? "#FFFFFF";
+        ViewBag.HeaderDetailsAlignment = snapshot?.HeaderDetailsAlignment ?? head?.HeaderDetailsAlignment ?? "right";
+        ViewBag.BodyTopMarginMm = snapshot?.BodyTopMarginMm ?? head?.BodyTopMarginMm ?? 43;
+        ViewBag.BodyBottomMarginMm = snapshot?.BodyBottomMarginMm ?? head?.BodyBottomMarginMm ?? 27;
     }
     private static string ToPreviewText(string html)
     {
