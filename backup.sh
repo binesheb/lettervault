@@ -36,13 +36,15 @@ docker compose exec -T postgres pg_dump -U postgres -d lettervault -Fc > "$BACKU
 
 printf '[LetterVault Backup] Archiving persistent correspondence and branding volumes...\n'
 docker run --rm --network none \
+  --env BACKUP_UID="$(id -u)" --env BACKUP_GID="$(id -g)" \
   -v "${PROJECT_NAME}_lettervault_files:/source:ro" \
-  -v "$BACKUP_DIR:/backup" busybox:1.37.0 \
-  tar -czf /backup/letters.tar.gz -C /source .
+  -v "$BACKUP_DIR:/backup" busybox:1.37.0 sh -ec \
+  'tar -czf /backup/letters.tar.gz -C /source .; chown "$BACKUP_UID:$BACKUP_GID" /backup/letters.tar.gz'
 docker run --rm --network none \
+  --env BACKUP_UID="$(id -u)" --env BACKUP_GID="$(id -g)" \
   -v "${PROJECT_NAME}_lettervault_branding:/source:ro" \
-  -v "$BACKUP_DIR:/backup" busybox:1.37.0 \
-  tar -czf /backup/branding.tar.gz -C /source .
+  -v "$BACKUP_DIR:/backup" busybox:1.37.0 sh -ec \
+  'tar -czf /backup/branding.tar.gz -C /source .; chown "$BACKUP_UID:$BACKUP_GID" /backup/branding.tar.gz'
 cat > "$BACKUP_DIR/manifest.txt" <<EOF
 LetterVault coordinated backup
 Created UTC: $STAMP
