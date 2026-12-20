@@ -49,7 +49,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             "letter.subject", "letter.preparedBy", "letter.printedBy",
             "showroom.name", "showroom.address", "showroom.state", "showroom.phone", "showroom.email"
         };
-        if (layout.SchemaVersion != CurrentSchemaVersion || layout.Elements is null ||
+        if (layout.SchemaVersion != CurrentSchemaVersion || layout.Elements is null || layout.Elements.Any(x => x is null) ||
             layout.Elements.Count is 0 or > 40 ||
             layout.Elements.Select(x => x.Key).Distinct(StringComparer.Ordinal).Count() != layout.Elements.Count)
             return false;
