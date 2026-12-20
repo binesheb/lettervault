@@ -21,4 +21,18 @@ for (const file of files) {
     checked++;
   }
 }
-console.log(`Validated ${checked} inline JavaScript blocks across ${files.length} Razor views.`);
+const studio = fs.readFileSync("Views/Admin/Letterhead.cshtml", "utf8");
+const sampleDeclaration = studio.indexOf("const sample =");
+const shrinkPreview = studio.indexOf("if (item.Visible && item.Overflow === 'shrink' && sample)");
+if (sampleDeclaration < 0 || shrinkPreview < sampleDeclaration) {
+  throw new Error("Letterhead Studio shrink preview must read the sample value only after it is declared.");
+}
+if (studio.includes("if (!item.Visible) return;")) {
+  throw new Error("Hidden placeholders must remain rendered as selectable ghost items in Letterhead Studio.");
+}
+if (!studio.includes("const effectiveValue = direction === 1") ||
+    !studio.includes("value: effectiveValue")) {
+  throw new Error("Boundary dragging must begin from the effective visible guide position.");
+}
+
+console.log(`Validated ${checked} inline JavaScript blocks across ${files.length} Razor views and checked Letterhead Studio interaction invariants.`);
