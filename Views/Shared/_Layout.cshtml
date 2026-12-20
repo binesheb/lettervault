@@ -70,8 +70,38 @@
 <script>document.querySelectorAll('[data-bs-toggle="popover"]').forEach(element=>new bootstrap.Popover(element,{container:"body"}));</script>
 <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script>
 <script>
+class LetterVaultImageUploadAdapter {
+    constructor(loader) { this.loader = loader; this.xhr = null; }
+    upload() {
+        return this.loader.file.then(file => new Promise((resolve, reject) => {
+            const xhr = this.xhr = new XMLHttpRequest();
+            xhr.open('POST', '/Letters/UploadContentImage', true);
+            xhr.responseType = 'json';
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            if (token) xhr.setRequestHeader('RequestVerificationToken', token);
+            xhr.addEventListener('error', () => reject('Image upload failed. Check your connection and try again.'));
+            xhr.addEventListener('abort', () => reject('Image upload was cancelled.'));
+            xhr.addEventListener('load', () => {
+                const response = xhr.response || {};
+                if (xhr.status < 200 || xhr.status >= 300 || !response.url)
+                    return reject(response.error || 'The image could not be uploaded. Use a PNG or JPEG up to 5 MB.');
+                resolve({ default: response.url });
+            });
+            const data = new FormData();
+            data.append('upload', file, file.name);
+            xhr.send(data);
+        }));
+    }
+    abort() { this.xhr?.abort(); }
+}
 const editorElement=document.querySelector('#editor');
-if(editorElement){ClassicEditor.create(editorElement).then(instance=>{window.letterVaultEditor=instance;window.dispatchEvent(new Event('lettervault-editor-ready'));}).catch(error=>console.error(error));}
+if(editorElement && window.ClassicEditor){
+    ClassicEditor.create(editorElement).then(instance=>{
+        instance.plugins.get('FileRepository').createUploadAdapter = loader => new LetterVaultImageUploadAdapter(loader);
+        window.letterVaultEditor=instance;
+        window.dispatchEvent(new Event('lettervault-editor-ready'));
+    }).catch(error=>console.error('LetterVault editor initialization failed',error));
+}
 </script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
