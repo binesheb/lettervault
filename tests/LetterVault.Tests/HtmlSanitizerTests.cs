@@ -78,8 +78,7 @@ public class HtmlSanitizerTests
     [Fact]
     public void SanitizerPreservesOnlyRelativeStoredImageUrls()
     {
-        var sanitizer = new HtmlSanitizer();
-        var safe = sanitizer.Sanitize("<p><img src='/Letters/ContentImage/42-0123456789abcdef0123456789abcdef.png' alt='Attachment'></p><img src='data:image/png;base64,AAAA'><img src='https://example.com/remote.png'>");
+        var safe = LetterContentSanitizer.Sanitize("<p><img src='/Letters/ContentImage/42-0123456789abcdef0123456789abcdef.png' alt='Attachment'></p><img src='data:image/png;base64,AAAA'><img src='https://example.com/remote.png'>");
         Assert.Contains("/Letters/ContentImage/42-0123456789abcdef0123456789abcdef.png", safe);
         Assert.DoesNotContain("data:image", safe, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("https://example.com/remote.png", safe, StringComparison.OrdinalIgnoreCase);
