@@ -407,9 +407,16 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.HeaderDetailsFontSizePt = snapshot?.HeaderDetailsFontSizePt ?? head?.HeaderDetailsFontSizePt ?? 7.2;
         ViewBag.HeaderDetailsColor = snapshot?.HeaderDetailsColor ?? head?.HeaderDetailsColor ?? "#FFFFFF";
         ViewBag.HeaderDetailsAlignment = snapshot?.HeaderDetailsAlignment ?? head?.HeaderDetailsAlignment ?? "right";
-        ViewBag.BodyTopMarginMm = snapshot?.BodyTopMarginMm ?? head?.BodyTopMarginMm ?? 43;
+        var layoutJson = snapshot?.PlaceholderLayoutJson ?? head?.PlaceholderLayoutJson ?? LetterheadPlaceholderLayout.DefaultJson;
+        LetterheadPlaceholderLayout layout;
+        try { layout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(layoutJson) ?? LetterheadPlaceholderLayout.Default; }
+        catch (System.Text.Json.JsonException) { layout = LetterheadPlaceholderLayout.Default; }
+        var configuredBodyTop = snapshot?.BodyTopMarginMm ?? head?.BodyTopMarginMm ?? 43;
+        var placeholderBottom = layout.Elements.Where(x => x.Visible && x.PageScope == "every" && x.Binding != "letter.body")
+            .Select(x => x.Ymm + x.HeightMm).DefaultIfEmpty(0).Max();
+        ViewBag.BodyTopMarginMm = Math.Max(configuredBodyTop, placeholderBottom + (placeholderBottom > 0 ? 4 : 0));
         ViewBag.BodyBottomMarginMm = snapshot?.BodyBottomMarginMm ?? head?.BodyBottomMarginMm ?? 27;
-        ViewBag.PreviewPlaceholderLayoutJson = snapshot?.PlaceholderLayoutJson ?? head?.PlaceholderLayoutJson ?? LetterheadPlaceholderLayout.DefaultJson;
+        ViewBag.PreviewPlaceholderLayoutJson = layoutJson;
     }
     private static string ToPreviewText(string html)
     {
