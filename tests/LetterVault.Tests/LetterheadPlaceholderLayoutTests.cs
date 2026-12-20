@@ -24,6 +24,15 @@ public class LetterheadPlaceholderLayoutTests
     }
 
     [Fact]
+    public void EmptyOrInvalidStoredLayoutNormalisesToDefaults()
+    {
+        Assert.Equal(LetterheadPlaceholderLayout.DefaultJson, LetterheadPlaceholderLayout.NormalizeJson(null));
+        Assert.Equal(LetterheadPlaceholderLayout.DefaultJson, LetterheadPlaceholderLayout.NormalizeJson("{invalid"));
+        Assert.Equal(LetterheadPlaceholderLayout.DefaultJson,
+            LetterheadPlaceholderLayout.NormalizeJson("{\"SchemaVersion\":1,\"Elements\":[]}"));
+    }
+
+    [Fact]
     public void LayoutJsonRoundTripsAllElementGeometry()
     {
         var original = LetterheadPlaceholderLayout.Default;
