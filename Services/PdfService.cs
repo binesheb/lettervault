@@ -85,6 +85,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         .PaddingTop(topMm, Unit.Millimetre)
                         .Width(widthMm, Unit.Millimetre)
                         .Height(heightMm, Unit.Millimetre)
+                        .AlignMiddle()
                         .Column(details =>
                         {
                             details.Spacing(0);
