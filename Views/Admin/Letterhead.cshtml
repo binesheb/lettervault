@@ -159,6 +159,9 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div><h3 class="h6 mb-1">Selectable document placeholders</h3><p class="small text-secondary mb-0">Select an item on the page, drag it to position, and use its corner handle to resize.</p></div>
                 <div><button class="btn btn-sm btn-outline-secondary" type="button" id="resetPlaceholderLayout" disabled="@(!User.IsInRole("Superadmin"))">Restore default placeholders</button></div>
+                <label class="small">Select placeholder
+                    <select class="form-select form-select-sm" id="placeholderSelect"><option value="">Choose a field</option></select>
+                </label>
                 <label class="small">Sample profile
                     <select class="form-select form-select-sm" id="placeholderSampleProfile">
                         <option value="typical">Typical content</option><option value="long">Long names and addresses</option><option value="sparse">Optional fields missing</option><option value="dense">Dense content</option><option value="multi">Three-page stress test</option>
@@ -322,6 +325,7 @@
     const layoutInput = document.getElementById('placeholderLayoutJson');
     const layer = document.getElementById('placeholderCanvasLayer');
     const profile = document.getElementById('placeholderSampleProfile');
+    const placeholderSelect = document.getElementById('placeholderSelect');
     const geometryInputs = {
         Xmm: document.getElementById('selectedPlaceholderX'),
         Ymm: document.getElementById('selectedPlaceholderY'),
@@ -363,6 +367,20 @@
         const find = key => layout.Elements.find(x => x.Key === key);
         const render = () => {
             layer.replaceChildren();
+            if (placeholderSelect) {
+                placeholderSelect.replaceChildren();
+                const emptyOption = document.createElement('option');
+                emptyOption.value = '';
+                emptyOption.textContent = 'Choose a field';
+                placeholderSelect.append(emptyOption);
+                layout.Elements.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.Key;
+                    option.textContent = item.Label + (item.Visible ? '' : ' (hidden)');
+                    placeholderSelect.append(option);
+                });
+                placeholderSelect.value = selectedKey || '';
+            }
             layout.Elements.forEach(item => {
                 const node = document.createElement('div');
                 node.className = 'letterhead-placeholder' + (item.Key === selectedKey ? ' is-selected' : '');
@@ -408,6 +426,7 @@
                     if (event.target === handle) return;
                     if (event.button !== 0) return;
                     selectedKey = item.Key;
+                    if (placeholderSelect) placeholderSelect.value = selectedKey;
                     layer.querySelectorAll('.letterhead-placeholder').forEach(x => x.classList.toggle('is-selected', x.dataset.key === selectedKey));
                     selectItem();
                     const rect = canvas.getBoundingClientRect();
@@ -498,6 +517,10 @@
         });
         profile?.addEventListener('change', render);
         showroom?.addEventListener('change', render);
+        placeholderSelect?.addEventListener('change', () => {
+            selectedKey = placeholderSelect.value || null;
+            render(); selectItem();
+        });
         render(); selectItem();
     }
 })();
