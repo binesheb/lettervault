@@ -15,7 +15,12 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
         new("letter.showroom", "Showroom", "letter.showroom", "Palarivattom", "every", 105, 62, 85, 7, 9, "right", true, "wrap"),
         new("letter.subject", "Subject", "letter.subject", "Sample subject for layout testing", "every", 20, 96, 170, 12, 10, "left", true, "wrap"),
         new("letter.preparedBy", "Prepared by", "letter.preparedBy", "Sample Employee Name", "every", 20, 250, 85, 10, 9, "left", true, "wrap"),
-        new("letter.printedBy", "Printed by", "letter.printedBy", "Sample Print User", "every", 115, 250, 75, 10, 9, "right", false, "hide")
+        new("letter.printedBy", "Printed by", "letter.printedBy", "Sample Print User", "every", 115, 250, 75, 10, 9, "right", false, "hide"),
+        new("showroom.name", "Showroom name", "showroom.name", "Palarivattom", "every", 145, 6, 60, 5, 7.2, "right", true, "wrap"),
+        new("showroom.address", "Showroom address", "showroom.address", "Palarivattom, Kochi", "every", 145, 11, 60, 7, 6.5, "right", true, "wrap"),
+        new("showroom.state", "Showroom state and location", "showroom.state", "Kerala, India", "every", 145, 18, 60, 4, 6.5, "right", true, "wrap"),
+        new("showroom.phone", "Showroom phone", "showroom.phone", "Ph No : +91 00000 00000", "every", 145, 22, 60, 4, 6.5, "right", true, "wrap"),
+        new("showroom.email", "Showroom email", "showroom.email", "E-mail : showroom@example.com", "every", 145, 26, 60, 4, 6.5, "right", true, "wrap")
     ]);
 
     public static string DefaultJson => JsonSerializer.Serialize(Default);
