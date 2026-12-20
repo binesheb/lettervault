@@ -310,7 +310,7 @@ jobs:
           grep -q "Jayalakshmi Silks Private Limited" "$LETTER_CREATE_HTML" || { echo "Shared company identity is missing from letter preview."; exit 1; }
           grep -q 'data-address="CI Test Address"' "$LETTER_CREATE_HTML" || { echo "Showroom address is missing from the letter preview data."; exit 1; }
           grep -q 'data-phone="0000000000"' "$LETTER_CREATE_HTML" || { echo "Showroom phone is missing from the letter preview data."; exit 1; }
-          grep -q 'data-country="India"' "$LETTER_CREATE_HTML" || { echo "Showroom country is missing from the letter preview data."; exit 1; }
+          grep -q 'data-country="India"' "$LETTER_CREATE_HTML" || { echo "Showroom country is missing from the letter preview data."; grep -o '<option[^>]*CI Test Showroom[^>]*>' "$LETTER_CREATE_HTML" || true; exit 1; }
           grep -q 'data-pin="682025"' "$LETTER_CREATE_HTML" || { echo "Showroom PIN is missing from the letter preview data."; exit 1; }
           grep -q 'data-website="https://example.test"' "$LETTER_CREATE_HTML" || { echo "Showroom website is missing from the letter preview data."; exit 1; }
           grep -q "a4-letterhead-layer" "$LETTER_CREATE_HTML" || { echo "Create page is missing the shared A4 letterhead layer."; exit 1; }
