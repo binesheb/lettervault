@@ -272,6 +272,9 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         { TempData["Error"] = "Enter a valid department name and a 2–12 character alphanumeric shortcode."; return RedirectToAction(nameof(Organization)); }
         var item = id.HasValue ? await db.Departments.FindAsync(id.Value) : new Department { Name = name };
         if (item is null) return NotFound();
+        if (id.HasValue && !string.Equals(item.Name, name, StringComparison.Ordinal) &&
+            await db.Letters.AnyAsync(x => x.Department == item.Name))
+        { TempData["Error"] = "This department is referenced by correspondence. Keep its name unchanged; create a new department for future letters."; return RedirectToAction(nameof(Organization)); }
         if (await db.Departments.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A department with that name already exists."; return RedirectToAction(nameof(Organization)); }
         if (await db.Departments.AnyAsync(x => x.ShortCode == shortCode && (!id.HasValue || x.Id != id.Value)))
@@ -292,6 +295,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var item = await db.Departments.FindAsync(id); if (item is null) return NotFound();
         if (item.IsActive && (await db.Users.AnyAsync(x => x.DepartmentId == id) || await db.UserDepartments.AnyAsync(x => x.DepartmentId == id)))
         { TempData["Error"] = "This department is assigned to users. Reassign those users before deactivating it."; return RedirectToAction(nameof(Organization)); }
+        if (item.IsActive && await db.Letters.AnyAsync(x => x.Department == item.Name))
+        { TempData["Error"] = "This department is referenced by correspondence and cannot be deactivated while those records are retained."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Department enabled" : "Department disabled", id.ToString(), item.Name);
         return RedirectToAction(nameof(Organization));
@@ -308,6 +313,9 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         { TempData["Error"] = "Check showroom name, address, state, GSTIN, phone and shortcode lengths."; return RedirectToAction(nameof(Organization)); }
         var item = id.HasValue ? await db.Showrooms.FindAsync(id.Value) : new Showroom { Name = name };
         if (item is null) return NotFound();
+        if (id.HasValue && !string.Equals(item.Name, name, StringComparison.Ordinal) &&
+            await db.Letters.AnyAsync(x => x.Showroom == item.Name))
+        { TempData["Error"] = "This showroom is referenced by correspondence. Keep its name unchanged; create a new showroom for future letters."; return RedirectToAction(nameof(Organization)); }
         if (await db.Showrooms.AnyAsync(x => x.Name == name && (!id.HasValue || x.Id != id.Value)))
         { TempData["Error"] = "A showroom with that name already exists."; return RedirectToAction(nameof(Organization)); }
         if (await db.Showrooms.AnyAsync(x => x.ShortCode == shortCode && (!id.HasValue || x.Id != id.Value)))
@@ -328,6 +336,8 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var item = await db.Showrooms.FindAsync(id); if (item is null) return NotFound();
         if (item.IsActive && (await db.Users.AnyAsync(x => x.ShowroomId == id) || await db.UserShowrooms.AnyAsync(x => x.ShowroomId == id)))
         { TempData["Error"] = "This showroom is assigned to users. Reassign those users before deactivating it."; return RedirectToAction(nameof(Organization)); }
+        if (item.IsActive && await db.Letters.AnyAsync(x => x.Showroom == item.Name))
+        { TempData["Error"] = "This showroom is referenced by correspondence and cannot be deactivated while those records are retained."; return RedirectToAction(nameof(Organization)); }
         item.IsActive = !item.IsActive; await db.SaveChangesAsync();
         await audit.WriteAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), item.IsActive ? "Showroom enabled" : "Showroom disabled", id.ToString(), item.Name);
         return RedirectToAction(nameof(Organization));
