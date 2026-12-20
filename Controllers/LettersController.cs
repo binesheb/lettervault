@@ -56,7 +56,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         Directory.CreateDirectory(directory);
         await System.IO.File.WriteAllBytesAsync(Path.Combine(directory, fileName), bytes, HttpContext.RequestAborted);
         await audit.WriteAsync(userId, "Correspondence image uploaded", fileName, $"bytes={bytes.Length}");
-        return Ok(new { url = Url.Action(nameof(ContentImage), "Letters", new { fileName }) });
+        return Ok(new { url = $"/Letters/ContentImage/{fileName}" });
     }
 
     [HttpGet("/Letters/ContentImage/{fileName}")]
