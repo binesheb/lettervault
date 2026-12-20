@@ -1,0 +1,32 @@
+using System.Text.Json;
+using LetterVault.Models;
+using Xunit;
+
+namespace LetterVault.Tests;
+
+public class LetterheadLegacySnapshotTests
+{
+    [Fact]
+    public void SnapshotWithoutSemanticLayoutKeepsLegacyRenderingMode()
+    {
+        var legacy = new LetterheadRenderSnapshot(
+            "Legacy Company", null, 66, 2.2, 29, 9.5, 7.2, "#FFFFFF", "right",
+            43, 27, "KOCHI | TRIVANDRUM", "GSTIN", "CIN", null);
+        var restored = LetterheadRenderSnapshot.FromJson(JsonSerializer.Serialize(legacy), null);
+        var layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(restored.PlaceholderLayoutJson!);
+
+        Assert.NotNull(layout);
+        Assert.Empty(layout!.Elements);
+    }
+
+    [Fact]
+    public void NewSnapshotsAlwaysCaptureTheCurrentSemanticLayout()
+    {
+        var head = new LetterHead { Name = "Current Company" };
+        var snapshot = LetterheadRenderSnapshot.From(head);
+        var layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(snapshot.PlaceholderLayoutJson!);
+
+        Assert.NotNull(layout);
+        Assert.NotEmpty(layout!.Elements);
+    }
+}
