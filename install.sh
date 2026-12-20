@@ -131,7 +131,7 @@ info "Building LetterVault application..."
 docker compose build lettervault
 info "Preparing persistent application volumes for the non-root container user..."
 docker compose stop lettervault >/dev/null 2>&1 || true
-docker compose run --rm --no-deps --user 0 --entrypoint /bin/sh lettervault -ec 'mkdir -p /app/App_Data/letters /app/App_Data/branding && chown -R "${APP_UID:-1654}:${APP_UID:-1654}" /app/App_Data/letters /app/App_Data/branding'
+docker compose run --rm --no-deps --cap-add CHOWN --user 0 --entrypoint /bin/sh lettervault -ec 'mkdir -p /app/App_Data/letters /app/App_Data/branding && chown -R "${APP_UID:-1654}:${APP_UID:-1654}" /app/App_Data/letters /app/App_Data/branding'
 info "Starting PostgreSQL and LetterVault..."
 docker compose up -d
 
