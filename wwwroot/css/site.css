@@ -148,3 +148,11 @@
 .letterhead-content-boundary.content-start{border-color:#1677d2}
 .letterhead-content-boundary.content-end{border-color:#c45b19}
 .letterhead-content-boundary.content-end span{background:#c45b19}
+
+
+/* Semantic placeholder editor overlays in the A4 Letterhead Studio. */
+#placeholderCanvasLayer{position:absolute;inset:0;z-index:3;pointer-events:none}
+.letterhead-placeholder{position:absolute;box-sizing:border-box;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;padding:1.2mm;border:1px dashed rgba(13,148,136,.9);background:rgba(255,255,255,.82);color:#182230;font-family:Arial,sans-serif;line-height:1.2;cursor:move;pointer-events:auto;touch-action:none;user-select:none}
+.letterhead-placeholder.is-selected{border:1.5px solid #0d9488;background:rgba(236,253,250,.92);box-shadow:0 0 0 1px rgba(13,148,136,.2)}
+.letterhead-placeholder-resize{position:absolute;right:0;bottom:0;width:9px;height:9px;background:#0d9488;border:1px solid #fff;cursor:nwse-resize;touch-action:none}
+@media print{#placeholderCanvasLayer{display:none}}
