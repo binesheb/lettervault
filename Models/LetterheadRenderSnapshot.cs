@@ -40,7 +40,7 @@ public sealed record LetterheadRenderSnapshot(
             string.IsNullOrWhiteSpace(head?.FooterLocations) ? "KOCHI | TRIVANDRUM | THRISSUR | CALICUT | MANGALORE" : head.FooterLocations.Trim(),
             string.IsNullOrWhiteSpace(head?.CompanyGSTIN) ? "32AABCJ9829N1Z3" : head.CompanyGSTIN.Trim(),
             string.IsNullOrWhiteSpace(head?.CompanyCIN) ? "U52321KL1994PTC007763" : head.CompanyCIN.Trim(),
-            string.IsNullOrWhiteSpace(head?.PlaceholderLayoutJson) ? LetterheadPlaceholderLayout.DefaultJson : head.PlaceholderLayoutJson);
+            LetterheadPlaceholderLayout.NormalizeJson(head?.PlaceholderLayoutJson));
     }
 
     public static LetterheadRenderSnapshot FromJson(string? json, LetterHead? current, string? fallbackCompanyName = null)
@@ -51,7 +51,7 @@ public sealed record LetterheadRenderSnapshot(
             {
                 var saved = JsonSerializer.Deserialize<LetterheadRenderSnapshot>(json);
                 if (saved is not null)
-                    return saved with { PlaceholderLayoutJson = saved.PlaceholderLayoutJson ?? LetterheadPlaceholderLayout.DefaultJson };
+                    return saved with { PlaceholderLayoutJson = LetterheadPlaceholderLayout.NormalizeJson(saved.PlaceholderLayoutJson) };
             }
             catch (JsonException) { }
         }
