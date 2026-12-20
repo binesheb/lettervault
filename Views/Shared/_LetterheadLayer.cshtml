@@ -25,7 +25,7 @@
         ["letter.department"] = letter?.Department ?? "Department",
         ["letter.showroom"] = letter?.Showroom ?? showroom?.Name ?? "Showroom",
         ["letter.subject"] = letter?.Subject ?? "Subject",
-        ["letter.preparedBy"] = creator,
+        ["letter.preparedBy"] = string.IsNullOrWhiteSpace(creator) ? "Prepared by" : creator,
         ["letter.printedBy"] = "",
         ["showroom.name"] = showroom?.Name ?? "",
         ["showroom.address"] = showroom?.Address ?? "",
