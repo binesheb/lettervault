@@ -135,7 +135,7 @@
                 @if (hasArtwork) {
                     <img class="letterhead-studio-artwork" src="@artworkUrl?v=@DateTimeOffset.UtcNow.ToUnixTimeSeconds()" alt="Approved company letterhead master"/>
                 } else {
-                    <div class="letterhead-fallback-header"><span class="letterhead-fallback-mark">Jayalakshmi Silks</span><span class="letterhead-fallback-lines"></span></div>
+                    <div class="letterhead-fallback-header"><span class="letterhead-fallback-mark">@Model.Name</span><span class="letterhead-fallback-lines"></span></div>
                     <div class="letterhead-fallback-watermark">J</div>
                     <div class="letterhead-fallback-divider"></div>
                     <div class="letterhead-fallback-footer">@Model.FooterLocations<br/><hr/>GST No. @Model.CompanyGSTIN <span>CIN : @Model.CompanyCIN</span></div>
