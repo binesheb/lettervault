@@ -67,7 +67,7 @@ All three volumes must be backed up and restored as a coordinated application se
 
 ## Schema lifecycle
 
-Startup calls Database.MigrateAsync() and then DbSeeder.SeedAsync(). The initial migration is a clean-install baseline for PostgreSQL. This branch does not import an existing SQL Server database and must not be applied as an in-place SQL Server-to-PostgreSQL conversion.
+Startup calls Database.MigrateAsync() and then DbSeeder.SeedAsync(). The initial migration is the clean-install baseline for PostgreSQL on main. The release does not import an existing SQL Server database and must not be applied as an in-place SQL Server-to-PostgreSQL conversion.
 
 Every future model/schema change must be represented by a reviewed, committed EF Core migration. Never ship a model change without its migration. Back up the database and file volumes before applying migrations. A code rollback does not automatically reverse a database migration; prefer a tested forward fix or restore the coordinated pre-upgrade backup under an approved recovery plan.
 
@@ -91,9 +91,9 @@ Do not use this script if existing SQL Server records or uploaded files must be 
 | ID | Decision | Current state |
 |---|---|---|
 | ADR-001 | ASP.NET Core MVC application | Implemented |
-| ADR-002 | PostgreSQL as relational store | Implemented on clean-install branch; CI verification pending |
+| ADR-002 | PostgreSQL as relational store | Merged to main; current-commit CI evidence is recorded in implementation status |
 | ADR-003 | Docker Compose deployment | Implemented; host acceptance pending |
 | ADR-004 | Combined department AND showroom scope | Implemented and covered by app tests |
-| ADR-005 | Approval-time reference allocation | Implemented; PostgreSQL concurrency smoke test pending |
-| ADR-006 | Versioned EF Core migrations | Initial PostgreSQL migration added; CI verification pending |
-| ADR-007 | PostgreSQL private network and non-superuser app role | Implemented in Compose/init script; CI verification pending |
+| ADR-005 | Approval-time reference allocation | Implemented; PostgreSQL concurrency exercised by CI smoke test |
+| ADR-006 | Versioned EF Core migrations | Implemented; PostgreSQL migration lifecycle exercised by CI smoke test |
+| ADR-007 | PostgreSQL private network and non-superuser app role | Implemented; Compose/init script and CI smoke test verify the design |
