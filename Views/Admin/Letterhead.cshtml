@@ -222,7 +222,7 @@
             let placeholderBottom = 0;
             try {
                 const saved = JSON.parse(document.getElementById('placeholderLayoutJson')?.value || '{"Elements":[]}');
-                placeholderBottom = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every')
+                placeholderBottom = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every' && !['letter.body','letter.preparedBy','letter.printedBy'].includes(x.Binding))
                     .reduce((max, x) => Math.max(max, Number(x.Ymm) + Number(x.HeightMm)), 0);
             } catch { placeholderBottom = 0; }
             const effective = Math.max(v, placeholderBottom + (placeholderBottom > 0 ? 4 : 0));
