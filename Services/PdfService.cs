@@ -74,7 +74,9 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             {
                 // The same approved A4 artwork file is used by browser preview and PDF.
                 page.Margin(0);
-                page.Background().Image(templateArtwork).FitUnproportionally();
+                // Render the master and dynamic showroom block on the full A4 page.
+                // A fixed-height page header clips valid placeholder positions when the
+                // details block is moved below 40 mm, so use a full-page background layer.
                 var leftMm = (float)(210d * render.HeaderDetailsLeftPercent / 100d);
                 var topMm = (float)(297d * render.HeaderDetailsTopPercent / 100d);
                 var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
@@ -88,13 +90,15 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null
                 }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
 
-                page.Header().Height(40, Unit.Millimetre).Layers(layers =>
+                page.Background().Layers(layers =>
                 {
-                    layers.PrimaryLayer().Text("");
-                    layers.Layer().PaddingLeft(leftMm, Unit.Millimetre)
+                    layers.PrimaryLayer().Image(templateArtwork).FitUnproportionally();
+                    layers.Layer()
+                        .PaddingLeft(leftMm, Unit.Millimetre)
                         .PaddingTop(topMm, Unit.Millimetre)
                         .Width(widthMm, Unit.Millimetre)
                         .Height(heightMm, Unit.Millimetre)
+                        .AlignMiddle()
                         .Column(details =>
                         {
                             details.Spacing(0);
@@ -116,7 +120,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 });
 
                 page.Content()
-                    .PaddingTop((float)Math.Max(0, render.BodyTopMarginMm - 40), Unit.Millimetre)
+                    .PaddingTop((float)render.BodyTopMarginMm, Unit.Millimetre)
                     .PaddingLeft(20, Unit.Millimetre)
                     .PaddingRight(20, Unit.Millimetre)
                     .PaddingBottom((float)Math.Max(0, render.BodyBottomMarginMm - 18), Unit.Millimetre)
@@ -137,8 +141,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                 row.RelativeItem().AlignRight().Text($"Printed by : {printedBy}").FontFamily("Satoshi").Bold().FontSize(9);
                         });
                     });
-                page.Footer().Height(18, Unit.Millimetre).AlignRight()
-                    .PaddingRight(15, Unit.Millimetre).PaddingBottom(6, Unit.Millimetre)
+                page.Footer().Height(18, Unit.Millimetre).AlignCenter()
+                    .PaddingBottom(6, Unit.Millimetre)
                     .Text(text =>
                     {
                         text.Span("Page ").FontFamily("Satoshi").FontSize(7);

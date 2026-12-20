@@ -66,7 +66,7 @@
             <input type="hidden" asp-for="Id" />
             <input type="hidden" asp-for="Name" />
             <h2 class="h5 mb-1">02 · Placeholder layout</h2>
-            <p class="small text-secondary">Select a showroom, then drag the contact block on the page or adjust its position and typography. Changes apply to every showroom.</p>
+            <p class="small text-secondary">Select a showroom, drag the contact block, and position the two horizontal content-boundary lines. The area between those lines is the permitted letter-content region.</p>
             <div class="mb-3">
                 <label class="form-label" for="previewShowroom">Preview showroom</label>
                 <select class="form-select" id="previewShowroom">
@@ -88,8 +88,8 @@
                 </div>
                 <hr />
                 <div class="row g-2">
-                    <div class="col-6"><label asp-for="BodyTopMarginMm" class="form-label">Body starts (mm)</label><input asp-for="BodyTopMarginMm" class="form-control" type="number" min="30" max="65" step="0.5"/></div>
-                    <div class="col-6"><label asp-for="BodyBottomMarginMm" class="form-label">Footer reserve (mm)</label><input asp-for="BodyBottomMarginMm" class="form-control" type="number" min="15" max="35" step="0.5"/></div>
+                    <div class="col-6"><label asp-for="BodyTopMarginMm" class="form-label">Content starts from top (mm)</label><input asp-for="BodyTopMarginMm" class="form-control" type="number" min="30" max="65" step="0.5"/></div>
+                    <div class="col-6"><label asp-for="BodyBottomMarginMm" class="form-label">Content ends before bottom (mm)</label><input asp-for="BodyBottomMarginMm" class="form-control" type="number" min="15" max="35" step="0.5"/></div>
                 </div>
             </fieldset>
             @if (!User.IsInRole("Superadmin")) {
@@ -135,7 +135,9 @@
                     <span id="previewShowroomEmail">E-mail : showroom_email</span>
                 </div>
                 <div class="letterhead-preview-body" id="letterheadBodyArea"
-                 style="top:@((Model.BodyTopMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@((Model.BodyBottomMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content begins here</div>
+                 style="top:@((Model.BodyTopMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@((Model.BodyBottomMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content area</div>
+                <div class="letterhead-content-boundary content-start" id="contentStartBoundary" role="slider" aria-label="Content start boundary" tabindex="0"><span>CONTENT START</span></div>
+                <div class="letterhead-content-boundary content-end" id="contentEndBoundary" role="slider" aria-label="Content end boundary" tabindex="0"><span>CONTENT END</span></div>
             </div>
         </div>
         <p class="small text-secondary mt-2">The preview uses the shared artwork and saved placeholder geometry. Changes become the common showroom standard after saving.</p>
@@ -191,12 +193,20 @@
         if (key === 'font') canvas.style.setProperty('--header-font', v + 'pt');
         if (key === 'color') canvas.style.setProperty('--header-color', value);
         if (key === 'align') canvas.style.setProperty('--header-align', value);
-        if (key === 'bodyTop') document.getElementById('letterheadBodyArea').style.top = (v / 297 * 100) + '%';
-        if (key === 'bodyBottom') document.getElementById('letterheadBodyArea').style.bottom = (v / 297 * 100) + '%';
+        if (key === 'bodyTop') {
+            document.getElementById('letterheadBodyArea').style.top = (v / 297 * 100) + '%';
+            document.getElementById('contentStartBoundary').style.top = (v / 297 * 100) + '%';
+        }
+        if (key === 'bodyBottom') {
+            document.getElementById('letterheadBodyArea').style.bottom = (v / 297 * 100) + '%';
+            document.getElementById('contentEndBoundary').style.bottom = (v / 297 * 100) + '%';
+        }
         const output = document.getElementById(key + 'Value');
-        if (output) output.textContent = v.toFixed(1) + '%';
+        if (output) output.textContent = v.toFixed(1) + (key === 'bodyTop' || key === 'bodyBottom' ? ' mm' : key === 'font' ? ' pt' : '%');
     };
     Object.entries(inputs).forEach(([key, input]) => input?.addEventListener('input', () => set(key, input.value)));
+    set('bodyTop', inputs.bodyTop.value);
+    set('bodyBottom', inputs.bodyBottom.value);
     const updateShowroom = () => {
         const option = showroom?.selectedOptions?.[0];
         if (!option) return;
@@ -227,6 +237,29 @@
     const stopDrag = () => drag = null;
     block.addEventListener('pointerup', stopDrag);
     block.addEventListener('pointercancel', stopDrag);
+
+    const bindBoundaryDrag = (element, key, direction) => {
+        let boundaryDrag = null;
+        element.addEventListener('pointerdown', event => {
+            if (event.button !== 0) return;
+            boundaryDrag = { y: event.clientY, value: inputs[key].valueAsNumber, height: canvas.getBoundingClientRect().height };
+            element.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+        element.addEventListener('pointermove', event => {
+            if (!boundaryDrag) return;
+            const deltaMm = (event.clientY - boundaryDrag.y) / boundaryDrag.height * 297 * direction;
+            const limits = key === 'bodyTop' ? [30, 65] : [15, 35];
+            const value = Math.max(limits[0], Math.min(limits[1], boundaryDrag.value + deltaMm));
+            inputs[key].value = value.toFixed(1);
+            set(key, value);
+        });
+        const stop = () => boundaryDrag = null;
+        element.addEventListener('pointerup', stop);
+        element.addEventListener('pointercancel', stop);
+    };
+    bindBoundaryDrag(document.getElementById('contentStartBoundary'), 'bodyTop', 1);
+    bindBoundaryDrag(document.getElementById('contentEndBoundary'), 'bodyBottom', -1);
     document.getElementById('resetLayout')?.addEventListener('click', () => {
         inputs.left.value = 66; inputs.top.value = 2.2; inputs.width.value = 29; inputs.height.value = 9.5;
         set('left',66); set('top',2.2); set('width',29); set('height',9.5);

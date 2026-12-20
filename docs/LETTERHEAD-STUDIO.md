@@ -21,7 +21,7 @@ Upload the exported PNG in Administration → Letterhead studio. The upload is v
 
 ## Dynamic showroom data
 
-The preview/PDF currently maps:
+The preview/PDF maps:
 - Showroom name → Showroom.Name
 - Address → Showroom.Address
 - State/location line → Showroom.State + Showroom.Location
@@ -37,10 +37,10 @@ Superadmin can:
 - Choose a showroom for sample data.
 - Drag the showroom detail block across the A4 canvas.
 - Adjust its horizontal/vertical position, width, height, font size, text colour and alignment.
-- Set the body start and footer reserve margins.
+- Drag the **Content start** and **Content end** boundary lines to define the usable writing area, or enter their distances in millimetres.
 - Save the shared settings.
 
-Coordinates are stored as percentages of the 210 × 297 mm page and consumed by both the browser preview and PDF renderer.
+Showroom-block coordinates are stored as percentages of the 210 × 297 mm page. Content boundaries are stored as millimetres from the top and bottom page edges. Browser previews and generated PDFs use the same A4 geometry: the content starts at the configured top coordinate and ends at the configured bottom reserve, with an 18 mm footer region reserved consistently.
 
 ## Where the shared master is used
 
@@ -62,7 +62,9 @@ Coordinates are stored as percentages of the 210 × 297 mm page and consumed by 
 
 - Install the high-resolution approved PNG and verify its colour, crop, page size and print margins against the original CDR in CorelDRAW.
 - Check all showroom records for complete address, phone and email values.
-- Compare browser preview and generated PDF at 100% print scale.
+- Compare studio, create, edit, approval and generated PDF at 100% print scale.
+- Drag both content-boundary lines and verify the numeric millimetre values, create/edit previews and PDF all move to the same positions.
+- Change the active master after approval and verify the issued letter preview still uses its captured artwork and layout snapshot.
 - Test long showroom names and addresses for clipping.
 - Test create/edit/approval preview for all showrooms.
 - Verify issued PDF remains unchanged after replacing the active master.
