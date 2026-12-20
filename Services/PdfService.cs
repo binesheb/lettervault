@@ -94,6 +94,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 placeholderValues.TryGetValue(x.Binding, out var value) && !string.IsNullOrWhiteSpace(value))
             .Select(x => (Layout: x, Value: placeholderValues[x.Binding]))
             .ToArray();
+        var hasSemanticShowroomDetails = placeholders.Any(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal));
+        var fallbackHeaderLines = hasSemanticShowroomDetails ? new[] { company } : headerLines;
         var placeholderContentStartMm = placeholderLayout.ResolveContentStartMm(render.BodyTopMarginMm);
 
         return Document.Create(root => root.Page(page =>
@@ -124,7 +126,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 page.Background().Layers(layers =>
                 {
                     layers.PrimaryLayer().Image(templateArtwork).FitUnproportionally();
-                    if (!placeholders.Any(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal)))
+                    if (!hasSemanticShowroomDetails)
                     {
                         layers.Layer()
                             .PaddingLeft(leftMm, Unit.Millimetre)
@@ -233,7 +235,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                 .AlignMiddle().Width(67, Unit.Millimetre).Column(details =>
                                 {
                                     details.Spacing(0);
-                                    foreach (var (line, index) in headerLines.Select((value, index) => (value, index)))
+                                    foreach (var (line, index) in fallbackHeaderLines.Select((value, index) => (value, index)))
                                     {
                                         var item = details.Item().Text(line!).FontFamily("Satoshi").FontSize(index == 0 ? 8.4f : 7.3f)
                                             .FontColor(Colors.White);
@@ -249,7 +251,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     {
                         headerColumn.Item().PaddingBottom(4).Column(details =>
                         {
-                            foreach (var line in headerLines)
+                            foreach (var line in fallbackHeaderLines)
                                 details.Item().Text(line!).FontFamily("Satoshi").FontSize(9).Bold();
                         });
                         headerColumn.Item().LineHorizontal(0.8f).LineColor(Colors.Orange.Lighten2);
