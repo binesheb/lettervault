@@ -7,6 +7,20 @@ namespace LetterVault.Tests;
 public class LetterheadPlaceholderLayoutTests
 {
     [Fact]
+    public void DefaultLayoutContainsEverySupportedVariableField()
+    {
+        var bindings = LetterheadPlaceholderLayout.Default.Elements.Select(x => x.Binding).ToHashSet(StringComparer.Ordinal);
+        var required = new[]
+        {
+            "letter.reference", "letter.date", "letter.department", "letter.showroom",
+            "letter.subject", "letter.preparedBy", "letter.printedBy",
+            "showroom.name", "showroom.address", "showroom.state", "showroom.phone", "showroom.email"
+        };
+
+        Assert.All(required, binding => Assert.Contains(binding, bindings));
+    }
+
+    [Fact]
     public void DefaultLayoutUsesUniqueSupportedA4CoordinatesAndRepeatsAcrossPages()
     {
         var layout = LetterheadPlaceholderLayout.Default;
