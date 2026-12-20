@@ -101,6 +101,7 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
             e.Property<string>("HeaderHtml").IsRequired().HasColumnType("text");
             e.Property<bool>("IsActive").HasColumnType("boolean");
             e.Property<string>("Name").IsRequired().HasColumnType("text");
+            e.Property<string>("PlaceholderLayoutJson").IsRequired().HasColumnType("text");
             e.Property<string>("ReferenceFormat").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)");
             e.Property<string>("ReferencePrefix").IsRequired().HasMaxLength(20).HasColumnType("character varying(20)");
             e.Property<string>("TemplateArtworkPath").HasMaxLength(500).HasColumnType("character varying(500)");
