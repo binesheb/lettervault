@@ -71,3 +71,6 @@ These cases are implemented in the application/CI workflow to varying degrees. P
 Letterhead artwork access must permit the `settings.manage` policy as well as `letters.view`, without granting correspondence permissions to a settings-only account.
 
 - [ ] Reset a user's password and verify that an existing authentication cookie is rejected on the next request.
+
+- [ ] A settings.manage-only user can read the approved artwork asset but cannot access correspondence endpoints.
+- [ ] A settings.manage-only user cannot POST shared letterhead layout, footer or reference settings; only Superadmin can save them.
