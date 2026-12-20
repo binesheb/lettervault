@@ -11,9 +11,7 @@ public static class DbSeeder
         if (!await db.LetterHeads.AnyAsync())
             db.LetterHeads.Add(new LetterHead
             {
-                Name = "Jayalakshmi Silks — Default",
-                HeaderHtml = "<div style='text-align:center'><h2>JAYALAKSHMI SILKS PVT LTD</h2><p>Official Correspondence</p></div>",
-                FooterHtml = "<div style='text-align:center;font-size:9pt'>Jayalakshmi Silks Pvt Ltd</div>"
+                Name = "Jayalakshmi Silks — Default"
             });
 
         var profiles = new[] { ("Administrator", "Administrator"), ("User", "User"), ("ReadOnly", "ReadOnly") };
