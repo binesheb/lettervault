@@ -204,7 +204,7 @@
     const updateShowroom = () => {
         const option = showroom?.selectedOptions?.[0];
         if (!option) return;
-        fields.name.textContent = option.dataset.name || option.textContent;
+        fields.name.textContent = 'Jayalakshmi Silks Private Limited';
         const addressLines = (option.dataset.address || 'Address not configured').split(/\r?\n/);
         fields.address.textContent = addressLines[0] || '';
         fields.address2.textContent = addressLines.slice(1).join(', ');
