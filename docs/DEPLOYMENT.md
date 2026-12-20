@@ -22,12 +22,12 @@ The installer defaults to trusted-LAN HTTP and binds the app port to all host in
 
 ## PostgreSQL configuration
 
-Compose defines:
+Compose defines the following volume keys. With the documented project directory name `lettervault`, Docker creates the actual volume names shown in parentheses:
 
-- postgres: PostgreSQL 18; private service, health-checked with pg_isready.
-- postgres_data: persistent PostgreSQL data at the PostgreSQL 18 volume root.
-- lettervault_files: generated correspondence PDFs.
-- lettervault_branding: uploaded company logo and branding assets.
+- `postgres`: PostgreSQL 18 private service, health-checked with pg_isready.
+- `postgres_data` (`lettervault_postgres_data`): persistent PostgreSQL data at the PostgreSQL 18 volume root.
+- `lettervault_files` (`lettervault_lettervault_files`): generated correspondence PDFs.
+- `lettervault_branding` (`lettervault_lettervault_branding`): uploaded company logo and branding assets.
 
 The PostgreSQL entrypoint initialisation script creates lettervault_app as a non-superuser role and transfers ownership of the application database and public schema to it. The application role needs schema DDL rights to apply EF migrations. PostgreSQL superuser credentials are used only by the database container initialisation process and CI administration checks.
 
