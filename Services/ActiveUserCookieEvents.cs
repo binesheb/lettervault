@@ -23,7 +23,7 @@ public sealed class ActiveUserCookieEvents(AppDbContext db) : CookieAuthenticati
 
         var current = await db.Users.AsNoTracking()
             .Where(x => x.Id == userId && x.IsActive)
-            .Select(x => new { x.Role, x.IsSuperAdmin })
+            .Select(x => new { x.Role, x.IsSuperAdmin, x.PasswordHash })
             .SingleOrDefaultAsync();
         if (current is null)
         {
@@ -44,10 +44,13 @@ public sealed class ActiveUserCookieEvents(AppDbContext db) : CookieAuthenticati
         var cookieRoleName = principal.FindFirst("LetterVault.RoleName")?.Value;
         var cookieRoleProfile = principal.FindFirst(ClaimTypes.Role)?.Value;
         var cookieIsSuperAdmin = principal.HasClaim("LetterVault.IsSuperAdmin", "true");
+        var cookiePasswordVersion = principal.FindFirst("LetterVault.PasswordVersion")?.Value;
+        var currentPasswordVersion = PasswordVersion.ForHash(current.PasswordHash);
         if (currentRoleProfile is null ||
             !string.Equals(cookieRoleName, current.Role, StringComparison.Ordinal) ||
             !string.Equals(cookieRoleProfile, currentRoleProfile, StringComparison.Ordinal) ||
             cookieIsSuperAdmin != current.IsSuperAdmin ||
+            !string.Equals(cookiePasswordVersion, currentPasswordVersion, StringComparison.Ordinal) ||
             !cookiePermissions.SequenceEqual(expectedPermissions, StringComparer.Ordinal))
             await RejectAsync(context);
     }
