@@ -22,14 +22,18 @@ Upload the exported PNG in Administration → Letterhead studio. The upload is v
 ## Dynamic showroom data
 
 The preview/PDF currently maps:
-- Showroom name → Showroom.Name
-- Address → Showroom.Address
-- State/location line → Showroom.State + Showroom.Location
+- Company name → shared company name (bold first line)
+- Address line 1 and line 2 → Showroom.Address (separate lines in the stored multiline address)
+- State, country and PIN → Showroom.State + Showroom.Country + Showroom.PostalCode
 - Phone → Showroom.Phone
 - Email → Showroom.Email
-- Company name and website remain fixed in the master artwork; they are not dynamic showroom fields.
+- Website → Showroom.Website
 
-The address field should contain the complete postal address if line-level locality/PIN data is needed. Country and PIN code are not separate fields in the current Showroom model.
+The Organization → Showrooms form requires the official showroom name, full address, state, country, PIN/postal code, telephone, correspondence email and website. GSTIN and the optional locality/city and shortcode remain separate fields. Each field has a visible label and an example/helper hint. The same labelled structure is used when editing an existing showroom. The website must be a valid absolute HTTP or HTTPS URL.
+
+The dynamic contact block is rendered as separate bold lines: company name, address line 1, address line 2 (when supplied), state/country/PIN, phone, email and website. Satoshi is used for contact lines and Clash Grotesk Semibold for the company name.
+
+The address field stores the street/building and locality address lines. State, country and PIN/postal code are stored separately so the letterhead can consistently format the final address line as “State, Country - PINCODE”.
 
 ## Layout controls
 

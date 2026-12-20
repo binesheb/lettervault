@@ -26,23 +26,23 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var headingFont = File.Exists(Path.Combine(webRootForFonts, "fonts", "ClashGrotesk-Semibold.ttf")) ? "Clash Grotesk" : "Arial";
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
         var render = LetterheadRenderSnapshot.FromJson(letter.LetterheadSnapshotJson, head, config["LETTERVAULT_COMPANY_NAME"]);
-        var company = render.CompanyName;
         var showroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
-        var showroomName = showroom?.Name ?? letter.Showroom;
         var creator = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == letter.CreatedById);
         var preparedBy = string.IsNullOrWhiteSpace(creator?.DisplayName)
             ? (creator?.Username ?? "Unknown") : creator.DisplayName.Trim();
         var printedBy = string.IsNullOrWhiteSpace(printedByDisplayName) ? null : printedByDisplayName.Trim();
 
-        var headerLines = new[]
-        {
-            company,
-            showroomName,
-            showroom?.Address,
-            showroom?.State,
-            showroom?.Phone is { Length: > 0 } phone ? "Ph No: " + phone : null,
-            showroom?.Email is { Length: > 0 } email ? "E-mail: " + email : null
-        }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+        var fallbackAddressLines = (showroom?.Address ?? "").Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var headerLines = new[] { "Jayalakshmi Silks Private Limited" }
+            .Concat(fallbackAddressLines)
+            .Concat(new[]
+            {
+                string.Join(", ", new[] { showroom?.State, showroom?.Country }.Where(x => !string.IsNullOrWhiteSpace(x))) + (string.IsNullOrWhiteSpace(showroom?.PostalCode) ? "" : " - " + showroom.PostalCode),
+                showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
+                showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null,
+                showroom?.Website is { Length: > 0 } website ? "website : " + website : null
+            })
+            .Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
 
         var sanitizer = new HtmlSanitizer();
         sanitizer.AllowedSchemes.Add("data");
@@ -79,14 +79,17 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 var topMm = (float)(297d * render.HeaderDetailsTopPercent / 100d);
                 var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
                 var heightMm = (float)(297d * render.HeaderDetailsHeightPercent / 100d);
-                var dynamicLines = new[]
-                {
-                    showroomName,
-                    showroom?.Address,
-                    string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x))),
-                    showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
-                    showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null
-                }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+                var addressLines = (showroom?.Address ?? "").Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var dynamicLines = new[] { "Jayalakshmi Silks Private Limited" }
+                    .Concat(addressLines)
+                    .Concat(new[]
+                    {
+                        string.Join(", ", new[] { showroom?.State, showroom?.Country, showroom?.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                        showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
+                        showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null,
+                        showroom?.Website is { Length: > 0 } website ? "website : " + website : null
+                    })
+                    .Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
 
                 page.Header().Height(40, Unit.Millimetre).Layers(layers =>
                 {
@@ -107,10 +110,11 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                     "center" => item.AlignCenter(),
                                     _ => item.AlignRight()
                                 };
-                                var text = item.Text(line!).FontFamily("Clash Grotesk")
-                                    .FontSize((float)render.HeaderDetailsFontSizePt)
-                                    .FontColor(Color.FromHex(render.HeaderDetailsColor));
-                                if (index == 0) text.Bold();
+                                var text = item.Text(line!)
+                                    .FontFamily(index == 0 ? headingFont : bodyFont)
+                                    .FontSize((float)(index == 0 ? render.HeaderDetailsFontSizePt + 1 : render.HeaderDetailsFontSizePt))
+                                    .FontColor(Color.FromHex(render.HeaderDetailsColor))
+                                    .Bold();
                             }
                         });
                 });
@@ -169,8 +173,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                     details.Spacing(0);
                                     foreach (var (line, index) in headerLines.Select((value, index) => (value, index)))
                                     {
-                                        var item = details.Item().Text(line!).FontFamily("Satoshi").FontSize(index == 0 ? 8.4f : 7.3f)
-                                            .FontColor(Colors.White);
+                                        var item = details.Item().Text(line!).FontFamily(index == 0 ? headingFont : bodyFont).FontSize(index == 0 ? 8.4f : 7.3f)
+                                            .FontColor(Colors.White).Bold();
                                         if (index == 0) item.Bold();
                                         if (index == 1) item.SemiBold();
                                     }
@@ -183,8 +187,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     {
                         headerColumn.Item().PaddingBottom(4).Column(details =>
                         {
-                            foreach (var line in headerLines)
-                                details.Item().Text(line!).FontFamily("Satoshi").FontSize(9).Bold();
+                            foreach (var (line, index) in headerLines.Select((value, index) => (value, index)))
+                                details.Item().Text(line!).FontFamily(index == 0 ? headingFont : bodyFont).FontSize(index == 0 ? 10 : 9).Bold();
                         });
                         headerColumn.Item().LineHorizontal(0.8f).LineColor(Colors.Orange.Lighten2);
                     }

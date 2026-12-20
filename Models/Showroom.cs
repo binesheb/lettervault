@@ -8,6 +8,9 @@ public class Showroom
     /// <summary>Postal address printed on the showroom letterhead.</summary>
     public string? Address { get; set; }
     public string? State { get; set; }
+    public string? Country { get; set; }
+    public string? PostalCode { get; set; }
+    public string? Website { get; set; }
     public string? GSTIN { get; set; }
     /// <summary>Showroom-specific telephone number.</summary>
     public string? Phone { get; set; }

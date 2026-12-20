@@ -56,7 +56,7 @@
 .letterhead-studio-stage{background:#e9edf2;border:1px solid #dfe4ea;border-radius:14px;padding:1rem;display:flex;justify-content:center;overflow:auto;max-height:calc(100vh - 180px)}
 .letterhead-studio-page{position:relative;isolation:isolate;width:min(100%,210mm);aspect-ratio:210/297;background:#fff;box-shadow:0 8px 28px rgba(20,35,50,.18);overflow:hidden;flex:0 0 auto;color:#20242a}
 .letterhead-studio-artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:0}
-.letterhead-dynamic-block{z-index:2;position:absolute;left:var(--header-left,66%);top:var(--header-top,2.2%);width:var(--header-width,29%);height:var(--header-height,9.5%);font-size:var(--header-font,7.2pt);line-height:1.25;color:var(--header-color,#fff);text-align:var(--header-align,right);display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:1px 3px;cursor:move;touch-action:none;user-select:none;outline:1px dashed rgba(255,255,255,.75);outline-offset:2px;text-shadow:0 1px 1px rgba(0,0,0,.15)}
+.letterhead-dynamic-block{font-family:Satoshi,Arial,sans-serif;font-weight:700;z-index:2;position:absolute;left:var(--header-left,66%);top:var(--header-top,2.2%);width:var(--header-width,29%);height:var(--header-height,9.5%);font-size:var(--header-font,7.2pt);line-height:1.25;color:var(--header-color,#fff);text-align:var(--header-align,right);display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:1px 3px;cursor:move;touch-action:none;user-select:none;outline:1px dashed rgba(255,255,255,.75);outline-offset:2px;text-shadow:0 1px 1px rgba(0,0,0,.15)}
 .letterhead-dynamic-block strong{font-weight:700;font-size:1.08em}
 .letterhead-preview-body{position:absolute;left:10%;right:10%;top:16%;bottom:12%;color:#98a2b3;font-size:10pt;opacity:.45;border-top:1px solid rgba(200,200,200,.35);padding-top:4mm;pointer-events:none}
 .letterhead-fallback-header{position:absolute;inset:0 0 auto;height:13%;background:#e51d2a;display:flex;align-items:center;justify-content:space-between;padding:2% 5%;color:#fff}
@@ -75,8 +75,8 @@
 .a4-paper.has-letterhead-layer{padding:0;overflow:hidden}
 .a4-letterhead-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .a4-letterhead-artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-.a4-showroom-details{position:absolute;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:1.22;font-family:"Clash Grotesk",Arial,sans-serif;font-size:7.2pt;font-weight:500;padding:0 2px}
-.a4-showroom-details strong{font-weight:700;font-size:1.08em}
+.a4-showroom-details{position:absolute;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:1.22;font-family:Satoshi,Arial,sans-serif;font-size:7.2pt;font-weight:700;padding:0 2px}
+.a4-showroom-details strong{font-family:"Clash Grotesk",Arial,sans-serif;font-weight:700;font-size:1.12em}
 .a4-fallback-red-header{position:absolute;left:0;right:0;top:0;height:13%;background:#e51d2a;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:2% 5%;font-family:Georgia,serif;font-style:italic}
 .a4-fallback-lines{width:32%;height:45%;border-top:1px solid #fff;border-bottom:1px solid rgba(255,255,255,.6);position:relative}
 .a4-fallback-lines:after{content:"";position:absolute;left:0;right:0;top:33%;border-top:1px solid rgba(255,255,255,.8);box-shadow:0 5px 0 rgba(255,255,255,.6)}
