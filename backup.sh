@@ -51,6 +51,9 @@ Database: lettervault (PostgreSQL custom format)
 Volumes: ${PROJECT_NAME}_lettervault_files, ${PROJECT_NAME}_lettervault_branding
 EOF
 (cd "$BACKUP_DIR" && sha256sum postgres.dump letters.tar.gz branding.tar.gz manifest.txt > SHA256SUMS)
+cp .env "$BACKUP_DIR/env.backup"
+chmod 600 "$BACKUP_DIR/env.backup"
+(cd "$BACKUP_DIR" && sha256sum postgres.dump letters.tar.gz branding.tar.gz manifest.txt env.backup > SHA256SUMS)
 chmod 600 "$BACKUP_DIR"/*
 printf '[LetterVault Backup] Backup completed: %s\n' "$BACKUP_DIR"
 printf '[LetterVault Backup] Protect and copy this directory to encrypted off-host storage. It contains confidential correspondence.\n'
