@@ -45,7 +45,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var targetRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == role && x.IsActive);
         if (username.Length < 3 || displayName.Length is < 2 or > 150 || string.IsNullOrWhiteSpace(password) || password.Length < 12 ||
             targetRole is null || !CanAssignRole(targetRole) ||
-            (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0) ||
+            (PermissionCatalog.RequiresOrganizationScope(targetRole.PermissionProfile) && (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0)) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
@@ -208,7 +208,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         var selectedShowrooms = (showroomIds ?? []).Distinct().ToArray();
         var targetRole = await db.Roles.SingleOrDefaultAsync(x => x.Name == role && x.IsActive);
         if (displayName.Length is < 2 or > 150 || targetRole is null || !CanAssignRole(targetRole) ||
-            (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0) ||
+            (PermissionCatalog.RequiresOrganizationScope(targetRole.PermissionProfile) && (selectedDepartments.Length == 0 || selectedShowrooms.Length == 0)) ||
             (selectedDepartments.Length > 0 && await db.Departments.CountAsync(x => selectedDepartments.Contains(x.Id) && x.IsActive) != selectedDepartments.Length) ||
             (selectedShowrooms.Length > 0 && await db.Showrooms.CountAsync(x => selectedShowrooms.Contains(x.Id) && x.IsActive) != selectedShowrooms.Length))
         {
