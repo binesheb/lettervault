@@ -278,6 +278,15 @@ jobs:
             "$BASE/Admin/UploadLetterheadArtwork" -o /dev/null
           curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Admin/LetterheadArtwork" -o /dev/null
           echo "A4 master artwork upload and authenticated asset retrieval verified."
+          CONTENT_IMAGE_RESPONSE="$(curl --silent --show-error --fail --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
+            -H "RequestVerificationToken: $LETTERHEAD_TOKEN" \
+            --form "upload=@$LETTERHEAD_PNG;type=image/png" \
+            "$BASE/Letters/UploadContentImage")"
+          CONTENT_IMAGE_URL="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["url"])' <<<"$CONTENT_IMAGE_RESPONSE")"
+          [[ "$CONTENT_IMAGE_URL" == /Letters/ContentImage/*.png ]] || { echo "Image upload returned an invalid private image URL: $CONTENT_IMAGE_URL"; exit 1; }
+          curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE$CONTENT_IMAGE_URL" -o "$PDF_AFTER_FILE"
+          cmp -s "$LETTERHEAD_PNG" "$PDF_AFTER_FILE" || { echo "Stored correspondence image did not round-trip byte-for-byte."; exit 1; }
+          echo "Private correspondence image upload, authenticated retrieval and persistent storage verified."
 
           ORG_STATUS="$(curl --silent --output "$ORG_HTML" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Admin/Organization")"
           [[ "$ORG_STATUS" == "200" ]] || { echo "Superadmin cannot access organization setup (HTTP $ORG_STATUS)."; cat "$ORG_HTML"; exit 1; }
@@ -361,7 +370,7 @@ jobs:
             --data-urlencode "Showroom=CI Test Showroom" \
             --data-urlencode "Department=Administration" \
             --data-urlencode "Subject=CI Reference and PDF Test" \
-            --data-urlencode "ContentHtml=<p>CI test body</p>" \
+            --data-urlencode "ContentHtml=<p>CI test body</p><p><img src=\"$CONTENT_IMAGE_URL\" alt=\"Uploaded CI image\" /></p>" \
             "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
           [[ "$LETTER_DETAILS_URL" == */Letters/Details/* ]] || { echo "Letter create did not reach Details: $LETTER_DETAILS_URL"; cat "$LETTER_DETAILS_HTML"; exit 1; }
           LETTER_ID="${LETTER_DETAILS_URL##*/}"
