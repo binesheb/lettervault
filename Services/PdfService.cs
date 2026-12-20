@@ -77,6 +77,19 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 // Render the master and dynamic showroom block on the full A4 page.
                 // A fixed-height page header clips valid placeholder positions when the
                 // details block is moved below 40 mm, so use a full-page background layer.
+                var leftMm = (float)(210d * render.HeaderDetailsLeftPercent / 100d);
+                var topMm = (float)(297d * render.HeaderDetailsTopPercent / 100d);
+                var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
+                var heightMm = (float)(297d * render.HeaderDetailsHeightPercent / 100d);
+                var dynamicLines = new[]
+                {
+                    showroomName,
+                    showroom?.Address,
+                    string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                    showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
+                    showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null
+                }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+
                 page.Background().Layers(layers =>
                 {
                     layers.PrimaryLayer().Image(templateArtwork).FitUnproportionally();
