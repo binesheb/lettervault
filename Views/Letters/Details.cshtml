@@ -96,10 +96,10 @@
                 style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
                 <partial name="_LetterheadLayer" />
                 <main class="a4-document-content">
-                    <div class="a4-meta-row"><strong>Ref: @(Model.ReferenceNo ?? "Pending approval")</strong><span>@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
-                    <h3 class="a4-subject">@Model.Subject</h3>
+                    <div class="a4-meta-row" hidden><strong>Ref: @(Model.ReferenceNo ?? "Pending approval")</strong><span>@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
+                    <h3 hidden class="a4-subject">@Model.Subject</h3>
                     <div class="a4-body">@Html.Raw(Model.ContentHtml)</div>
-                    <div class="mt-4 small fw-semibold">Prepared by : @Model.CreatedBy?.DisplayName</div>
+                    
                 </main>
                 <footer class="a4-page-footer">Page 1</footer>
             </article>
