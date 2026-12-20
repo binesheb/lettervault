@@ -29,7 +29,10 @@ public class LetterHead
     [StringLength(500)]
     public string? TemplateArtworkPath { get; set; }
 
-    /// <summary>Position and size of the dynamic showroom details block, as percentages of the A4 page.</summary>
+    /// <summary>Versioned semantic placeholder geometry in millimetres.</summary>
+    public string PlaceholderLayoutJson { get; set; } = LetterheadPlaceholderLayout.DefaultJson;
+
+    /// <summary>Legacy showroom-details geometry retained for backward compatibility.</summary>
     [Range(0, 95)] public double HeaderDetailsLeftPercent { get; set; } = 66;
     [Range(0, 20)] public double HeaderDetailsTopPercent { get; set; } = 2.2;
     [Range(5, 34)] public double HeaderDetailsWidthPercent { get; set; } = 29;
