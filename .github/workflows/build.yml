@@ -52,6 +52,7 @@ jobs:
           LETTERVAULT_DB_PASSWORD: "CiLetterVaultPassword123!Aa"
           LETTERVAULT_COMPANY_NAME: "LetterVault CI"
           LETTERVAULT_SETUP_TOKEN: "CiFirstRunSetupToken_ChangeMe_2026"
+          LETTERVAULT_QUESTPDF_LICENSE: "Community"
           LETTERVAULT_PORT: "31888"
           LETTERVAULT_BIND_ADDRESS: "127.0.0.1"
         run: |
