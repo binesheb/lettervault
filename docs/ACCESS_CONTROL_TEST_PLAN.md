@@ -31,6 +31,7 @@ The xUnit policy suite covers creator access, default deny, department/showroom 
 | Superadmin opens any letter and PDF | Allow |
 | Administrator opens a letter/PDF outside assigned department + showroom scope | 404 |
 | Remove user's department or showroom assignment | Shared-scope access revoked on next request |
+| Rename/deactivate a department or showroom already referenced by letters | Validation blocked; historical scope remains stable |
 
 ## Existing-data rollout
 The PostgreSQL baseline includes showroom and department metadata on letters. Startup does not guess showroom ownership for historical records that lack it. Until an Administrator reviews and assigns the correct showroom, non-Superadmin visibility is limited to the original creator. Back up PostgreSQL data and all file volumes before deploying and verify historical letter access with records owners.
