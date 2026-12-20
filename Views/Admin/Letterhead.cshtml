@@ -374,6 +374,7 @@
                 layer.append(node);
             });
             persist();
+            set('bodyTop', inputs.bodyTop.value);
         };
         const selectItem = () => {
             const item = find(selectedKey);
