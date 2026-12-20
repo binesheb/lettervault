@@ -53,11 +53,16 @@
         <span data-letterhead-field="email">E-mail : @(showroom?.Email ?? "showroom_email")</span>
     </div>
     }
-    @foreach (var item in layout.Elements.Where(x => x.Visible && x.Binding != "letter.body" && values.ContainsKey(x.Binding))) {
+    @foreach (var item in layout.Elements.Where(x => x.Visible && x.PageScope == "every" && x.Binding != "letter.body" && values.ContainsKey(x.Binding))) {
         var value = values[item.Binding];
+        var leftPercent = (item.Xmm / 210d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var topPercent = (item.Ymm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var widthPercent = (item.WidthMm / 210d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var heightPercent = (item.HeightMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var fontSizePt = LetterheadPlaceholderLayout.ResolveFontSizePt(item, value).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (!string.IsNullOrWhiteSpace(value)) {
             <div class="a4-semantic-placeholder" data-placeholder-key="@item.Key" data-page-scope="@item.PageScope" data-placeholder-binding="@item.Binding"
-                 style="left:@(item.Xmm / 210d * 100d)%;top:@(item.Ymm / 297d * 100d)%;width:@(item.WidthMm / 210d * 100d)%;height:@(item.HeightMm / 297d * 100d)%;font-size:@(LetterheadPlaceholderLayout.ResolveFontSizePt(item, value))pt;text-align:@item.Alignment;color:@item.Color">
+                 style="left:@(leftPercent)%;top:@(topPercent)%;width:@(widthPercent)%;height:@(heightPercent)%;font-size:@(fontSizePt)pt;text-align:@item.Alignment;color:@item.Color">
                 @value
             </div>
         }
