@@ -115,6 +115,29 @@ public class ReferenceNumberServiceTests
             ReferenceNumberService.FormatConfiguredReference(format, "JSPL", "PAL", "HR", "2026-27", 1, 6));
     }
 
+    [Theory]
+    [InlineData("JSPL", true)]
+    [InlineData("JLS_1", true)]
+    [InlineData("A-B", true)]
+    [InlineData("", false)]
+    [InlineData("JSPL/HR", false)]
+    [InlineData("JSPL{SEQ}", false)]
+    [InlineData("JSPL\n", false)]
+    public void Reference_prefix_allows_only_safe_identifier_characters(string prefix, bool expected)
+    {
+        Assert.Equal(expected, ReferenceNumberService.IsValidPrefix(prefix));
+    }
+
+    [Fact]
+    public void Reference_format_rejects_control_characters()
+    {
+        Assert.False(ReferenceNumberService.IsValidFormat("{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}\n"));
+        Assert.Throws<InvalidOperationException>(() =>
+            ReferenceNumberService.FormatConfiguredReference(
+                "{PREFIX}/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}", "JSPL/INJECT",
+                "PAL", "HR", "2026-27", 1, 6));
+    }
+
     [Fact]
     public void Empty_name_segment_is_rejected()
     {
