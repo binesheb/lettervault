@@ -9,13 +9,13 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
 
     public static LetterheadPlaceholderLayout Default => new(CurrentSchemaVersion,
     [
-        new("letter.reference", "Reference number", "letter.reference", "JSPL/CO/ADM/2026-27/000001", "first", 20, 48, 105, 7, 9, "left", true, "wrap"),
-        new("letter.date", "Letter date", "letter.date", "20 December 2026", "first", 145, 48, 45, 7, 9, "right", true, "wrap"),
-        new("letter.department", "Department", "letter.department", "Administration", "first", 20, 62, 75, 7, 9, "left", true, "wrap"),
-        new("letter.showroom", "Showroom", "letter.showroom", "Palarivattom", "first", 105, 62, 85, 7, 9, "right", true, "wrap"),
-        new("letter.subject", "Subject", "letter.subject", "Sample subject for layout testing", "first", 20, 96, 170, 12, 10, "left", true, "wrap"),
-        new("letter.preparedBy", "Prepared by", "letter.preparedBy", "Sample Employee Name", "last", 20, 250, 85, 10, 9, "left", true, "wrap"),
-        new("letter.printedBy", "Printed by", "letter.printedBy", "Sample Print User", "last", 115, 250, 75, 10, 9, "right", false, "hide")
+        new("letter.reference", "Reference number", "letter.reference", "JSPL/CO/ADM/2026-27/000001", "every", 20, 48, 105, 7, 9, "left", true, "wrap"),
+        new("letter.date", "Letter date", "letter.date", "20 December 2026", "every", 145, 48, 45, 7, 9, "right", true, "wrap"),
+        new("letter.department", "Department", "letter.department", "Administration", "every", 20, 62, 75, 7, 9, "left", true, "wrap"),
+        new("letter.showroom", "Showroom", "letter.showroom", "Palarivattom", "every", 105, 62, 85, 7, 9, "right", true, "wrap"),
+        new("letter.subject", "Subject", "letter.subject", "Sample subject for layout testing", "every", 20, 96, 170, 12, 10, "left", true, "wrap"),
+        new("letter.preparedBy", "Prepared by", "letter.preparedBy", "Sample Employee Name", "every", 20, 250, 85, 10, 9, "left", true, "wrap"),
+        new("letter.printedBy", "Printed by", "letter.printedBy", "Sample Print User", "every", 115, 250, 75, 10, 9, "right", false, "hide")
     ]);
 
     public static string DefaultJson => JsonSerializer.Serialize(Default);
