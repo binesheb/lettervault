@@ -53,10 +53,40 @@
     @foreach (var item in layout.Elements.Where(x => x.Visible && x.Binding != "letter.body" && values.ContainsKey(x.Binding))) {
         var value = values[item.Binding];
         if (!string.IsNullOrWhiteSpace(value)) {
-            <div class="a4-semantic-placeholder" data-placeholder-key="@item.Key" data-page-scope="@item.PageScope"
+            <div class="a4-semantic-placeholder" data-placeholder-key="@item.Key" data-page-scope="@item.PageScope" data-placeholder-binding="@item.Binding"
                  style="left:@(item.Xmm / 210d * 100d)%;top:@(item.Ymm / 297d * 100d)%;width:@(item.WidthMm / 210d * 100d)%;height:@(item.HeightMm / 297d * 100d)%;font-size:@(item.FontSizePt)pt;text-align:@item.Alignment">
                 @value
             </div>
         }
     }
 </div>
+
+<script>
+(() => {
+    const update = () => {
+        const values = {
+            'letter.date': document.getElementById('letterDate')?.value,
+            'letter.department': document.getElementById('Department')?.selectedOptions?.[0]?.textContent,
+            'letter.showroom': document.getElementById('Showroom')?.selectedOptions?.[0]?.textContent,
+            'letter.subject': document.getElementById('letterSubject')?.value
+        };
+        const showroom = document.getElementById('Showroom')?.selectedOptions?.[0];
+        if (showroom) {
+            values['showroom.name'] = showroom.dataset.display || showroom.textContent;
+            values['showroom.address'] = showroom.dataset.address || '';
+            values['showroom.phone'] = showroom.dataset.phone || '';
+            values['showroom.email'] = showroom.dataset.email || '';
+        }
+        document.querySelectorAll('.a4-semantic-placeholder[data-placeholder-binding]').forEach(node => {
+            const value = values[node.dataset.placeholderBinding];
+            if (value !== undefined && value !== null) node.textContent = value;
+        });
+    };
+    ['letterDate','Department','Showroom','letterSubject'].forEach(id => {
+        const element = document.getElementById(id);
+        element?.addEventListener('input', update);
+        element?.addEventListener('change', update);
+    });
+    update();
+})();
+</script>
