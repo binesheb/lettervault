@@ -5,6 +5,10 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,9 +20,7 @@ jobs:
       - name: Restore
         run: dotnet restore LetterVault.csproj
       - name: Audit NuGet vulnerabilities
-        run: |
-          dotnet list LetterVault.csproj package --vulnerable --include-transitive
-          dotnet list tests/LetterVault.Tests/LetterVault.Tests.csproj package --vulnerable --include-transitive
+        run: bash scripts/audit-nuget.sh
       - name: Build
         run: dotnet build LetterVault.csproj --configuration Release --no-restore
       - name: Validate inline JavaScript in Razor views
@@ -31,6 +33,7 @@ jobs:
           bash -n update.sh
           bash -n reinstall.sh
           bash -n ops/postgres/10-create-app-role.sh
+          bash -n scripts/audit-nuget.sh
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
       - name: Verify installer repairs PostgreSQL init script permissions
         run: |
