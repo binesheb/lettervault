@@ -79,14 +79,17 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 var topMm = (float)(297d * render.HeaderDetailsTopPercent / 100d);
                 var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
                 var heightMm = (float)(297d * render.HeaderDetailsHeightPercent / 100d);
-                var dynamicLines = new[]
-                {
-                    showroomName,
-                    showroom?.Address,
-                    string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x))),
-                    showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
-                    showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null
-                }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+                var addressLines = (showroom?.Address ?? "").Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var dynamicLines = new[] { company }
+                    .Concat(addressLines)
+                    .Concat(new[]
+                    {
+                        string.Join(", ", new[] { showroom?.State, showroom?.Country, showroom?.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                        showroom?.Phone is { Length: > 0 } phone ? "Ph No : " + phone : null,
+                        showroom?.Email is { Length: > 0 } email ? "E-mail : " + email : null,
+                        showroom?.Website is { Length: > 0 } website ? "website : " + website : null
+                    })
+                    .Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
 
                 page.Header().Height(40, Unit.Millimetre).Layers(layers =>
                 {
@@ -107,10 +110,11 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                     "center" => item.AlignCenter(),
                                     _ => item.AlignRight()
                                 };
-                                var text = item.Text(line!).FontFamily("Clash Grotesk")
-                                    .FontSize((float)render.HeaderDetailsFontSizePt)
-                                    .FontColor(Color.FromHex(render.HeaderDetailsColor));
-                                if (index == 0) text.Bold();
+                                var text = item.Text(line!)
+                                    .FontFamily(index == 0 ? "Clash Grotesk" : "Satoshi")
+                                    .FontSize((float)(index == 0 ? render.HeaderDetailsFontSizePt + 1 : render.HeaderDetailsFontSizePt))
+                                    .FontColor(Color.FromHex(render.HeaderDetailsColor))
+                                    .Bold();
                             }
                         });
                 });
