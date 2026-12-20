@@ -80,7 +80,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
                 var heightMm = (float)(297d * render.HeaderDetailsHeightPercent / 100d);
                 var addressLines = (showroom?.Address ?? "").Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                var dynamicLines = new[] { company }
+                var dynamicLines = new[] { "Jayalakshmi Silks Private Limited" }
                     .Concat(addressLines)
                     .Concat(new[]
                     {
