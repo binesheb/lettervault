@@ -22,6 +22,16 @@ public class PermissionCatalogTests
     }
 
     [Fact]
+    public void OrganizationScopeIsMandatoryForUserReadOnlyAndCustomProfilesButOptionalForAdministrator()
+    {
+        Assert.False(PermissionCatalog.RequiresOrganizationScope("Administrator"));
+        Assert.True(PermissionCatalog.RequiresOrganizationScope("User"));
+        Assert.True(PermissionCatalog.RequiresOrganizationScope("ReadOnly"));
+        Assert.True(PermissionCatalog.RequiresOrganizationScope("Custom"));
+        Assert.True(PermissionCatalog.RequiresOrganizationScope(null));
+    }
+
+    [Fact]
     public void CustomPermissionSetMustBeNonEmptyAndKnown()
     {
         Assert.True(PermissionCatalog.IsValid(["dashboard.view"]));
