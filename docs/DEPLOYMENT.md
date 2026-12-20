@@ -59,6 +59,10 @@ update.sh fast-forwards main, rebuilds and recreates only the application contai
 
 docker compose down preserves named volumes. Never run docker compose down -v, docker volume prune, or a broad Docker prune unless the intended data loss has been explicitly approved.
 
+## Container privilege model
+
+The application container runs as the non-root .NET image user (UID 1654), drops all Linux capabilities and enables `no-new-privileges`. The installer and updater stop the application before preparing the two persistent application volumes for that UID. Do not manually change the volume ownership back to root. PostgreSQL runs in its own service and the application connects using the non-superuser database role.
+
 ## HTTPS reverse proxy
 
 A reference Nginx server block is provided at `ops/nginx/lettervault.conf.example`. Replace the example hostname and certificate paths. For same-host Nginx, set `LETTERVAULT_BIND_ADDRESS=127.0.0.1` and `LETTERVAULT_TRUSTED_PROXY=127.0.0.1` in `.env`; keep Nginx forwarding `X-Forwarded-Proto: https`. If Nginx runs on another host/container, set the exact private proxy address instead. Never trust an entire subnet or arbitrary forwarded headers. Restrict the app port with the firewall and verify HTTPS from a separate client before staff access.
