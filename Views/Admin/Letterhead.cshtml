@@ -151,8 +151,8 @@
                 <div id="placeholderCanvasLayer" aria-label="Selectable document placeholders"></div>
                 <div class="letterhead-preview-body" id="letterheadBodyArea"
                  style="top:@(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@(((double)(ViewBag.EffectiveBodyBottomMarginMm ?? Model.BodyBottomMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content area</div>
-                <div class="letterhead-content-boundary content-start" id="contentStartBoundary" role="slider" aria-label="Content start boundary" aria-valuemin="30" aria-valuemax="220" tabindex="0" style="top:@(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%"><span id="contentStartReadout">BODY START · @Model.BodyTopMarginMm.ToString("0.0") mm</span></div>
-                <div class="letterhead-content-boundary content-end" id="contentEndBoundary" role="slider" aria-label="Footer reserve boundary" aria-valuemin="15" aria-valuemax="80" tabindex="0" style="bottom:@(((double)(ViewBag.EffectiveBodyBottomMarginMm ?? Model.BodyBottomMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%"><span id="contentEndReadout">FOOTER RESERVE · @Model.BodyBottomMarginMm.ToString("0.0") mm</span></div>
+                <div class="letterhead-content-boundary content-start" id="contentStartBoundary" role="slider" aria-label="Content start boundary" aria-valuemin="30" aria-valuemax="220" tabindex="0" style="top:@(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%"><span id="contentStartReadout">BODY START · @(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) mm</span></div>
+                <div class="letterhead-content-boundary content-end" id="contentEndBoundary" role="slider" aria-label="Footer reserve boundary" aria-valuemin="15" aria-valuemax="80" tabindex="0" style="bottom:@(((double)(ViewBag.EffectiveBodyBottomMarginMm ?? Model.BodyBottomMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%"><span id="contentEndReadout">FOOTER RESERVE · @(((double)(ViewBag.EffectiveBodyBottomMarginMm ?? Model.BodyBottomMarginMm)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) mm</span></div>
             </div>
         </div>
         <section class="card card-body mt-3" id="placeholderEditor">
@@ -303,7 +303,12 @@
         let boundaryDrag = null;
         element.addEventListener('pointerdown', event => {
             if (event.button !== 0) return;
-            boundaryDrag = { y: event.clientY, value: inputs[key].valueAsNumber, height: canvas.getBoundingClientRect().height };
+            const canvasRect = canvas.getBoundingClientRect();
+            const lineRect = element.getBoundingClientRect();
+            const effectiveValue = direction === 1
+                ? (lineRect.top - canvasRect.top) / canvasRect.height * 297
+                : (canvasRect.bottom - lineRect.top) / canvasRect.height * 297;
+            boundaryDrag = { y: event.clientY, value: effectiveValue, height: canvasRect.height };
             element.setPointerCapture(event.pointerId);
             event.preventDefault();
         });
@@ -394,13 +399,8 @@
                 node.style.width = (item.WidthMm / 210 * 100) + '%';
                 node.style.height = (item.HeightMm / 297 * 100) + '%';
                 node.style.fontSize = Math.max(5, Number(item.FontSizePt) || 9) + 'pt';
-                if (item.Overflow === 'shrink' && sample) {
-                    const capacity = Number(item.WidthMm) * Number(item.HeightMm) / (Number(item.FontSizePt) ** 2 * 0.0746);
-                    node.style.fontSize = Math.max(5, Math.min(Number(item.FontSizePt), Number(item.FontSizePt) * Math.sqrt(capacity / String(sample).length))) + 'pt';
-                }
                 node.style.textAlign = item.Alignment || 'left';
                 node.style.color = item.Color || '#20252B';
-                if (!item.Visible) return;
                 const values = profiles[profile?.value || 'typical'] || {};
                 const selectedShowroom = showroom?.selectedOptions?.[0];
                 const showroomSamples = {
@@ -413,6 +413,11 @@
                 const sample = Object.prototype.hasOwnProperty.call(values, item.Binding) ? values[item.Binding]
                     : Object.prototype.hasOwnProperty.call(showroomSamples, item.Binding) ? showroomSamples[item.Binding]
                     : item.SampleValue;
+                if (item.Visible && item.Overflow === 'shrink' && sample) {
+                    const baseFontSize = Number(item.FontSizePt) || 9;
+                    const capacity = Number(item.WidthMm) * Number(item.HeightMm) / (baseFontSize ** 2 * 0.0746);
+                    node.style.fontSize = Math.max(5, Math.min(baseFontSize, baseFontSize * Math.sqrt(capacity / String(sample).length))) + 'pt';
+                }
                 if (!item.Visible) {
                     node.classList.add('is-hidden');
                     node.textContent = 'Hidden · ' + item.Label;
