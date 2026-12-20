@@ -41,6 +41,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 - Administrator: administrative capabilities explicitly granted by the configured role; remains subject to assigned department/showroom scope unless separately granted Superadmin status.
 - User: create and edit permitted drafts, submit letters for approval, approve their own letters only when no Reporting Manager is assigned, and search/download within assigned scope.
 - ReadOnly: view and download correspondence within assigned scope; no create/edit actions.
+- Custom roles: Superadmin may define roles from the approved permission catalog. Non-Superadmin administrators may assign only permission sets contained within their own; custom roles with correspondence permissions require an active department and showroom scope.
 
 ### 4.1 Letter visibility and scope authorization
 
