@@ -11,7 +11,7 @@
     var color = (string?)ViewBag.HeaderDetailsColor ?? "#FFFFFF";
     var align = (string?)ViewBag.HeaderDetailsAlignment ?? "right";
     var stateLine = string.Join(", ", new[] { showroom?.State, showroom?.Country, showroom?.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
-    var addressLines = (showroom?.Address ?? "Address line 1\\nAddress line 2").Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None);
+    var addressLines = (showroom?.Address ?? "Address line 1\nAddress line 2").Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
 }
 <div class="a4-letterhead-layer">
     @if (hasArtwork) {
@@ -24,7 +24,7 @@
     }
     <div class="a4-showroom-details" id="previewShowroomDetailsBlock"
          style="left:@(left)%;top:@(top)%;width:@(width)%;height:@(height)%;font-size:@(font)pt;color:@color;text-align:@align">
-        <strong data-letterhead-field="name">@(showroom?.Name ?? "Jayalakshmi Silks Private Limited")</strong>
+        <strong data-letterhead-field="name">Jayalakshmi Silks Private Limited</strong>
         <span data-letterhead-field="address">@(addressLines.ElementAtOrDefault(0))</span>
         <span data-letterhead-field="address2">@(addressLines.ElementAtOrDefault(1))</span>
         <span data-letterhead-field="state">@(string.IsNullOrWhiteSpace(stateLine) ? "State, Country - PINCODE" : stateLine)</span>
