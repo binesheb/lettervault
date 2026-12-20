@@ -32,6 +32,10 @@ The installer preserves existing PostgreSQL secrets and persistent Docker volume
 
 Installation requires an explicit `LETTERVAULT_QUESTPDF_LICENSE` selection. Do not assume Community eligibility. QuestPDF Community is limited by its current licence terms to eligible individuals and businesses below USD 1,000,000 annual gross revenue, qualifying charities, academic institutions and open-source projects; other organisations must select a paid tier. The deploying legal entity must make this determination. See [QuestPDF licence terms](https://questpdf.com/license/community.html).
 
+## Editor licensing
+
+The current CKEditor 5 build is GPL-2.0-or-later. Production use in a proprietary/distributed product requires a GPL-compatible distribution model or an appropriate CKEditor commercial licence. The project does not assume that the public repository itself establishes GPL compliance. Resolve this before production or external distribution; see [deployment release gates](docs/DEPLOYMENT.md).
+
 ## Runtime and developer tooling
 
 The application and test projects target **.NET 10**. The Docker build and GitHub Actions workflow use the .NET 10 SDK and ASP.NET runtime images, so Docker-based installation does not require a host .NET SDK. Contributors running builds/tests directly need the .NET 10 SDK.
