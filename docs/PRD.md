@@ -60,7 +60,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 | FR-001 | Create correspondence as an unnumbered Draft with date, required department, subject and body. |
 | FR-002 | Allocate a unique sequential reference only after successful approval. The sequence is independent for each showroom + department + financial-year combination, with the financial year derived from the letter date (1 April–31 March). Default template: `JSPL/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}`; default prefix `JSPL`, six-digit sequence. Existing references remain immutable. |
 | FR-013 | Superadmin can configure the reference prefix, token order/separators and sequence padding. Supported tokens are `{PREFIX}`, `{SHOWROOM}`, `{DEPARTMENT}`, `{YEAR}` and `{SEQ}`; each supported token must appear exactly once. Prefix is limited to 1–20 alphanumeric, hyphen or underscore characters; format literals are restricted to alphanumeric characters and safe separators (`/`, `-`, `_`, `.`). Existing references remain immutable when settings change. |
-| FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
+| FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. Images are uploaded as PNG/JPEG (maximum 5 MB), stored in private persistent storage and rendered in approved PDFs. |
 | FR-004 | Superadmin-managed shared A4 master artwork and showroom placeholders; users cannot alter approved stationery. The same master is used in create/edit/review previews and issued PDFs. |
 | FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
 | FR-006 | Archive letter metadata, content, PDF, creator and timestamps. |
@@ -82,13 +82,15 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 - BCrypt password hashing.
 - Audit trail for all material activities.
 - No public exposure of database or private PDF storage.
+- Coordinated backup and restore for PostgreSQL, correspondence PDFs, uploaded content images and branding.
+- Production PDF generation must use a QuestPDF licence confirmed for the deploying legal entity; Community eligibility must not be assumed.
 
 ## 7. Technology direction
 - ASP.NET Core 10 LTS MVC
 - Entity Framework Core 10
 - PostgreSQL 18 using Npgsql EF Core provider (fresh-install baseline; SQL Server data import is out of scope)
 - Bootstrap 5 and a rich-text editor
-- QuestPDF (subject to licence eligibility)
+- QuestPDF (explicit Community / Professional / Enterprise licence selection; legal eligibility is a deployment gate)
 - Docker on Ubuntu 26.04 LTS
 
 See [the current-state architecture and operational trust boundaries](ARCHITECTURE.md).
