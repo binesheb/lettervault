@@ -409,6 +409,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.HeaderDetailsAlignment = snapshot?.HeaderDetailsAlignment ?? head?.HeaderDetailsAlignment ?? "right";
         ViewBag.BodyTopMarginMm = snapshot?.BodyTopMarginMm ?? head?.BodyTopMarginMm ?? 43;
         ViewBag.BodyBottomMarginMm = snapshot?.BodyBottomMarginMm ?? head?.BodyBottomMarginMm ?? 27;
+        ViewBag.PreviewPlaceholderLayoutJson = snapshot?.PlaceholderLayoutJson ?? head?.PlaceholderLayoutJson ?? LetterheadPlaceholderLayout.DefaultJson;
     }
     private static string ToPreviewText(string html)
     {
