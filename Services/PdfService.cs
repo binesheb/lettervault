@@ -154,7 +154,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                 }
                             });
                     }
-                    foreach (var placeholder in placeholders)
+                    foreach (var placeholder in placeholders.Where(x => !x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal)))
                     {
                         var item = layers.Layer()
                             .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
@@ -232,6 +232,24 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         headerColumn.Item().Height(34, Unit.Millimetre).Layers(layers =>
                         {
                             layers.PrimaryLayer().Image(headerStrip).FitArea();
+                            foreach (var placeholder in placeholders.Where(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal)))
+                            {
+                                var item = layers.Layer()
+                                    .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
+                                    .PaddingTop((float)placeholder.Layout.Ymm, Unit.Millimetre)
+                                    .Width((float)placeholder.Layout.WidthMm, Unit.Millimetre)
+                                    .Height((float)placeholder.Layout.HeightMm, Unit.Millimetre);
+                                item = placeholder.Layout.Alignment switch
+                                {
+                                    "left" => item.AlignLeft(),
+                                    "center" => item.AlignCenter(),
+                                    _ => item.AlignRight()
+                                };
+                                item.Text(placeholder.Value)
+                                    .FontFamily(bodyFont)
+                                    .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
+                                    .FontColor(Color.FromHex(placeholder.Layout.Color));
+                            }
                             layers.Layer().AlignRight().PaddingRight(9, Unit.Millimetre)
                                 .AlignMiddle().Width(67, Unit.Millimetre).Column(details =>
                                 {
