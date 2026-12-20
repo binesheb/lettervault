@@ -137,8 +137,8 @@
                 </div>
                 <div id="placeholderCanvasLayer" aria-label="Selectable document placeholders"></div>
                 <div class="letterhead-preview-body" id="letterheadBodyArea"
-                 style="top:@((Model.BodyTopMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@((Model.BodyBottomMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content area</div>
-                <div class="letterhead-content-boundary content-start" id="contentStartBoundary" role="slider" aria-label="Content start boundary" tabindex="0"><span>CONTENT START</span></div>
+                 style="top:@(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@((Model.BodyBottomMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content area</div>
+                <div class="letterhead-content-boundary content-start" id="contentStartBoundary" role="slider" aria-label="Content start boundary" tabindex="0" style="top:@(((double)(ViewBag.EffectiveBodyTopMarginMm ?? Model.BodyTopMarginMm) / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%"><span>CONTENT START</span></div>
                 <div class="letterhead-content-boundary content-end" id="contentEndBoundary" role="slider" aria-label="Content end boundary" tabindex="0"><span>CONTENT END</span></div>
             </div>
         </div>
@@ -213,8 +213,15 @@
         if (key === 'color') canvas.style.setProperty('--header-color', value);
         if (key === 'align') canvas.style.setProperty('--header-align', value);
         if (key === 'bodyTop') {
-            document.getElementById('letterheadBodyArea').style.top = (v / 297 * 100) + '%';
-            document.getElementById('contentStartBoundary').style.top = (v / 297 * 100) + '%';
+            let placeholderBottom = 0;
+            try {
+                const saved = JSON.parse(document.getElementById('placeholderLayoutJson')?.value || '{"Elements":[]}');
+                placeholderBottom = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every')
+                    .reduce((max, x) => Math.max(max, Number(x.Ymm) + Number(x.HeightMm)), 0);
+            } catch { placeholderBottom = 0; }
+            const effective = Math.max(v, placeholderBottom + (placeholderBottom > 0 ? 4 : 0));
+            document.getElementById('letterheadBodyArea').style.top = (effective / 297 * 100) + '%';
+            document.getElementById('contentStartBoundary').style.top = (effective / 297 * 100) + '%';
         }
         if (key === 'bodyBottom') {
             document.getElementById('letterheadBodyArea').style.bottom = (v / 297 * 100) + '%';
