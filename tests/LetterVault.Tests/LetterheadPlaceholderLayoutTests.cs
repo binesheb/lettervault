@@ -1,0 +1,57 @@
+using System.Text.Json;
+using LetterVault.Models;
+using Xunit;
+
+namespace LetterVault.Tests;
+
+public class LetterheadPlaceholderLayoutTests
+{
+    [Fact]
+    public void DefaultLayoutUsesUniqueSupportedA4CoordinatesAndRepeatsAcrossPages()
+    {
+        var layout = LetterheadPlaceholderLayout.Default;
+        Assert.Equal(LetterheadPlaceholderLayout.CurrentSchemaVersion, layout.SchemaVersion);
+        Assert.NotEmpty(layout.Elements);
+        Assert.Equal(layout.Elements.Count, layout.Elements.Select(x => x.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.All(layout.Elements, item =>
+        {
+            Assert.Equal("every", item.PageScope);
+            Assert.True(item.Xmm >= 0 && item.Ymm >= 0);
+            Assert.True(item.WidthMm > 0 && item.HeightMm > 0);
+            Assert.True(item.Xmm + item.WidthMm <= 210);
+            Assert.True(item.Ymm + item.HeightMm <= 297);
+        });
+    }
+
+    [Fact]
+    public void LayoutJsonRoundTripsAllElementGeometry()
+    {
+        var original = LetterheadPlaceholderLayout.Default;
+        var restored = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(LetterheadPlaceholderLayout.DefaultJson);
+
+        Assert.NotNull(restored);
+        Assert.Equal(original.SchemaVersion, restored!.SchemaVersion);
+        Assert.Equal(original.Elements, restored.Elements);
+    }
+
+    [Fact]
+    public void ContentStartsBelowTheLowestVisibleFixedPlaceholder()
+    {
+        var layout = LetterheadPlaceholderLayout.Default;
+        var lowest = layout.Elements.Where(x => x.Visible).Max(x => x.Ymm + x.HeightMm);
+
+        Assert.Equal(lowest + 4, layout.ResolveContentStartMm(43));
+        Assert.Equal(120, layout.ResolveContentStartMm(120));
+    }
+
+    [Fact]
+    public void HiddenOptionalPlaceholderDoesNotReserveBodySpace()
+    {
+        var layout = new LetterheadPlaceholderLayout(1,
+        [
+            new("optional", "Optional", "letter.printedBy", "", "every", 10, 260, 80, 10, 9, "left", false, "hide")
+        ]);
+
+        Assert.Equal(43, layout.ResolveContentStartMm(43));
+    }
+}
