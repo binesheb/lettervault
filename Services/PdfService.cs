@@ -281,7 +281,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 page.Content().PaddingTop(7, Unit.Millimetre).Column(column =>
                 {
                     column.Spacing(8);
-                    RenderChildren(column, bodyRoot.ChildNodes, webRoot);
+                    RenderChildren(column, bodyRoot.ChildNodes, webRoot, contentImageRoot);
                 });
 
                 page.Footer().Column(footer =>
