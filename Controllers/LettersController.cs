@@ -67,6 +67,10 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var imageUrl = $"/Letters/ContentImage/{fileName}";
         var accessibleLetters = await access.ApplyAsync(db.Letters.AsNoTracking(), User);
         var isReferenced = await accessibleLetters.AnyAsync(letter => letter.ContentHtml.Contains(imageUrl));
+        if (!isReferenced)
+            isReferenced = await db.Letters.AsNoTracking().AnyAsync(letter =>
+                letter.ApproverUserId == userId && letter.ContentHtml.Contains(imageUrl) &&
+                (letter.Status == "Pending Approval" || letter.DecisionById == userId));
         if (!isReferenced && !ContentImageStorage.IsOwnedFileName(fileName, userId)) return NotFound();
         var path = Path.Combine(ContentImageStorage.GetDirectory(configuration, environment), fileName);
         if (!System.IO.File.Exists(path)) return NotFound();
