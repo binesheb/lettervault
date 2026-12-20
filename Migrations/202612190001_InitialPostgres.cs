@@ -130,7 +130,8 @@ public sealed class InitialPostgres : Migration
                             "HeaderDetailsColor" varchar(8) NOT NULL,
                             "HeaderDetailsAlignment" varchar(10) NOT NULL,
                             "BodyTopMarginMm" double precision NOT NULL DEFAULT 43,
-                            "BodyBottomMarginMm" double precision NOT NULL DEFAULT 27
+                            "BodyBottomMarginMm" double precision NOT NULL DEFAULT 27,
+                            "PlaceholderLayoutJson" text NOT NULL DEFAULT '{"SchemaVersion":1,"Elements":[]}'
                         );
             """);
 
