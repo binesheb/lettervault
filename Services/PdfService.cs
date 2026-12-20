@@ -44,8 +44,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             showroom?.Email is { Length: > 0 } email ? "E-mail: " + email : null
         }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
 
-        var sanitizer = new HtmlSanitizer();
-        var safeBody = sanitizer.Sanitize(letter.ContentHtml ?? "");
+        var safeBody = LetterContentSanitizer.Sanitize(letter.ContentHtml);
         var bodyDocument = new HtmlDocument();
         bodyDocument.LoadHtml("<div>" + safeBody + "</div>");
         var bodyRoot = bodyDocument.DocumentNode.SelectSingleNode("//div") ?? bodyDocument.DocumentNode;
