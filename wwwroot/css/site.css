@@ -164,3 +164,6 @@
 .a4-semantic-placeholder[data-page-scope="last"]{display:none}
 
 .a4-paper.has-letterhead-layer .a4-page-footer{height:18mm;min-height:18mm;box-sizing:border-box;padding-bottom:6mm;display:flex;align-items:flex-end;justify-content:center}
+
+.letterhead-placeholder.is-hidden{opacity:.5;background:repeating-linear-gradient(135deg,rgba(148,163,184,.12),rgba(148,163,184,.12) 5px,rgba(148,163,184,.04) 5px,rgba(148,163,184,.04) 10px);border-style:dashed}
+.letterhead-placeholder.is-empty{opacity:.7;font-style:italic}
