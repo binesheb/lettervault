@@ -102,13 +102,15 @@ using (var scope = app.Services.CreateScope())
             await db.Database.ExecuteSqlRawAsync("""
                 ALTER TABLE IF EXISTS "LetterHeads"
                 ADD COLUMN IF NOT EXISTS "PlaceholderLayoutJson" text NOT NULL
-                DEFAULT '{"SchemaVersion":1,"Elements":[]}';
+                DEFAULT '';
                 """);
             await db.Database.ExecuteSqlInterpolatedAsync($"""
                 UPDATE "LetterHeads"
                 SET "PlaceholderLayoutJson" = {LetterheadPlaceholderLayout.DefaultJson}
-                WHERE "PlaceholderLayoutJson" IS NULL
-                   OR jsonb_array_length("PlaceholderLayoutJson"::jsonb -> 'Elements') = 0;
+                WHERE CASE
+                    WHEN "PlaceholderLayoutJson" IS NULL OR "PlaceholderLayoutJson" = '' THEN true
+                    ELSE jsonb_array_length("PlaceholderLayoutJson"::jsonb -> 'Elements') = 0
+                END;
                 """);
             await DbSeeder.SeedAsync(db);
             ready = true;
