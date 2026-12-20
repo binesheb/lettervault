@@ -79,7 +79,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 var topMm = (float)(297d * render.HeaderDetailsTopPercent / 100d);
                 var widthMm = (float)(210d * render.HeaderDetailsWidthPercent / 100d);
                 var heightMm = (float)(297d * render.HeaderDetailsHeightPercent / 100d);
-                var addressLines = (showroom?.Address ?? "").Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var addressLines = (showroom?.Address ?? "").Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 var dynamicLines = new[] { company }
                     .Concat(addressLines)
                     .Concat(new[]
