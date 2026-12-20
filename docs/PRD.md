@@ -58,7 +58,7 @@ Digital signatures, email integration, external sharing, OCR, employee/vendor in
 |---|---|
 | FR-001 | Create correspondence as an unnumbered Draft with date, required department, subject and body. |
 | FR-002 | Allocate a unique sequential reference only after successful approval. The sequence is independent for each showroom + department + financial-year combination, with the financial year derived from the letter date (1 April–31 March). Default template: `JSPL/{SHOWROOM}/{DEPARTMENT}/{YEAR}/{SEQ}`; default prefix `JSPL`, six-digit sequence. Existing references remain immutable. |
-| FR-013 | Superadmin can configure the reference prefix, token order/separators and sequence padding. Supported tokens are `{PREFIX}`, `{SHOWROOM}`, `{DEPARTMENT}`, `{YEAR}` and `{SEQ}`; each supported token must appear exactly once. Existing references remain immutable when settings change. |
+| FR-013 | Superadmin can configure the reference prefix, token order/separators and sequence padding. Supported tokens are `{PREFIX}`, `{SHOWROOM}`, `{DEPARTMENT}`, `{YEAR}` and `{SEQ}`; each supported token must appear exactly once. Existing references remain immutable when settings change. Prefix is limited to 1–20 alphanumeric, hyphen or underscore characters; format literals are restricted to alphanumeric characters and safe separators (`/`, `-`, `_`, `.`). Existing references remain immutable when settings change. |
 | FR-003 | Rich-text editor: Word paste, font styling, bold, italic, underline, alignment, lists, tables, links and images. |
 | FR-004 | Superadmin-managed shared A4 master artwork and showroom placeholders; users cannot alter approved stationery. The same master is used in create/edit/review previews and issued PDFs. |
 | FR-005 | PDF includes letterhead, reference, date, subject, body and page numbers. |
@@ -100,6 +100,3 @@ See [the current-state architecture and operational trust boundaries](ARCHITECTU
 
 See the [requirements traceability matrix](REQUIREMENTS_TRACEABILITY.md) for source and test evidence, current implementation disposition and remaining acceptance gates.
 Users can create and save drafts without consuming a reference number; letters are approved by the assigned Reporting Manager or self-approved only when no manager is assigned; each successfully approved letter receives exactly one unique reference; correspondence and PDFs are centrally retained; archive searches return the right letter quickly; output matches approved stationery; and creation, submission, decisions, numbering and manager assignment changes are auditable. See [Reporting Manager Approval Workflow](REPORTING-MANAGER-APPROVAL-WORKFLOW.md) for detailed state, authorization, migration and acceptance requirements.
-
-
-Reference numbering safety: the prefix is limited to 1–20 alphanumeric, hyphen or underscore characters; format literals are restricted to safe separators and alphanumeric characters.
