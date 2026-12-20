@@ -94,7 +94,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 placeholderValues.TryGetValue(x.Binding, out var value) && !string.IsNullOrWhiteSpace(value))
             .Select(x => (Layout: x, Value: placeholderValues[x.Binding]))
             .ToArray();
-        var hasSemanticShowroomDetails = placeholders.Any(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal));
+        var hasSemanticShowroomDetails = placeholderLayout.Elements.Any(x => x.Binding.StartsWith("showroom.", StringComparison.Ordinal));
         var fallbackHeaderLines = hasSemanticShowroomDetails ? new[] { company } : headerLines;
         var placeholderContentStartMm = placeholderLayout.ResolveContentStartMm(render.BodyTopMarginMm);
         var placeholderContentBottomMm = placeholderLayout.ResolveContentBottomMm(render.BodyBottomMarginMm);
