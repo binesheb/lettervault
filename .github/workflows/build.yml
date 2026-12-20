@@ -28,7 +28,10 @@ jobs:
       - name: Build
         run: dotnet build LetterVault.csproj --configuration Release --no-restore
       - name: Validate inline JavaScript in Razor views
-        run: node scripts/validate-inline-js.mjs
+        run: |
+          node scripts/validate-inline-js.mjs
+          cp tests/load/lettervault.js "$RUNNER_TEMP/lettervault-load-test.mjs"
+          node --check "$RUNNER_TEMP/lettervault-load-test.mjs"
       - name: Run authorization policy tests
         run: dotnet test tests/LetterVault.Tests/LetterVault.Tests.csproj --configuration Release
       - name: Validate installer syntax
