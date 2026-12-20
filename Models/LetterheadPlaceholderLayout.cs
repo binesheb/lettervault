@@ -28,7 +28,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
     public double ResolveContentStartMm(double configuredStartMm)
     {
         var placeholderBottom = Elements
-            .Where(x => x.Visible && x.PageScope == "every" && x.Binding != "letter.body")
+            .Where(x => x.Visible && x.PageScope == "every" && x.Binding is not ("letter.body" or "letter.preparedBy" or "letter.printedBy"))
             .Select(x => x.Ymm + x.HeightMm)
             .DefaultIfEmpty(0)
             .Max();
