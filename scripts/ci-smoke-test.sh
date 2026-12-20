@@ -338,6 +338,8 @@ grep -Eq '^Page size: +595([.][0-9]+)? x 84[0-2]([.][0-9]+)? pts \(A4\)' <<<"$PD
 PDF_PAGE_COUNT="$(awk -F: '/^Pages:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<<"$PDF_INFO")"
 [[ "$PDF_PAGE_COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "Generated PDF has no pages."; exit 1; }
 pdftotext "$PDF_FILE" - | grep -q "CI Reference and PDF Test" || { echo "Generated PDF is missing the letter subject text."; exit 1; }
+PDF_IMAGE_LIST="$(pdfimages -list "$PDF_FILE")"
+awk 'NR > 2 && $3 == "image" { found=1 } END { exit !found }' <<<"$PDF_IMAGE_LIST" || { echo "Uploaded correspondence image was not embedded in the generated PDF: $PDF_IMAGE_LIST"; exit 1; }
 echo "Generated PDF page size, page count and searchable text verified."
 SNAPSHOT_ASSET="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT (\"LetterheadSnapshotJson\"::jsonb ->> 'TemplateArtworkPath') FROM \"Letters\" WHERE \"Id\" = $LETTER_ID" | tr -d '[:space:]')"
 [[ "$SNAPSHOT_ASSET" == letterhead-master-*.png ]] || { echo "Approved letter did not capture the master artwork version."; exit 1; }
