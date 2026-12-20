@@ -59,7 +59,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return Ok(new { url = Url.Action(nameof(ContentImage), "Letters", new { fileName }) });
     }
 
-    [HttpGet]
+    [HttpGet("/Letters/ContentImage/{fileName}")]
     public async Task<IActionResult> ContentImage(string fileName)
     {
         if (string.IsNullOrWhiteSpace(fileName) || fileName.Length > 80 || fileName.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '-' and not '.') || !(fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))) return NotFound();
