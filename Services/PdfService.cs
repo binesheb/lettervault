@@ -189,7 +189,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             }
             else
             {
-                page.MarginHorizontal(10, Unit.Millimetre);
+                page.MarginHorizontal(20, Unit.Millimetre);
                 page.MarginTop((float)placeholderContentStartMm, Unit.Millimetre);
                 page.MarginBottom(27, Unit.Millimetre);
                 page.Background().Layers(layers =>
