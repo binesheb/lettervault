@@ -28,6 +28,10 @@ sudo bash install.sh
 
 The installer preserves existing PostgreSQL secrets and persistent Docker volumes. It is not a reset command. Existing SQL Server installations must use the explicit clean-reinstall process; this process deletes the old database, PDFs and branding assets.
 
+## PDF library licensing
+
+Installation requires an explicit `LETTERVAULT_QUESTPDF_LICENSE` selection. Do not assume Community eligibility. QuestPDF Community is limited by its current licence terms to eligible individuals and businesses below USD 1,000,000 annual gross revenue, qualifying charities, academic institutions and open-source projects; other organisations must select a paid tier. The deploying legal entity must make this determination. See [QuestPDF licence terms](https://questpdf.com/license/community.html).
+
 ## Runtime and developer tooling
 
 The application and test projects target **.NET 10**. The Docker build and GitHub Actions workflow use the .NET 10 SDK and ASP.NET runtime images, so Docker-based installation does not require a host .NET SDK. Contributors running builds/tests directly need the .NET 10 SDK.
@@ -35,6 +39,13 @@ The application and test projects target **.NET 10**. The Docker build and GitHu
 ## Company branding
 
 Sign in as an Administrator and open **Administration → Company branding & letterhead**. Upload the company logo as PNG, JPEG or WebP (maximum 2 MB). The uploaded company logo appears in the application navigation and is stored persistently in the `lettervault_branding` Docker volume. The official logo used in correspondence PDFs must be part of the approved A4 master artwork. Final stationery geometry, print fidelity and rich-text PDF rendering still require approval and validation against the company's official letterhead.
+
+## Backups, restore and performance testing
+
+- Coordinated backup: `sudo bash backup.sh` (PostgreSQL, correspondence PDFs and branding; briefly stops the app).
+- Restore: `sudo bash restore.sh /var/backups/lettervault/<timestamp>` (checksum verification, pre-restore backup and explicit confirmation required).
+- HTTPS reverse proxy example: `ops/nginx/lettervault.conf.example`.
+- 100-user / 100,000-record test harness: see [deployment and operations](docs/DEPLOYMENT.md). Run only against disposable staging data.
 
 ## Showroom master data and letterheads
 
