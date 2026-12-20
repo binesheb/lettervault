@@ -65,6 +65,7 @@
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="Id" />
             <input type="hidden" asp-for="Name" />
+            <input type="hidden" asp-for="PlaceholderLayoutJson" id="placeholderLayoutJson" />
             <h2 class="h5 mb-1">02 · Placeholder layout</h2>
             <p class="small text-secondary">Select a showroom, drag the contact block, and position the two horizontal content-boundary lines. The area between those lines is the permitted letter-content region.</p>
             <div class="mb-3">
@@ -134,12 +135,30 @@
                     <span id="previewShowroomPhone">Ph No : showroom_contact</span>
                     <span id="previewShowroomEmail">E-mail : showroom_email</span>
                 </div>
+                <div id="placeholderCanvasLayer" aria-label="Selectable document placeholders"></div>
                 <div class="letterhead-preview-body" id="letterheadBodyArea"
                  style="top:@((Model.BodyTopMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%;bottom:@((Model.BodyBottomMarginMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture))%">Letter content area</div>
                 <div class="letterhead-content-boundary content-start" id="contentStartBoundary" role="slider" aria-label="Content start boundary" tabindex="0"><span>CONTENT START</span></div>
                 <div class="letterhead-content-boundary content-end" id="contentEndBoundary" role="slider" aria-label="Content end boundary" tabindex="0"><span>CONTENT END</span></div>
             </div>
         </div>
+        <section class="card card-body mt-3" id="placeholderEditor">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div><h3 class="h6 mb-1">Selectable document placeholders</h3><p class="small text-secondary mb-0">Select an item on the page, drag it to position, and use its corner handle to resize.</p></div>
+                <label class="small">Sample profile
+                    <select class="form-select form-select-sm" id="placeholderSampleProfile">
+                        <option value="typical">Typical content</option><option value="long">Long names and addresses</option><option value="sparse">Optional fields missing</option><option value="dense">Dense / multi-page content</option>
+                    </select>
+                </label>
+            </div>
+            <div class="row g-2 mt-2">
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderX">X (mm)</label><input class="form-control form-control-sm" id="selectedPlaceholderX" type="number" min="0" max="210" step="0.5" disabled /></div>
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderY">Y (mm)</label><input class="form-control form-control-sm" id="selectedPlaceholderY" type="number" min="0" max="297" step="0.5" disabled /></div>
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderW">Width (mm)</label><input class="form-control form-control-sm" id="selectedPlaceholderW" type="number" min="1" max="210" step="0.5" disabled /></div>
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderH">Height (mm)</label><input class="form-control form-control-sm" id="selectedPlaceholderH" type="number" min="1" max="297" step="0.5" disabled /></div>
+            </div>
+            <div class="small text-secondary mt-2" id="selectedPlaceholderDescription">Choose a placeholder to edit its geometry. Sample profiles change preview values only and are never saved as letter data.</div>
+        </section>
         <p class="small text-secondary mt-2">The preview uses the shared artwork and saved placeholder geometry. Changes become the common showroom standard after saving.</p>
     </div>
 </div>
@@ -264,6 +283,110 @@
         inputs.left.value = 66; inputs.top.value = 2.2; inputs.width.value = 29; inputs.height.value = 9.5;
         set('left',66); set('top',2.2); set('width',29); set('height',9.5);
     });
+
+    const layoutInput = document.getElementById('placeholderLayoutJson');
+    const layer = document.getElementById('placeholderCanvasLayer');
+    const profile = document.getElementById('placeholderSampleProfile');
+    const geometryInputs = {
+        Xmm: document.getElementById('selectedPlaceholderX'),
+        Ymm: document.getElementById('selectedPlaceholderY'),
+        WidthMm: document.getElementById('selectedPlaceholderW'),
+        HeightMm: document.getElementById('selectedPlaceholderH')
+    };
+    if (layoutInput && layer) {
+        let layout;
+        try { layout = JSON.parse(layoutInput.value || '{"SchemaVersion":1,"Elements":[]}'); }
+        catch { layout = { SchemaVersion: 1, Elements: [] }; }
+        if (!Array.isArray(layout.Elements)) layout.Elements = [];
+        let selectedKey = null;
+        const profiles = {
+            typical: {},
+            long: {
+                'letter.reference': 'JSPL/CORPORATE-OFFICE/ADMINISTRATION/2026-27/000001',
+                'letter.recipient.name': 'Mr. Aravind Krishnamurthy, Senior Regional Operations Manager',
+                'letter.recipient.address': 'Corporate Operations Division, 4th Floor, Business Tower, M.G. Road, Ernakulam, Kochi, Kerala - 682016, India',
+                'letter.subject': 'Regarding the implementation of revised showroom operational procedures and compliance requirements'
+            },
+            sparse: { 'letter.recipient.address': '', 'letter.printedBy': '' },
+            dense: { 'letter.subject': 'Detailed operational review and action plan', 'letter.preparedBy': 'B. Sample Employee — Administration Department' }
+        };
+        const persist = () => { layoutInput.value = JSON.stringify(layout); };
+        const find = key => layout.Elements.find(x => x.Key === key);
+        const render = () => {
+            layer.replaceChildren();
+            layout.Elements.forEach(item => {
+                const node = document.createElement('div');
+                node.className = 'letterhead-placeholder' + (item.Key === selectedKey ? ' is-selected' : '');
+                node.dataset.key = item.Key;
+                node.style.left = (item.Xmm / 210 * 100) + '%';
+                node.style.top = (item.Ymm / 297 * 100) + '%';
+                node.style.width = (item.WidthMm / 210 * 100) + '%';
+                node.style.height = (item.HeightMm / 297 * 100) + '%';
+                node.style.fontSize = Math.max(5, Number(item.FontSizePt) || 9) + 'pt';
+                node.style.textAlign = item.Alignment || 'left';
+                const values = profiles[profile?.value || 'typical'] || {};
+                const sample = Object.prototype.hasOwnProperty.call(values, item.Binding) ? values[item.Binding] : item.SampleValue;
+                node.textContent = sample || (item.Visible ? item.Label : '');
+                node.title = item.Label + ' · ' + item.Binding;
+                node.setAttribute('role', 'button');
+                node.setAttribute('aria-label', item.Label + ' placeholder. Drag to move; use corner to resize.');
+                const handle = document.createElement('span');
+                handle.className = 'letterhead-placeholder-resize';
+                node.append(handle);
+                node.addEventListener('pointerdown', event => {
+                    if (event.target === handle) return;
+                    if (event.button !== 0) return;
+                    selectedKey = item.Key; render(); selectItem();
+                    const rect = canvas.getBoundingClientRect();
+                    const start = {x:event.clientX,y:event.clientY,xmm:item.Xmm,ymm:item.Ymm};
+                    node.setPointerCapture(event.pointerId);
+                    const move = e => {
+                        item.Xmm = Math.max(0,Math.min(210-item.WidthMm,start.xmm+(e.clientX-start.x)/rect.width*210));
+                        item.Ymm = Math.max(0,Math.min(297-item.HeightMm,start.ymm+(e.clientY-start.y)/rect.height*297));
+                        persist(); render(); selectItem();
+                    };
+                    const stop = () => { node.removeEventListener('pointermove',move); node.removeEventListener('pointerup',stop); node.removeEventListener('pointercancel',stop); };
+                    node.addEventListener('pointermove',move); node.addEventListener('pointerup',stop); node.addEventListener('pointercancel',stop);
+                    event.preventDefault();
+                });
+                handle.addEventListener('pointerdown', event => {
+                    if (event.button !== 0) return;
+                    selectedKey = item.Key; selectItem();
+                    const rect = canvas.getBoundingClientRect();
+                    const start = {x:event.clientX,y:event.clientY,w:item.WidthMm,h:item.HeightMm};
+                    handle.setPointerCapture(event.pointerId);
+                    const move = e => {
+                        item.WidthMm = Math.max(10,Math.min(210-item.Xmm,start.w+(e.clientX-start.x)/rect.width*210));
+                        item.HeightMm = Math.max(5,Math.min(297-item.Ymm,start.h+(e.clientY-start.y)/rect.height*297));
+                        persist(); render(); selectItem();
+                    };
+                    const stop = () => { handle.removeEventListener('pointermove',move); handle.removeEventListener('pointerup',stop); handle.removeEventListener('pointercancel',stop); };
+                    handle.addEventListener('pointermove',move); handle.addEventListener('pointerup',stop); handle.addEventListener('pointercancel',stop);
+                    event.preventDefault(); event.stopPropagation();
+                });
+                layer.append(node);
+            });
+            persist();
+        };
+        const selectItem = () => {
+            const item = find(selectedKey);
+            Object.entries(geometryInputs).forEach(([key,input]) => {
+                input.disabled = !item;
+                input.value = item ? Number(item[key]).toFixed(1) : '';
+            });
+            const description = document.getElementById('selectedPlaceholderDescription');
+            if (description) description.textContent = item ? item.Label + ' · ' + item.Binding + ' · ' + item.PageScope + ' page' : 'Choose a placeholder to edit its geometry.';
+        };
+        Object.entries(geometryInputs).forEach(([key,input]) => input.addEventListener('change', () => {
+            const item = find(selectedKey); if (!item) return;
+            const value = Number(input.value); if (!Number.isFinite(value)) return;
+            const max = key === 'Xmm' ? 210-item.WidthMm : key === 'Ymm' ? 297-item.HeightMm : key === 'WidthMm' ? 210-item.Xmm : 297-item.Ymm;
+            item[key] = Math.max(key === 'WidthMm' ? 10 : key === 'HeightMm' ? 5 : 0, Math.min(max,value));
+            persist(); render(); selectItem();
+        }));
+        profile?.addEventListener('change', render);
+        render(); selectItem();
+    }
 })();
 </script>
 }
