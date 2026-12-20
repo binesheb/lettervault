@@ -394,6 +394,9 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             (string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name);
         ViewBag.PreviewHeader = ToPreviewText(head?.HeaderHtml ?? "");
         ViewBag.PreviewFooter = ToPreviewText(head?.FooterHtml ?? "");
+        ViewBag.PreviewFooterLocations = snapshot?.FooterLocations ?? head?.FooterLocations ?? "";
+        ViewBag.PreviewCompanyGSTIN = snapshot?.CompanyGSTIN ?? head?.CompanyGSTIN ?? "";
+        ViewBag.PreviewCompanyCIN = snapshot?.CompanyCIN ?? head?.CompanyCIN ?? "";
         var artworkRoot = configuration["LETTERVAULT_BRANDING_PATH"] ?? Path.Combine(environment.ContentRootPath, "App_Data", "branding");
         var artworkPath = snapshot is null ? head?.TemplateArtworkPath : snapshot.TemplateArtworkPath;
         ViewBag.PreviewHasArtwork = !string.IsNullOrWhiteSpace(artworkPath) &&
