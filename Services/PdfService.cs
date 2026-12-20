@@ -26,9 +26,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var headingFont = File.Exists(Path.Combine(webRootForFonts, "fonts", "ClashGrotesk-Semibold.ttf")) ? "Clash Grotesk" : "Arial";
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
         var render = LetterheadRenderSnapshot.FromJson(letter.LetterheadSnapshotJson, head, config["LETTERVAULT_COMPANY_NAME"]);
-        var company = render.CompanyName;
         var showroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
-        var showroomName = showroom?.Name ?? letter.Showroom;
         var creator = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == letter.CreatedById);
         var preparedBy = string.IsNullOrWhiteSpace(creator?.DisplayName)
             ? (creator?.Username ?? "Unknown") : creator.DisplayName.Trim();
