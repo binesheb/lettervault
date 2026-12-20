@@ -42,6 +42,7 @@ public class LetterheadSnapshotTests
         Assert.Equal(head.FooterLocations, restored.FooterLocations);
         Assert.Equal(head.CompanyGSTIN, restored.CompanyGSTIN);
         Assert.Equal(head.CompanyCIN, restored.CompanyCIN);
+        Assert.Equal(head.PlaceholderLayoutJson, restored.PlaceholderLayoutJson);
     }
 
     [Fact]
