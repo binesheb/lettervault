@@ -15,4 +15,6 @@ WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:8080 TZ=Asia/Kolkata
 EXPOSE 8080
 COPY --from=build /app/publish .
+RUN mkdir -p /app/App_Data/letters /app/App_Data/branding && chown -R $APP_UID:$APP_UID /app/App_Data
+USER $APP_UID
 ENTRYPOINT ["dotnet","LetterVault.dll"]
