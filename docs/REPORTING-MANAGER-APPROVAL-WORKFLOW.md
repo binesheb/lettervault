@@ -1,6 +1,6 @@
 # Reporting Manager Approval Workflow
 
-**Status:** Implementation CI-verified (GitHub Actions run #466); restored-legacy-database and staging validation pending  
+**Status:** Implemented on main; current CI smoke coverage exists. Failure-injection, migration rehearsal and staging acceptance remain open.  
 **Scope:** Letter creation, approval, reference numbering, user administration and audit  
 **Decision:** Reporting Manager assignment is optional. A user without an assigned Reporting Manager may approve their own letters.
 
@@ -84,22 +84,20 @@ Audit records must identify the actor and target letter/user, and must not be ed
 - [ ] Audit history is complete for creation, submission, decision, numbering and manager assignment changes.
 - [ ] Existing issued correspondence and reference numbers remain unchanged during upgrade.
 
-**CI evidence:** GitHub Actions run #466 passed on commit `729a353`. Checked items above are covered by automated unit/policy and end-to-end Compose smoke tests. Database-upgrade rehearsal against a restored pre-feature database, failure-injection rollback testing, administrative edge cases and staging acceptance remain open.
+**CI evidence:** The current GitHub Actions workflow runs against disposable PostgreSQL and exercises setup, authentication, correspondence scope, approval/rejection/resubmission, PDF generation and concurrent reference allocation. See [the current implementation status](IMPLEMENTATION_STATUS.md) for the exact passing commit/run. Failure-injection rollback verification, a restored pre-change PostgreSQL upgrade rehearsal, remaining administrative edge cases and staging acceptance remain open.
 
 ## 8. Required implementation sequence
 
-1. Add and safely upgrade the nullable AppUser.ReportingManagerId relationship; validate existing data and prevent cycles.
-2. Change letter reference storage to support null for unnumbered drafts, preserving all existing issued references.
-3. Add explicit workflow state, submission/decision metadata and rejection reason/history.
-4. Implement transactional approval with the existing reference counter service and database uniqueness constraints.
-5. Implement manager inbox, creator draft/rejected views and approval/rejection UI.
-6. Extend user administration with manager assignment and safe reassignment/deactivation handling.
-7. Add authorization, concurrency, migration, audit and MVC integration tests.
-8. Update deployment, PRD, architecture, implementation status and release notes only after the corresponding work is verified.
+1. Preserve the implemented nullable reference model and checked-in PostgreSQL schema constraints.
+2. Maintain manager assignment validation, approval snapshots and direct-route authorization.
+3. Add failure-injection tests for rollback of approval, reference counter and audit event.
+4. Rehearse compatible PostgreSQL upgrades against a restored representative database.
+5. Complete audit coverage and MVC negative-route tests.
+6. Validate the workflow on staging with real business roles and assignments.
 
 ## 9. Non-goals and open design constraints
 
 - Multi-level approval chains, proxy/delegated approvals and parallel approval are not included.
 - No administrator bypass is implied by this requirement.
 - Existing approved/issued correspondence must be treated as legacy Approved records during migration; never renumber it.
-- Because the current implementation requires Letter.ReferenceNo and allocates it during creation, this feature requires a coordinated schema and service redesign, not only a UI change.
+- The current PostgreSQL schema permits a null ReferenceNo for Draft, Pending Approval and Rejected records; approval assigns the reference transactionally. This workflow is implemented, but rollback failure-injection and staging acceptance remain release gates.
