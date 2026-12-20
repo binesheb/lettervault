@@ -51,7 +51,8 @@ public class AccountController(AppDbContext db) : Controller
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.Username),
             new(ClaimTypes.Role, roleRecord.PermissionProfile),
-            new("LetterVault.RoleName", user.Role)
+            new("LetterVault.RoleName", user.Role),
+            new("LetterVault.PasswordVersion", PasswordVersion.ForHash(user.PasswordHash))
         };
         foreach (var permission in PermissionCatalog.Parse(roleRecord.PermissionsJson))
             claims.Add(new Claim(PermissionCatalog.ClaimType, permission));
