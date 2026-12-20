@@ -69,3 +69,12 @@ Showroom-block coordinates are stored as percentages of the 210 × 297 mm page. 
 - Test create/edit/approval preview for all showrooms.
 - Verify issued PDF remains unchanged after replacing the active master.
 - Confirm only Superadmin can upload, remove or reposition the shared master.
+
+
+## Semantic placeholder editor
+
+The Studio now has a versioned semantic placeholder layout model stored separately from legacy HeaderHtml/FooterHtml. The current editor overlay supports selecting, dragging and resizing sample placeholders in millimetres, changing sample profiles, and editing X/Y/width/height numerically. Server-side validation checks schema version, element count, unique keys, geometry bounds, page scope, alignment and overflow modes.
+
+The current work is an implementation stage, not a completed end-to-end release. The remaining integration work is to make the same placeholder layout drive the Create/Edit/review previews and QuestPDF output, capture the layout in the approval snapshot, implement body-flow and multi-page semantics, and add automated geometry/rendering tests. Do not treat the Studio overlay as print-accurate until those checks pass.
+
+See [PLACEHOLDER-LAYOUT-ENGINE.md](PLACEHOLDER-LAYOUT-ENGINE.md) for the canonical schema, sample profiles, renderer contract, security requirements and acceptance criteria.
