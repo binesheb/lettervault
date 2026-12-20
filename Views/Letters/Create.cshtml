@@ -35,8 +35,8 @@
                 style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
                 <partial name="_LetterheadLayer" />
                 <main class="a4-document-content">
-                    <div class="a4-meta-row"><strong>Ref: <span class="text-secondary">Assigned after approval</span></strong><span id="previewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
-                    <h3 class="a4-subject" id="previewSubject">@(string.IsNullOrWhiteSpace(Model.Subject) ? "Subject" : Model.Subject)</h3>
+                    <div class="a4-meta-row" hidden><strong>Ref: <span class="text-secondary">Assigned after approval</span></strong><span id="previewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
+                    <h3 hidden class="a4-subject" id="previewSubject">@(string.IsNullOrWhiteSpace(Model.Subject) ? "Subject" : Model.Subject)</h3>
                     <div class="a4-body" id="previewBody"></div>
                 </main>
                 <footer class="a4-page-footer">
