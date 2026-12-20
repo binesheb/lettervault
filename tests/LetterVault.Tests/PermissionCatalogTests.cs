@@ -22,6 +22,17 @@ public class PermissionCatalogTests
     }
 
     [Fact]
+    public void PasswordVersionChangesWhenStoredPasswordHashChanges()
+    {
+        var first = PasswordVersion.ForHash("bcrypt-hash-one");
+        var second = PasswordVersion.ForHash("bcrypt-hash-two");
+
+        Assert.NotEqual(first, second);
+        Assert.Equal(64, first.Length);
+        Assert.Equal(first, PasswordVersion.ForHash("bcrypt-hash-one"));
+    }
+
+    [Fact]
     public void OrganizationScopeIsMandatoryForUserReadOnlyAndCustomProfilesButOptionalForAdministrator()
     {
         Assert.False(PermissionCatalog.RequiresOrganizationScope("Administrator"));
