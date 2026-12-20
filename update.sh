@@ -20,6 +20,12 @@ docker compose version >/dev/null 2>&1 || fail "Docker Compose plugin is require
 [[ -f .env ]] || fail "No .env found. Run install.sh for the initial installation."
 [[ -f docker-compose.yml ]] || fail "Run this script from the LetterVault repository directory."
 
+QUESTPDF_LICENSE="$(sed -n 's/^LETTERVAULT_QUESTPDF_LICENSE=//p' .env | tail -n1)"
+case "$QUESTPDF_LICENSE" in
+  Community|Professional|Enterprise) ;;
+  *) fail "Set LETTERVAULT_QUESTPDF_LICENSE=Community, Professional or Enterprise in .env after confirming the legal entity's eligibility. No source update or container change has been made." ;;
+esac
+
 BRANCH="$(git branch --show-current)"
 [[ "$BRANCH" == "main" ]] || fail "Updates are supported from main only (current branch: $BRANCH). Switch to main after preserving any local work."
 if [[ -n "$(git status --porcelain)" ]]; then
