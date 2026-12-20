@@ -205,7 +205,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         layers.PrimaryLayer().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
                             .Width(118, Unit.Millimetre).Image(watermark).FitArea();
                     foreach (var placeholder in placeholders.Where(x =>
-                        !x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) || headerStrip is not { Length: > 0 }))
+                        !x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) || headerStrip is not { Length: > 0 } || x.Layout.Ymm >= 34))
                     {
                         var item = layers.Layer()
                             .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
@@ -233,7 +233,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         headerColumn.Item().Height(34, Unit.Millimetre).Layers(layers =>
                         {
                             layers.PrimaryLayer().Image(headerStrip).FitArea();
-                            foreach (var placeholder in placeholders.Where(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal)))
+                            foreach (var placeholder in placeholders.Where(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) && x.Layout.Ymm < 34))
                             {
                                 var item = layers.Layer()
                                     .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
