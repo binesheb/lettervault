@@ -60,7 +60,8 @@
         block.querySelector('[data-letterhead-field="address"]').textContent = addressLines[0] || '';
         block.querySelector('[data-letterhead-field="address2"]').textContent = addressLines.slice(1).join(', ');
         block.querySelector('[data-letterhead-field="address2"]').hidden = !addressLines.slice(1).join(', ');
-        block.querySelector('[data-letterhead-field="state"]').textContent = [option.dataset.state, option.dataset.country, option.dataset.pin].filter(Boolean).join(', ') || 'State, Country - PINCODE';
+        const stateLine = [option.dataset.state, option.dataset.country].filter(Boolean).join(', ') + (option.dataset.pin ? ' - ' + option.dataset.pin : '');
+        block.querySelector('[data-letterhead-field="state"]').textContent = stateLine || 'State, Country - PINCODE';
         block.querySelector('[data-letterhead-field="phone"]').textContent = 'Ph No : ' + (option.dataset.phone || 'Not configured');
         block.querySelector('[data-letterhead-field="email"]').textContent = 'E-mail : ' + (option.dataset.email || 'Not configured');
         block.querySelector('[data-letterhead-field="website"]').textContent = 'website : ' + (option.dataset.website || 'www.jayalakshmisilks.com');
