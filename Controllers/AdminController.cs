@@ -600,7 +600,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
     private bool LogoExists() => System.IO.File.Exists(BrandingPath);
 
     [HttpPost, ValidateAntiForgeryToken]
-    [Authorize(Policy = "settings.manage")]
+    [Authorize(Policy = "superadmin")]
     public async Task<IActionResult> Letterhead(LetterHead input)
     {
         var current = await db.LetterHeads.FirstOrDefaultAsync(x => x.IsActive);
