@@ -4,7 +4,7 @@ Run only against a disposable database or isolated staging copy. Do not reset pr
 
 ## Fresh installation
 
-1. Start LetterVault with an empty SQL database and no seeded administrator environment variables.
+1. Start LetterVault with an empty PostgreSQL database and no seeded administrator environment variables.
 2. Open / and confirm the browser is routed to /Setup.
 3. Confirm the setup form requests the one-time installer token, company name, Superadmin username, password and confirmation.
 4. Submit an incorrect setup token and confirm it is rejected without creating a user.
@@ -42,10 +42,10 @@ Run only against a disposable database or isolated staging copy. Do not reset pr
 
 ## Existing installation upgrade
 
-1. Restore a copy of an existing LetterVault SQL database and all three persistent volumes into staging.
+1. Restore a copy of an existing LetterVault PostgreSQL database and all three persistent volumes into staging.
 2. Record users, role assignments, letters, reference counters, PDF file count and branding logo.
-3. Start the new version and confirm the additive schema upgrade completes.
-4. Confirm existing users can still sign in; the first active Administrator is promoted to Superadmin.
+3. Start the new version and confirm the idempotent compatibility schema patch and EF Core migration check completes.
+4. Confirm existing users can still sign in; the existing Superadmin account and role permissions remain unchanged.
 5. Confirm existing letters, reference numbers, PDFs, logo and counters remain unchanged.
 6. Confirm setup is marked complete and /Setup cannot be re-entered.
 7. Compare record counts and selected sample records before and after upgrade.
