@@ -176,6 +176,7 @@
                 <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderColor">Text colour</label><input class="form-control form-control-sm form-control-color w-100" id="selectedPlaceholderColor" type="color" disabled /></div>
                 <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderAlign">Alignment</label><select class="form-select form-select-sm" id="selectedPlaceholderAlign" disabled><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
                 <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderOverflow">Overflow</label><select class="form-select form-select-sm" id="selectedPlaceholderOverflow" disabled><option value="wrap">Wrap</option><option value="shrink">Shrink to fit</option><option value="hide">Hide when empty</option></select></div>
+                <div class="col-6 col-md-3"><label class="form-label small" for="selectedPlaceholderVisible">Visibility</label><div class="form-check"><input class="form-check-input" id="selectedPlaceholderVisible" type="checkbox" disabled /><label class="form-check-label small" for="selectedPlaceholderVisible">Visible</label></div></div>
             </div>
             <div class="small text-secondary mt-2" id="selectedPlaceholderDescription">Choose a placeholder to edit its geometry. Sample profiles change preview values only and are never saved as letter data.</div>
         </section>
@@ -331,7 +332,8 @@
         FontSizePt: document.getElementById('selectedPlaceholderFont'),
         Color: document.getElementById('selectedPlaceholderColor'),
         Alignment: document.getElementById('selectedPlaceholderAlign'),
-        Overflow: document.getElementById('selectedPlaceholderOverflow')
+        Overflow: document.getElementById('selectedPlaceholderOverflow'),
+        Visible: document.getElementById('selectedPlaceholderVisible')
     };
     if (layoutInput && layer) {
         let layout;
@@ -389,8 +391,13 @@
                 const sample = Object.prototype.hasOwnProperty.call(values, item.Binding) ? values[item.Binding]
                     : Object.prototype.hasOwnProperty.call(showroomSamples, item.Binding) ? showroomSamples[item.Binding]
                     : item.SampleValue;
-                if (!item.Visible || !sample) return;
-                node.textContent = sample;
+                if (!item.Visible) {
+                    node.classList.add('is-hidden');
+                    node.textContent = 'Hidden · ' + item.Label;
+                } else if (!sample) {
+                    node.classList.add('is-empty');
+                    node.textContent = '(empty) ' + item.Label;
+                } else node.textContent = sample;
                 node.title = item.Label + ' · ' + item.Binding;
                 node.setAttribute('role', 'button');
                 node.setAttribute('aria-label', item.Label + ' placeholder. Drag to move; use corner to resize.');
@@ -459,7 +466,8 @@
             });
             Object.entries(styleInputs).forEach(([key,input]) => {
                 input.disabled = !item;
-                input.value = item ? item[key] : '';
+                if (key === 'Visible') input.checked = item ? !!item.Visible : false;
+                else input.value = item ? item[key] : '';
             });
             const description = document.getElementById('selectedPlaceholderDescription');
             if (description) description.textContent = item ? item.Label + ' · ' + item.Binding + ' · ' + item.PageScope + ' page' : 'Choose a placeholder to edit its geometry.';
@@ -477,7 +485,8 @@
                 const value = Number(input.value);
                 if (!Number.isFinite(value)) return;
                 item[key] = Math.max(5, Math.min(36, value));
-            } else item[key] = input.value;
+            } else if (key === 'Visible') item.Visible = input.checked;
+            else item[key] = input.value;
             persist(); render(); selectItem();
         }));
         document.getElementById('resetPlaceholderLayout')?.addEventListener('click', () => {
