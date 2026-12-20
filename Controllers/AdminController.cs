@@ -410,6 +410,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
         try { previewLayout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(model.PlaceholderLayoutJson) ?? LetterheadPlaceholderLayout.Default; }
         catch (System.Text.Json.JsonException) { previewLayout = LetterheadPlaceholderLayout.Default; }
         ViewBag.EffectiveBodyTopMarginMm = previewLayout.ResolveContentStartMm(model.BodyTopMarginMm);
+        ViewBag.EffectiveBodyBottomMarginMm = previewLayout.ResolveContentBottomMm(model.BodyBottomMarginMm);
         ViewBag.Showrooms = await db.Showrooms.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync();
         return View(model);
     }
