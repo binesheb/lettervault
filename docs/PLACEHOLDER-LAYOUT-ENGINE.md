@@ -16,7 +16,7 @@ Each element has:
 - Position and size in millimetres relative to the A4 page or the body-flow region.
 - Typography: size, colour and alignment are configurable; font family, weight, style and line-height remain controlled by the renderer theme.
 - Overflow policy: wrap, shrink to a minimum of 5 pt, or hide when the optional value is empty.
-- Visibility and z-order.
+- Visibility; render order follows the saved element order.
 - A versioned layout schema.
 
 The editor must reject unknown semantic bindings and invalid/out-of-page geometry. User-authored text must be treated as text, never as executable HTML.
@@ -39,7 +39,7 @@ The Studio must provide deterministic sample profiles:
 2. Long fields: long reference, showroom identity, department and subject values.
 3. Dense: long body, headings, lists and a multi-page table.
 4. Sparse: missing optional recipient/contact/signature values.
-5. Multi-page: enough content to stress a three-page letter layout.
+5. Multi-page: extended body text for checking pagination in the Create/Edit preview and generated PDF. The Studio canvas itself represents one A4 page.
 
 A sample profile is preview data only. It must never be persisted into a real letter.
 
