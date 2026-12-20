@@ -1,4 +1,5 @@
 using LetterVault.Data;
+using LetterVault.Models;
 using LetterVault.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -95,6 +96,20 @@ using (var scope = app.Services.CreateScope())
             // This release is a clean-install baseline. The migration creates the complete
             // current PostgreSQL schema; no SQL Server schema-repair statements are run.
             await db.Database.MigrateAsync();
+            // Upgrade installations that already recorded the single PostgreSQL baseline
+            // before semantic placeholder storage was added. Fresh installs already have
+            // this column from the baseline migration, so IF NOT EXISTS is a no-op.
+            await db.Database.ExecuteSqlRawAsync("""
+                ALTER TABLE IF EXISTS "LetterHeads"
+                ADD COLUMN IF NOT EXISTS "PlaceholderLayoutJson" text NOT NULL
+                DEFAULT '{"SchemaVersion":1,"Elements":[]}';
+                """);
+            await db.Database.ExecuteSqlRawAsync(
+                """UPDATE "LetterHeads"
+                   SET "PlaceholderLayoutJson" = {0}
+                   WHERE "PlaceholderLayoutJson" IS NULL
+                      OR "PlaceholderLayoutJson" = '{"SchemaVersion":1,"Elements":[]}';""",
+                LetterheadPlaceholderLayout.DefaultJson);
             await DbSeeder.SeedAsync(db);
             ready = true;
         }
