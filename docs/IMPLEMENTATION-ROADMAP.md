@@ -17,15 +17,15 @@ The PostgreSQL 18 clean-install conversion is merged into `main`. Earlier refere
 - Correspondence state changes: PostgreSQL FOR UPDATE row locks.
 - Reset boundary: clean reinstall only; existing SQL Server database/PDF/branding data is not imported and is permanently removed only after explicit reset confirmation.
 
-Verification must include PostgreSQL Compose startup, migration history/schema assertions, non-superuser role assertion, end-to-end approval/PDF tests, concurrent reference allocation and clean-reinstall shell checks. Production host, backup/restore, HTTPS/firewall and business acceptance remain separate gates.
+Verification must include PostgreSQL Compose startup, migration history/schema assertions, non-superuser role assertion, end-to-end approval/PDF tests, concurrent reference allocation and clean-reinstall shell checks. Production host, off-host backup/restore, HTTPS/firewall, physical print and business acceptance remain separate gates.
 
 > **Current-state notice (2026-12-20):** The original work register below is a dated audit snapshot and contains historical statuses that may no longer describe `main`. The authoritative current disposition is maintained in [Implementation Status](IMPLEMENTATION_STATUS.md) and [Requirements Traceability](REQUIREMENTS_TRACEABILITY.md). Do not use historical rows below as current release evidence without checking those documents.
 
 ## Repository consistency audit addendum — 2026-12-20
 
-Latest code baseline covered by a fully successful workflow: [commit `2754f9cff715586dffb6817690f99a05107faa85`](https://github.com/binesheb/lettervault/commit/2754f9cff715586dffb6817690f99a05107faa85), [CI run #50626085122](https://github.com/binesheb/lettervault/actions/runs/50626085122). Later commits in this documentation set reconcile the roadmap and traceability files; they do not change application code.
+Latest code baseline covered by a fully successful workflow: [commit `11ebc6b65bb2b60cb70465879722587bc1ec4b57`](https://github.com/binesheb/lettervault/commit/11ebc6b65bb2b60cb70465879722587bc1ec4b57), [CI run #50631353730](https://github.com/binesheb/lettervault/actions/runs/50631353730). Later commits in this documentation set reconcile the roadmap and traceability files; they do not change application code.
 
-The repository consistency review checked the tracked deployment scripts, PostgreSQL init scripts, all inline-JavaScript-bearing Razor views, primary controllers/services/models, migration/snapshot, tests, workflow and current product/operations documentation. CI then verified the code baseline with a clean Release build, 77 passing tests, no reported NuGet vulnerabilities, JavaScript checks, installer checks and PostgreSQL Compose smoke test.
+The repository consistency review checked the tracked deployment scripts, PostgreSQL init scripts, all inline-JavaScript-bearing Razor views, primary controllers/services/models, migration/snapshot, tests, workflow and current product/operations documentation. CI verified the code baseline with a clean Release build, 81 passing tests, no reported NuGet vulnerabilities, inline and k6 JavaScript checks, installer checks, A4/image PDF checks, non-root container assertions and a PostgreSQL Compose smoke test including coordinated backup/restore.
 
 Corrections made during the review:
 - Reconciled PostgreSQL-on-main status and clean-install/destructive-reset instructions across README, architecture, deployment, setup and status documents.
@@ -38,7 +38,7 @@ Corrections made during the review:
 - Removed nonfunctional legacy HTML header/footer controls while retaining old database columns for compatibility.
 - Added fail-closed NuGet vulnerability audit, read-only CI token permissions, inline-JavaScript regression checks and safe reference-prefix/format validation.
 
-Remaining material gaps: end-to-end image upload/embedding, physical A4 print comparison, QuestPDF licence sign-off, complete audit failure-injection coverage, HTTPS/firewall deployment, backup/restore, load/resilience testing and external CDN/action/container supply-chain hardening. See the two authoritative status documents above.
+Remaining material gaps: physical A4 print comparison, QuestPDF and CKEditor licence decisions, complete audit failure-injection coverage, production HTTPS/firewall deployment, off-host backup/recovery rehearsal, execution of the 100-user/100,000-record load test, uptime monitoring and CKEditor CDN integrity review. Image upload/PDF embedding, coordinated CI backup/restore, non-root runtime and immutable action pins are now implemented and CI-tested. See the two authoritative status documents above.
 
 ## Industry baseline
 
