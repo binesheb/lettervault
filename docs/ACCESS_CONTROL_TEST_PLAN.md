@@ -19,6 +19,7 @@ The xUnit policy suite covers creator access, default deny, department/showroom 
 | User assigned HR + Kochi opens Finance/Thrissur | 404 |
 | User opens own letter outside assigned scope | Allow |
 | User opens another user's legacy letter with no showroom | 404 |
+| Administrator opens a legacy letter with no showroom metadata | Allow until the record is reviewed and assigned a showroom |
 | User changes Details URL to an out-of-scope ID | 404 |
 | User requests an out-of-scope PDF URL directly | 404; no file bytes |
 | Search for known out-of-scope reference | No row and no count leakage |
