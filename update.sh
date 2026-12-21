@@ -9,6 +9,12 @@ cd "$APP_DIR"
 info(){ printf '[LetterVault Update] %s\n' "$*"; }
 fail(){ printf '[LetterVault Update] ERROR: %s\n' "$*" >&2; exit 1; }
 
+EXPECTED_COMMIT=""
+if (( $# > 0 )); then
+  [[ $# -eq 2 && "$1" == "--expect-commit" && "$2" =~ ^[[:xdigit:]]{40}$ ]] || fail "Usage: sudo bash update.sh [--expect-commit <40-character Git SHA>]"
+  EXPECTED_COMMIT="${2,,}"
+fi
+
 command -v git >/dev/null 2>&1 || fail "git is required."
 command -v docker >/dev/null 2>&1 || fail "Docker is required."
 command -v curl >/dev/null 2>&1 || fail "curl is required for the post-update health check."
@@ -26,19 +32,27 @@ case "$QUESTPDF_LICENSE" in
   *) fail "Set LETTERVAULT_QUESTPDF_LICENSE=Community, Professional or Enterprise in .env after confirming the legal entity's eligibility. No source update or container change has been made." ;;
 esac
 
+BRANCH="$(git branch --show-current)"
+[[ "$BRANCH" == "main" ]] || fail "Updates are supported from main only (current branch: $BRANCH). Switch to main after preserving any local work."
+if [[ -n "$(git status --porcelain)" ]]; then
+  fail "Local checkout changes detected. Commit or safely preserve them before updating; the updater will not overwrite local source changes."
+fi
+
+info "Fetching the target commit from origin/main..."
+git fetch origin refs/heads/main || fail "Could not fetch origin/main. No backup or container change was attempted."
+TARGET_COMMIT="$(git rev-parse --verify 'FETCH_HEAD^{commit}')" || fail "Could not resolve the fetched commit."
+if [[ -n "$EXPECTED_COMMIT" && "$TARGET_COMMIT" != "$EXPECTED_COMMIT" ]]; then
+  fail "Expected $EXPECTED_COMMIT, but origin/main is $TARGET_COMMIT. No backup or container change was attempted."
+fi
+git merge-base --is-ancestor HEAD "$TARGET_COMMIT" || fail "Local main cannot fast-forward to $TARGET_COMMIT. No backup or container change was attempted."
+
 [[ -f backup.sh ]] || fail "backup.sh is missing. Pull the current main branch before updating."
 info "Creating a coordinated pre-update backup of PostgreSQL, correspondence files and branding..."
 bash ./backup.sh || fail "Pre-update backup failed. No source update or container recreation was attempted."
 
-BRANCH="$(git branch --show-current)"
-[[ "$BRANCH" == "main" ]] || fail "Updates are supported from main only (current branch: $BRANCH). Switch to main after preserving any local work."
-if [[ -n "$(git status --porcelain)" ]]; then
-  fail "Tracked local changes detected. Commit or safely preserve them before updating; the updater will not overwrite local source changes."
-fi
-
-info "Fetching and fast-forwarding the main branch..."
-git fetch origin main
-git pull --ff-only origin main
+info "Fast-forwarding to the checked commit $TARGET_COMMIT..."
+git merge --ff-only "$TARGET_COMMIT"
+[[ "$(git rev-parse HEAD)" == "$TARGET_COMMIT" ]] || fail "Local main did not land on the checked commit; stopping before container recreation."
 
 # Preserve the operator's existing bind address and HTTP opt-in. Updates never widen
 # network exposure or change the deployment security mode automatically.
