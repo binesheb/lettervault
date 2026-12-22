@@ -798,6 +798,9 @@ LETTERVAULT_BIND_ADDRESS=$LETTERVAULT_BIND_ADDRESS
 EOF
 chmod 600 .env
 export LETTERVAULT_BACKUP_DIR="$RUNNER_TEMP/lettervault-backups"
+# Exercise the same read-only deployment inventory against the actual Compose
+# containers before the coordinated recovery test.
+bash scripts/check-deployment.sh
 bash ./backup.sh
 BACKUP_DIR="$(find "$LETTERVAULT_BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d | sort | tail -n1)"
 [[ -s "$BACKUP_DIR/postgres.dump" && -s "$BACKUP_DIR/letters.tar.gz" && -s "$BACKUP_DIR/branding.tar.gz" && -s "$BACKUP_DIR/env.backup" ]] || { echo "Coordinated backup did not produce all three data artifacts."; exit 1; }

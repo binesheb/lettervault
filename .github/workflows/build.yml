@@ -45,6 +45,9 @@ jobs:
           bash -n scripts/ci-smoke-test.sh
           bash -n ops/postgres/10-create-app-role.sh
           bash -n scripts/audit-nuget.sh
+          bash -n scripts/check-deployment.sh
+          bash -n tests/check-deployment-test.sh
+          bash tests/check-deployment-test.sh
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
       - name: Verify installer repairs PostgreSQL init script permissions
         run: |

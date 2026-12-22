@@ -53,7 +53,8 @@ Do not publish port 5432. Do not put database passwords in Git, shell history, t
     docker compose logs -f lettervault
     docker compose logs -f postgres
     docker compose restart lettervault
-    sudo bash update.sh
+    # Run only after approving the candidate and completing the preflight below:
+    sudo bash update.sh --expect-commit <verified-40-character-SHA>
 
 update.sh fast-forwards main, rebuilds and recreates only the application container, preserves .env and all named volumes, and does not restart PostgreSQL. The app runs pending EF migrations on startup. `update.sh` creates a coordinated pre-update backup; verify and copy it to encrypted off-host storage before production updates. The updater does not automatically roll back an application image or reverse a database migration.
 
@@ -81,7 +82,23 @@ Restore only on an explicitly approved target:
 
 The restore verifies SHA-256 checksums, creates a fresh pre-restore backup, requires the exact phrase `RESTORE LETTERVAULT BACKUP`, restores PostgreSQL plus both persistent file volumes, and checks application health. If a restore step fails, the application is left stopped rather than serving a partially restored state. Keep the pre-restore backup until business validation is complete.
 
-The current `update.sh` creates a coordinated pre-update backup before fetching code or recreating the app. For the first upgrade from an older checkout that does not yet contain this backup integration, first pull the repository code without deploying, configure the QuestPDF licence in `.env`, run `backup.sh`, then run `update.sh`.
+### Existing deployment preflight (before pulling or updating)
+
+Run from the deployed LetterVault checkout. If this script is already present, use:
+
+    sudo bash scripts/check-deployment.sh
+
+For an older checkout: fetch the independently CI-verified candidate without changing the checkout, inspect its preflight script, and run that exact version (replace the placeholder with the approved full SHA):
+
+    git fetch origin refs/heads/main
+    git show <verified-40-character-SHA>:scripts/check-deployment.sh
+    git show <verified-40-character-SHA>:scripts/check-deployment.sh | sudo bash
+
+The check reads only checkout state, the Compose project name, container/image identity, mounted volume ownership and PostgreSQL version. It does not read or display database rows, passwords, full environment or connection strings. Exit 0 identifies the supported PostgreSQL 18 storage layout; it is **not** deployment approval. The image revision label may be unknown on older images: reconcile it against the deployment/build record. A legacy SQL Server container, absent database, unexpected project/mount, dirty checkout or unavailable Docker inspection blocks the update. An app that is stopped must first be investigated; the check does not start it.
+
+Do not pull current main into a legacy or ambiguous installation to obtain a new updater; do not run `reinstall.sh` if any existing data must be retained. For a verified PostgreSQL 18 deployment, first rehearse the exact installed-to-candidate update using populated data on a separate Docker host/daemon (the fixed container names prevent safe side-by-side use of the same daemon), validate restored PDFs and branding, and securely copy/check a coordinated backup off-host. Choose the correct QuestPDF licence and confirm HTTPS/edge configuration.
+
+If the installed script predates pre-update backup/fast-forward protections, preserve its original checkout and data; qualify a recovery and update procedure for that specific baseline rather than blindly executing the old script or replacing it in place. The current updater runs the inventory check, fetches and checks the approved commit, takes the backup against the **old** Compose checkout, then fast-forwards to that specific commit before building/recreating the app. It requires a running application/database in the supported layout and will not proceed from a dirty checkout.
 
 ## Capacity/performance test
 

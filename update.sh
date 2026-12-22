@@ -38,6 +38,12 @@ if [[ -n "$(git status --porcelain)" ]]; then
   fail "Local checkout changes detected. Commit or safely preserve them before updating; the updater will not overwrite local source changes."
 fi
 
+# Check the actual mounted deployment before any backup, checkout change or
+# container operation. Legacy SQL Server and ambiguous storage must fail closed.
+[[ -f scripts/check-deployment.sh ]] || fail "Deployment inventory check is missing."
+info "Checking the deployed database and persistent storage..."
+bash scripts/check-deployment.sh || fail "Deployment inventory check failed. No backup or container change was attempted."
+
 info "Fetching the target commit from origin/main..."
 git fetch origin refs/heads/main || fail "Could not fetch origin/main. No backup or container change was attempted."
 TARGET_COMMIT="$(git rev-parse --verify 'FETCH_HEAD^{commit}')" || fail "Could not resolve the fetched commit."

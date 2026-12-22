@@ -1,13 +1,13 @@
 # Implementation status — LetterVault / JCMS
 
-Last reviewed: 2026-12-20  
+Last reviewed: 2026-12-22  
 Authoritative scope: [PRD v1.2](PRD.md)  
 Working branch: main  
-Latest code commit under verification: [11ebc6b65bb2b60cb70465879722587bc1ec4b57](https://github.com/binesheb/lettervault/commit/11ebc6b65bb2b60cb70465879722587bc1ec4b57)
+Last verified pre-preflight application baseline: [f0d03f7efedd335f3c521aaa9586207a46e17980](https://github.com/binesheb/lettervault/commit/f0d03f7efedd335f3c521aaa9586207a46e17980). The deployment-inventory change requires its own exact-commit CI result.
 
 ## Verification
 
-Latest full workflow for this code baseline: [GitHub Actions #50631353730](https://github.com/binesheb/lettervault/actions/runs/50631353730). Confirm its conclusion before treating this document as final release evidence.
+The pre-preflight baseline's [Build #945](https://github.com/binesheb/lettervault/actions/runs/50738612896) completed successfully, including the application build, dependency audit, policy tests, installer checks and Compose/container smoke test. The inventory guard is covered by deterministic shell scenarios and is exercised by the Compose smoke test on the new commit; confirm that run before accepting it.
 
 The preceding full workflow [#50631077254](https://github.com/binesheb/lettervault/actions/runs/50631077254) passed:
 - Release build, 0 warnings and 0 errors.
@@ -56,11 +56,12 @@ CI does not certify production configuration, physical print alignment, licence 
 
 ## First update from an older checkout
 
-1. Pull current main code without deploying it.
-2. Set LETTERVAULT_QUESTPDF_LICENSE in .env to the legally correct value.
-3. Run the new update.sh. It creates a coordinated pre-update backup before rebuilding/recreating the application.
+1. Establish the actual running image/commit, checkout state, database engine and volume mounts using the read-only deployment inventory in [Deployment](DEPLOYMENT.md); fetch the approved script without changing an older checkout.
+2. If SQL Server or an ambiguous storage layout is identified, stop. Preserve the existing deployment and qualify a separate migration or recovery plan.
+3. For a supported PostgreSQL 18 deployment, rehearse the exact upgrade from the installed release with populated data on an isolated Docker daemon. Verify a coordinated backup and copy it off-host. Confirm the correct QuestPDF licence, HTTPS/network and official print acceptance.
+4. Only after release approval, run the verified update procedure for the installed baseline.
 
-Do not run reinstall.sh for an ordinary update. The database and persistent volumes are preserved.
+Do not run reinstall.sh for an ordinary update. Do not assume a green CI build proves production data preservation.
 
 ## Remaining release gates
 
