@@ -33,9 +33,12 @@ public class ShowroomAddressTests
         ]);
         var json = JsonSerializer.Serialize(legacy);
         var active = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(LetterheadPlaceholderLayout.NormalizeJson(json))!;
-        var block = Assert.Single(active.Elements);
+        var block = Assert.Single(active.Elements.Where(x => x.Binding.StartsWith("showroom.")));
         Assert.Equal("showroom.addressBlock", block.Binding);
-        Assert.Equal(145d, block.Xmm);
+        Assert.Equal(140d, block.Xmm);
+        Assert.Equal(8.5d, block.FontSizePt);
+        Assert.True(active.HasLabeledAttribution);
+        Assert.Contains(active.Elements, x => x.Binding == "letter.printedBy" && x.Visible);
         Assert.True(LetterheadPlaceholderLayout.IsValid(active));
         Assert.Equal(json, LetterheadPlaceholderLayout.NormalizeSnapshotJson(json));
     }

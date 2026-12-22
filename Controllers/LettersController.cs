@@ -261,6 +261,14 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         letter ??= await db.Letters.FirstOrDefaultAsync(x => x.Id == id && x.ApproverUserId == userId && x.DecisionById == userId && (x.Status == "Approved" || x.Status == "Archived"));
         if (letter is null || letter.Status is not ("Approved" or "Archived") || string.IsNullOrWhiteSpace(letter.ReferenceNo)) return NotFound();
         var bytes = await GetIssuedPdfAsync(letter);
+        var layoutSnapshot = LetterheadRenderSnapshot.FromJson(letter.LetterheadSnapshotJson, null);
+        var printLayout = System.Text.Json.JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(layoutSnapshot.PlaceholderLayoutJson ?? LetterheadPlaceholderLayout.EmptyJson);
+        if (!string.IsNullOrWhiteSpace(letter.LetterheadSnapshotJson) && printLayout?.HasLabeledAttribution == true &&
+            printLayout.Elements.Any(x => x.Binding == "letter.printedBy" && x.Visible))
+        {
+            var printer = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == userId);
+            bytes = await pdf.GenerateAsync(letter, LetterheadPlaceholderLayout.PersonName(printer));
+        }
         await audit.WriteAsync(userId, "PDF opened for printing", id.ToString(), letter.ReferenceNo);
         return File(bytes, "application/pdf");
     }
@@ -353,9 +361,13 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         }
         var activeLetterhead = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
         var approvedShowroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
+        var preparedUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == letter.CreatedById);
+        var approvedUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == userId);
         letter.LetterheadSnapshotJson = System.Text.Json.JsonSerializer.Serialize(
             LetterheadRenderSnapshot.From(activeLetterhead, configuration["LETTERVAULT_COMPANY_NAME"]) with
-            { ShowroomAddressBlock = Showroom.FormatLetterheadAddress(approvedShowroom, letter.Showroom) });
+            { ShowroomAddressBlock = Showroom.FormatLetterheadAddress(approvedShowroom, letter.Showroom),
+                PreparedByName = LetterheadPlaceholderLayout.PersonName(preparedUser),
+                ApprovedByName = LetterheadPlaceholderLayout.PersonName(approvedUser) });
         var reference = await numbering.NextAsync(letter.LetterDate, letter.Showroom, letter.Department);
         letter.ReferenceNo = reference;
         letter.Status = "Approved";
@@ -433,6 +445,9 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         ViewBag.PreviewShowroom = showrooms.FirstOrDefault(x => x.Name == showroomName) ??
             (authorizedLetter ? await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == showroomName) : showrooms.FirstOrDefault());
         ViewBag.PreviewShowroomAddressBlock = snapshot?.ShowroomAddressBlock;
+        ViewBag.PreviewPreparedByName = snapshot?.PreparedByName ?? (authorizedLetter ? null :
+            LetterheadPlaceholderLayout.PersonName(await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == CurrentUserId())));
+        ViewBag.PreviewApprovedByName = snapshot?.ApprovedByName;
         ViewBag.PreviewCompanyName = snapshot?.CompanyName ??
             (string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name);
         ViewBag.PreviewFooterLocations = snapshot?.FooterLocations ?? head?.FooterLocations ?? "";

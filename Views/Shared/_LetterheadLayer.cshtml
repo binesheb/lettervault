@@ -21,7 +21,10 @@
     LetterheadPlaceholderLayout layout;
     try { layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(layoutJson) ?? LetterheadPlaceholderLayout.Default; }
     catch (JsonException) { layout = LetterheadPlaceholderLayout.Default; }
-    var creator = letter?.CreatedBy?.DisplayName ?? "";
+    var creator = (string?)ViewBag.PreviewPreparedByName ?? LetterheadPlaceholderLayout.PersonName(letter?.CreatedBy);
+    if (string.IsNullOrWhiteSpace(creator) && (letter is null || letter.CreatedById == 0 || letter.CreatedById.ToString() == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value))
+        creator = User.Identity?.Name ?? "";
+    var approver = (string?)ViewBag.PreviewApprovedByName ?? (letter?.DecisionById == letter?.ApproverUserId ? LetterheadPlaceholderLayout.PersonName(letter?.ApproverUser) : "");
     var values = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["letter.reference"] = letter?.ReferenceNo ?? "Assigned after approval",
@@ -29,7 +32,8 @@
         ["letter.department"] = letter?.Department ?? "Department",
         ["letter.showroom"] = letter?.Showroom ?? showroom?.Name ?? "Showroom",
         ["letter.subject"] = letter?.Subject ?? "Subject",
-        ["letter.preparedBy"] = string.IsNullOrWhiteSpace(creator) ? "Prepared by" : creator,
+        ["letter.preparedBy"] = layout.HasLabeledAttribution ? LetterheadPlaceholderLayout.Attribution("Prepared by", creator) : (string.IsNullOrWhiteSpace(creator) ? "Prepared by" : creator),
+        ["letter.approvedBy"] = letter?.Status is "Approved" or "Archived" ? LetterheadPlaceholderLayout.Attribution("Approved by", approver) : "",
         ["letter.printedBy"] = "",
         ["showroom.addressBlock"] = (string?)ViewBag.PreviewShowroomAddressBlock ?? Showroom.FormatLetterheadAddress(showroom, letter?.Showroom),
         ["showroom.name"] = letter?.Showroom ?? showroom?.Name ?? "",
@@ -68,7 +72,7 @@
         var baseFontSize = item.FontSizePt.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var widthMm = item.WidthMm.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var heightMm = item.HeightMm.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        <div class="a4-semantic-placeholder" data-placeholder-key="@item.Key" data-page-scope="@item.PageScope" data-placeholder-binding="@item.Binding"
+        <div class="a4-semantic-placeholder @(layout.HasLabeledAttribution && item.Binding == "showroom.addressBlock" ? "a4-address-reference" : "")" data-placeholder-key="@item.Key" data-page-scope="@item.PageScope" data-placeholder-binding="@item.Binding"
              data-base-font-size="@baseFontSize" data-width-mm="@widthMm" data-height-mm="@heightMm" data-overflow="@item.Overflow"
              style="left:@(leftPercent)%;top:@(topPercent)%;width:@(widthPercent)%;height:@(heightPercent)%;font-size:@(fontSizePt)pt;text-align:@item.Alignment;color:@item.Color">@value</div>
     }

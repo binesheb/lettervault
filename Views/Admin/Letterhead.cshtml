@@ -240,7 +240,7 @@
             let placeholderBottom = 0;
             try {
                 const saved = JSON.parse(document.getElementById('placeholderLayoutJson')?.value || '{"Elements":[]}');
-                placeholderBottom = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every' && !['letter.body','letter.preparedBy','letter.printedBy'].includes(x.Binding))
+                placeholderBottom = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every' && !['letter.body','letter.preparedBy','letter.approvedBy','letter.printedBy'].includes(x.Binding))
                     .reduce((max, x) => Math.max(max, Number(x.Ymm) + Number(x.HeightMm)), 0);
             } catch { placeholderBottom = 0; }
             const effective = Math.max(v, placeholderBottom + (placeholderBottom > 0 ? 4 : 0));
@@ -253,7 +253,7 @@
             let signatureTop = 297;
             try {
                 const saved = JSON.parse(document.getElementById('placeholderLayoutJson')?.value || '{"Elements":[]}');
-                signatureTop = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every' && ['letter.preparedBy','letter.printedBy'].includes(x.Binding))
+                signatureTop = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every' && ['letter.preparedBy','letter.approvedBy','letter.printedBy'].includes(x.Binding))
                     .reduce((min, x) => Math.min(min, Number(x.Ymm)), 297);
             } catch { signatureTop = 297; }
             const effective = Math.max(v, signatureTop < 297 ? 297 - signatureTop + 4 : 0);
@@ -370,7 +370,7 @@
                 'showroom.email': 'E-mail : regional.operations@example.com'
             },
             sparse: { 'letter.printedBy': '', 'showroom.address': '', 'showroom.phone': '', 'showroom.email': '' },
-            dense: { 'letter.subject': 'Detailed operational review and action plan', 'letter.preparedBy': 'B. Sample Employee — Administration Department' },
+            dense: { 'letter.subject': 'Detailed operational review and action plan', 'letter.preparedBy': 'Prepared by: B. Sample Employee — Administration Department' },
             multi: { 'letter.subject': 'Multi-page correspondence layout stress test', 'letter.reference': 'JSPL/CO/OPERATIONS/2026-27/000001' }
         };
         const persist = () => { layoutInput.value = JSON.stringify(layout); };
@@ -393,7 +393,7 @@
             }
             layout.Elements.forEach(item => {
                 const node = document.createElement('div');
-                node.className = 'letterhead-placeholder' + (item.Key === selectedKey ? ' is-selected' : '');
+                node.className = 'letterhead-placeholder' + (item.Key === selectedKey ? ' is-selected' : '') + (item.Binding === 'showroom.addressBlock' ? ' address-reference' : '');
                 node.dataset.key = item.Key;
                 node.style.left = (item.Xmm / 210 * 100) + '%';
                 node.style.top = (item.Ymm / 297 * 100) + '%';

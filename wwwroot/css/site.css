@@ -173,3 +173,6 @@
 
 .letterhead-placeholder.is-hidden{opacity:.5;background:repeating-linear-gradient(135deg,rgba(148,163,184,.12),rgba(148,163,184,.12) 5px,rgba(148,163,184,.04) 5px,rgba(148,163,184,.04) 10px);border-style:dashed}
 .letterhead-placeholder.is-empty{opacity:.7;font-style:italic}
+
+.a4-address-reference::first-line,.letterhead-placeholder.address-reference::first-line{font-weight:700}
+.letterhead-placeholder.address-reference,.letterhead-placeholder.address-reference.is-selected{background:rgba(0,0,0,.06);text-shadow:0 1px 1px rgba(0,0,0,.25)}

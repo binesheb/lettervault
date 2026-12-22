@@ -13,7 +13,7 @@ public class LetterheadPlaceholderLayoutTests
         var required = new[]
         {
             "letter.reference", "letter.date", "letter.department", "letter.showroom",
-            "letter.subject", "letter.preparedBy", "letter.printedBy",
+            "letter.subject", "letter.preparedBy", "letter.approvedBy", "letter.printedBy",
             "showroom.addressBlock"
         };
 
@@ -82,7 +82,7 @@ public class LetterheadPlaceholderLayoutTests
     public void ContentStartsBelowTheLowestVisibleFixedPlaceholder()
     {
         var layout = LetterheadPlaceholderLayout.Default;
-        var lowest = layout.Elements.Where(x => x.Visible && x.Binding is not ("letter.preparedBy" or "letter.printedBy")).Max(x => x.Ymm + x.HeightMm);
+        var lowest = layout.Elements.Where(x => x.Visible && x.Binding is not ("letter.preparedBy" or "letter.approvedBy" or "letter.printedBy")).Max(x => x.Ymm + x.HeightMm);
 
         Assert.Equal(lowest + 4, layout.ResolveContentStartMm(43));
         Assert.Equal(120, layout.ResolveContentStartMm(120));
@@ -106,7 +106,7 @@ public class LetterheadPlaceholderLayoutTests
     public void ContentEndReservesSpaceForVisibleSignaturePlaceholders()
     {
         var layout = LetterheadPlaceholderLayout.Default;
-        Assert.Equal(51, layout.ResolveContentBottomMm(27));
+        Assert.Equal(36, layout.ResolveContentBottomMm(27));
         Assert.Equal(60, layout.ResolveContentBottomMm(60));
     }
 

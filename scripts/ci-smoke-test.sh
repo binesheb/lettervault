@@ -363,6 +363,14 @@ PDF_PAGE_COUNT="$(awk -F: '/^Pages:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<
 [[ "$PDF_PAGE_COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "Generated PDF has no pages."; exit 1; }
 pdftotext "$PDF_FILE" - | grep -q "CI Reference and PDF Test" || { echo "Generated PDF is missing the letter subject text."; exit 1; }
 PDF_TEXT="$(pdftotext -layout "$PDF_FILE" -)"
+grep -Fq "Prepared by:" <<<"$PDF_TEXT" || { echo "Issued PDF lacks prepared-by attribution."; exit 1; }
+grep -Fq "Approved by:" <<<"$PDF_TEXT" || { echo "Issued PDF lacks approved-by attribution."; exit 1; }
+if grep -Fq "Printed by:" <<<"$PDF_TEXT"; then echo "Issued original incorrectly includes print attribution."; exit 1; fi
+PRINT_COPY="$(mktemp)"
+curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Print/$LETTER_ID" -o "$PRINT_COPY"
+PRINT_TEXT="$(pdftotext -layout "$PRINT_COPY" -)"
+rm -f "$PRINT_COPY"
+grep -Fq "Printed by:" <<<"$PRINT_TEXT" || { echo "Explicit print copy lacks print attribution."; exit 1; }
 for field in "JAYALAKSHMI SILKS PRIVATE LIMITED" "CI Test Showroom" "CI Test Address" "CI Test Locality" "Kerala, 682028" "0000000000" "ci@example.com" "www.example.com"; do
   grep -Fq "$field" <<<"$PDF_TEXT" || { echo "Grouped address missing from PDF: $field"; exit 1; }
 done

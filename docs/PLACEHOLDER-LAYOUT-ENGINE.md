@@ -7,7 +7,7 @@ The versioned semantic placeholder layout is implemented in `main` and is used b
 ## Supported element model
 
 Each fixed element has:
-- Stable key and semantic binding: `letter.reference`, `letter.date`, `letter.department`, `letter.showroom`, `letter.subject`, `letter.preparedBy`, `letter.printedBy`, `showroom.addressBlock`. Older approved snapshots may still use `showroom.name`, `showroom.address`, `showroom.state`, `showroom.phone`, or `showroom.email`; those bindings remain readable.
+- Stable key and semantic binding: `letter.reference`, `letter.date`, `letter.department`, `letter.showroom`, `letter.subject`, `letter.preparedBy`, `letter.approvedBy`, `letter.printedBy`, `showroom.addressBlock`. Older approved snapshots may still use `showroom.name`, `showroom.address`, `showroom.state`, `showroom.phone`, or `showroom.email`; those bindings remain readable.
 - Page scope: currently `every` only. First-page/last-page scopes are not supported by the current server validator or renderers.
 - Position and size in millimetres relative to the A4 portrait page.
 - Font size, text colour, alignment, visibility and overflow mode (`wrap`, `shrink`, `hide`).

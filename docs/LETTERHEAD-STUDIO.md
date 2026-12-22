@@ -31,7 +31,13 @@ The preview and PDF use one movable `showroom.addressBlock`, populated from Orga
 - Email address
 - Website
 
-Existing showroom addresses are preserved during the additive PostgreSQL migration. Complete the new fields in Organization setup; missing values are omitted rather than invented. Older separately-positioned active showroom fields are combined into a single block near their previous bounds. Existing approved layout snapshots and stored PDFs are preserved; new approvals also pin the grouped address text for PDF regeneration. Clear any duplicate company/address text from the stationery master before accepting the printed layout.
+Existing showroom addresses are preserved during the additive PostgreSQL migration. Complete the new fields in Organization setup; missing values are omitted rather than invented. Older active showroom fields are upgraded to the reference block geometry; saved new layouts remain editable. Existing approved layout snapshots and stored PDFs are preserved; new approvals also pin the grouped address text for PDF regeneration. Clear any duplicate company/address text from the stationery master before accepting the printed layout.
+
+## Header visual reference (22 December 2026)
+
+Use the approved red header with the logo on the left, and one white, left-aligned contact block in the right third, inset from all edges and visually centred vertically. Company name is bold; the remaining lines use a readable, consistent font. Starting geometry on A4: X 140 mm, Y 10 mm, W 65 mm, H 31 mm, 8.5 pt, shrink only when needed. Retain the eight-line sequence above rather than copying the old address literally from the sample.
+
+New approvals capture the preparer and actual approver's display names. The three labelled footer fields are user-positionable: Prepared by, Approved by and Printed by. The original issued PDF does not include a printer name; the explicit Print action creates a separate copy labelled with the requesting user and records the request in the audit log. This is evidence of opening a print copy, not proof that a physical printer completed the job. Historical issued PDF bytes and layout snapshots are preserved.
 
 ## Layout controls
 
@@ -77,6 +83,6 @@ Showroom-block coordinates are stored as percentages of the 210 × 297 mm page. 
 
 The Studio now has a versioned semantic placeholder layout model stored separately from legacy HeaderHtml/FooterHtml. The editor supports selecting, dragging and resizing every supported semantic placeholder in millimetres, numeric X/Y/width/height, font size, colour, alignment and overflow settings. The showroom address fields move together as one grouped placeholder; previously approved separate placeholders remain supported for historical snapshots. Typical, long, sparse, dense and three-page stress profiles are available. Server-side validation checks schema version, element count, unique keys, known bindings, finite geometry, page scope, alignment, overflow and colour values.
 
-The same layout now drives the Letterhead Studio, Create/Edit/Details previews and QuestPDF placeholder layers. The approval snapshot includes the normalized layout and artwork identity. The body-flow start is reserved below the lowest visible top-of-document placeholder; prepared-by and printed-by remain in the lower signature area. The PDF and browser renderers share the millimetre geometry and shrink-to-fit sizing helper. Automated tests cover geometry, normalization, shrink sizing and snapshot immutability. Final release remains gated on a clean CI run and print-scale validation.
+The same layout now drives the Letterhead Studio, Create/Edit/Details previews and QuestPDF placeholder layers. The approval snapshot includes the normalized layout and artwork identity. The body-flow start is reserved below the lowest visible top-of-document placeholder; prepared-by, approved-by and printed-by remain in the lower signature area. The PDF and browser renderers share the millimetre geometry and shrink-to-fit sizing helper. Automated tests cover geometry, normalization, shrink sizing and snapshot immutability. Final release remains gated on a clean CI run and print-scale validation.
 
 See [PLACEHOLDER-LAYOUT-ENGINE.md](PLACEHOLDER-LAYOUT-ENGINE.md) for the canonical schema, sample profiles, renderer contract, security requirements and acceptance criteria.

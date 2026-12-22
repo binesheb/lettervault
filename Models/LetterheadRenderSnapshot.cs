@@ -22,7 +22,9 @@ public sealed record LetterheadRenderSnapshot(
     string CompanyGSTIN,
     string CompanyCIN,
     string? PlaceholderLayoutJson = null,
-    string? ShowroomAddressBlock = null)
+    string? ShowroomAddressBlock = null,
+    string? PreparedByName = null,
+    string? ApprovedByName = null)
 {
     public static LetterheadRenderSnapshot From(LetterHead? head, string? fallbackCompanyName = null)
     {

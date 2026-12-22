@@ -33,6 +33,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var preparedBy = string.IsNullOrWhiteSpace(creator?.DisplayName)
             ? (creator?.Username ?? "Unknown") : creator.DisplayName.Trim();
         var printedBy = string.IsNullOrWhiteSpace(printedByDisplayName) ? null : printedByDisplayName.Trim();
+        var approver = letter.DecisionById.HasValue ? await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == letter.DecisionById.Value) : null;
 
         var headerLines = new[]
         {
@@ -80,8 +81,9 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             ["letter.department"] = letter.Department,
             ["letter.showroom"] = letter.Showroom,
             ["letter.subject"] = letter.Subject,
-            ["letter.preparedBy"] = preparedBy,
-            ["letter.printedBy"] = printedBy ?? "",
+            ["letter.preparedBy"] = placeholderLayout.HasLabeledAttribution ? LetterheadPlaceholderLayout.Attribution("Prepared by", render.PreparedByName ?? preparedBy) : preparedBy,
+            ["letter.approvedBy"] = letter.Status is "Approved" or "Archived" ? LetterheadPlaceholderLayout.Attribution("Approved by", render.ApprovedByName ?? LetterheadPlaceholderLayout.PersonName(approver)) : "",
+            ["letter.printedBy"] = placeholderLayout.HasLabeledAttribution ? LetterheadPlaceholderLayout.Attribution("Printed by", printedBy) : printedBy ?? "",
             ["showroom.addressBlock"] = render.ShowroomAddressBlock ?? Showroom.FormatLetterheadAddress(showroom, showroomName),
             ["showroom.name"] = showroomName,
             ["showroom.address"] = showroom?.Address ?? "",
@@ -169,12 +171,27 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                             "center" => item.AlignCenter(),
                             _ => item.AlignRight()
                         };
-                        if (placeholder.Layout.Binding == "showroom.addressBlock" && placeholder.Layout.Overflow == "shrink")
+                        if (placeholder.Layout.Overflow == "shrink" && (placeholder.Layout.Binding == "showroom.addressBlock" ||
+                            (placeholderLayout.HasLabeledAttribution && placeholder.Layout.Binding is ("letter.preparedBy" or "letter.approvedBy" or "letter.printedBy"))))
                             item = item.ScaleToFit();
-                        var text = item.Text(placeholder.Value)
-                            .FontFamily(bodyFont)
-                            .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
-                            .FontColor(Color.FromHex(placeholder.Layout.Color));
+                        if (placeholder.Layout.Binding == "showroom.addressBlock" && placeholderLayout.HasLabeledAttribution)
+                        {
+                            var lines = placeholder.Value.Split('\n', 2);
+                            item.Text(content =>
+                            {
+                                content.DefaultTextStyle(style => style.FontFamily(bodyFont)
+                                    .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
+                                    .FontColor(Color.FromHex(placeholder.Layout.Color)));
+                                content.Span(lines[0]).Bold();
+                                if (lines.Length > 1) content.Span("\n" + lines[1]);
+                            });
+                        }
+                        else
+                        {
+                            item.Text(placeholder.Value).FontFamily(bodyFont)
+                                .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
+                                .FontColor(Color.FromHex(placeholder.Layout.Color));
+                        }
                     }
                 });
 
