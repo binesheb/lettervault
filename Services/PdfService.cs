@@ -164,6 +164,13 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     }
                     foreach (var placeholder in placeholders)
                     {
+                        if (placeholder.Layout.PageScope == "last")
+                        {
+                            // The page-aware component owns the full-size background layer.
+                            // Putting it under Width/Height triggers a zero-size probe in QuestPDF 2024.
+                            layers.Layer().Dynamic(new FinalPagePlaceholder(placeholder.Layout, placeholder.Value, bodyFont, placeholderLayout.HasLabeledAttribution));
+                            continue;
+                        }
                         var item = layers.Layer()
                             .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
                             .PaddingTop((float)placeholder.Layout.Ymm, Unit.Millimetre)
@@ -222,6 +229,13 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     foreach (var placeholder in placeholders.Where(x =>
                         x.Layout.Binding != "showroom.addressBlock" && (!x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) || headerStrip is not { Length: > 0 } || x.Layout.Ymm >= 34)))
                     {
+                        if (placeholder.Layout.PageScope == "last")
+                        {
+                            // The page-aware component owns the full-size background layer.
+                            // Putting it under Width/Height triggers a zero-size probe in QuestPDF 2024.
+                            layers.Layer().Dynamic(new FinalPagePlaceholder(placeholder.Layout, placeholder.Value, bodyFont, placeholderLayout.HasLabeledAttribution));
+                            continue;
+                        }
                         var item = layers.Layer()
                             .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
                             .PaddingTop((float)placeholder.Layout.Ymm, Unit.Millimetre)
@@ -333,11 +347,6 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
     {
         if (layout.PageScope == "first")
             container = container.ShowOnce();
-        else if (layout.PageScope == "last")
-        {
-            container.Dynamic(new FinalPagePlaceholder(layout, value, bodyFont, labeled));
-            return;
-        }
         RenderPlaceholderContent(container, layout, value, bodyFont, labeled);
     }
 
@@ -349,10 +358,19 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             // between the measurement and final rendering passes.
             var content = context.CreateElement(element =>
             {
-                var box = element.Width(context.AvailableSize.Width).Height(context.AvailableSize.Height);
-                if (context.PageNumber == context.TotalPages)
-                    RenderPlaceholderContent(box, layout, value, bodyFont, labeled);
-                else box.Text("");
+                if (context.PageNumber != context.TotalPages || context.AvailableSize.Width <= 0 || context.AvailableSize.Height <= 0)
+                    return;
+                var box = element.PaddingLeft((float)layout.Xmm, Unit.Millimetre)
+                    .PaddingTop((float)layout.Ymm, Unit.Millimetre)
+                    .Width((float)layout.WidthMm, Unit.Millimetre)
+                    .Height((float)layout.HeightMm, Unit.Millimetre);
+                box = layout.Alignment switch
+                {
+                    "right" => box.AlignRight(),
+                    "center" => box.AlignCenter(),
+                    _ => box.AlignLeft()
+                };
+                RenderPlaceholderContent(box, layout, value, bodyFont, labeled);
             });
             return new DynamicComponentComposeResult { Content = content, HasMoreContent = false };
         }
