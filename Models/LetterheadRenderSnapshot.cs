@@ -21,7 +21,8 @@ public sealed record LetterheadRenderSnapshot(
     string FooterLocations,
     string CompanyGSTIN,
     string CompanyCIN,
-    string? PlaceholderLayoutJson = null)
+    string? PlaceholderLayoutJson = null,
+    string? ShowroomAddressBlock = null)
 {
     public static LetterheadRenderSnapshot From(LetterHead? head, string? fallbackCompanyName = null)
     {

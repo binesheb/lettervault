@@ -45,14 +45,20 @@ if [[ "$READY" -ne 1 ]]; then
 fi
 
 MIGRATION_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT count(*) FROM \"__EFMigrationsHistory\"" | tr -d '[:space:]')"
-[[ "$MIGRATION_COUNT" == "1" ]] || { docker compose logs --tail=100 lettervault postgres; echo "Expected exactly one initial PostgreSQL migration."; exit 1; }
+[[ "$MIGRATION_COUNT" == "2" ]] || { docker compose logs --tail=100 lettervault postgres; echo "Expected baseline and showroom address migrations."; exit 1; }
 TABLE_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('Users','Letters','Departments','Showrooms','Roles','LetterHeads','AuditLogs','SetupStates','LetterReferenceCounters','Counters','UserDepartments','UserShowrooms')" | tr -d '[:space:]')"
 [[ "$TABLE_COUNT" == "12" ]] || { echo "PostgreSQL schema is incomplete: $TABLE_COUNT tables found."; exit 1; }
 PLACEHOLDER_COLUMN_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='LetterHeads' AND column_name='PlaceholderLayoutJson'" | tr -d '[:space:]')"
 [[ "$PLACEHOLDER_COLUMN_COUNT" == "1" ]] || { echo "Letterhead placeholder layout column is missing."; exit 1; }
 
-# Simulate a database created by the previous single-migration release.
-# Startup must add the new column and backfill the default semantic layout.
+# Simulate a populated database created by the previous single-migration release.
+# Startup must add the new address columns without replacing existing showroom data,
+# and repair the older missing semantic-layout column.
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d lettervault <<'SQL'
+INSERT INTO "Showrooms" ("Id", "Name", "Address", "State", "IsActive", "CreatedDate") VALUES (-1, 'Legacy CI showroom', 'Original legacy address', 'Kerala', true, now());
+ALTER TABLE "Showrooms" DROP COLUMN "AddressLine2", DROP COLUMN "PinCode", DROP COLUMN "Website";
+DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261222000000_ShowroomAddressFields';
+SQL
 docker compose exec -T postgres psql -U postgres -d lettervault -c 'ALTER TABLE "LetterHeads" DROP COLUMN "PlaceholderLayoutJson";'
 docker compose restart lettervault
 UPGRADE_READY=0
@@ -64,6 +70,9 @@ for attempt in $(seq 1 45); do
   sleep 2
 done
 [[ "$UPGRADE_READY" == "1" ]] || { docker compose logs --tail=100 lettervault postgres; echo "Existing PostgreSQL schema upgrade did not become ready."; exit 1; }
+LEGACY_ADDRESS="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc 'SELECT "Address" FROM "Showrooms" WHERE "Id" = -1 AND "AddressLine2" IS NULL AND "PinCode" IS NULL AND "Website" IS NULL')"
+[[ "$LEGACY_ADDRESS" == "Original legacy address" ]] || { echo "Existing showroom address was lost during migration."; exit 1; }
+docker compose exec -T postgres psql -U postgres -d lettervault -c 'DELETE FROM "Showrooms" WHERE "Id" = -1;'
 UPGRADED_LAYOUT_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT count(*) FROM \"LetterHeads\" WHERE jsonb_array_length(\"PlaceholderLayoutJson\"::jsonb -> 'Elements') > 0" | tr -d '[:space:]')"
 [[ "$UPGRADED_LAYOUT_COUNT" -ge "1" ]] || { echo "Existing letterhead rows were not backfilled with semantic placeholders."; exit 1; }
 
@@ -272,6 +281,10 @@ curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar
   --data-urlencode "location=CI" \
   --data-urlencode "shortCode=CITEST" \
   --data-urlencode "address=CI Test Address" \
+  --data-urlencode "addressLine2=CI Test Locality" \
+  --data-urlencode "pinCode=682028" \
+  --data-urlencode "email=ci@example.com" \
+  --data-urlencode "website=www.example.com" \
   --data-urlencode "state=Kerala" \
   --data-urlencode "gstin=" \
   --data-urlencode "phone=0000000000" \
@@ -289,8 +302,12 @@ LETTER_CREATE_TOKEN="$(sed -n 's/.*name="__RequestVerificationToken" type="hidde
 grep -q "LetterVault CI" "$LETTER_CREATE_HTML" || { echo "Configured company identity is missing from letter preview."; exit 1; }
 grep -q 'data-address="CI Test Address"' "$LETTER_CREATE_HTML" || { echo "Showroom address is missing from the letter preview data."; exit 1; }
 grep -q 'data-phone="0000000000"' "$LETTER_CREATE_HTML" || { echo "Showroom phone is missing from the letter preview data."; exit 1; }
+grep -q 'data-address-line2="CI Test Locality"' "$LETTER_CREATE_HTML"
+grep -q 'data-pin-code="682028"' "$LETTER_CREATE_HTML"
+grep -q 'data-website="www.example.com"' "$LETTER_CREATE_HTML"
+grep -q 'data-placeholder-binding="showroom.addressBlock"' "$LETTER_CREATE_HTML"
 grep -q "a4-letterhead-layer" "$LETTER_CREATE_HTML" || { echo "Create page is missing the shared A4 letterhead layer."; exit 1; }
-grep -q "previewShowroomDetailsBlock" "$LETTER_CREATE_HTML" || { echo "Create page is missing dynamic showroom placeholders."; exit 1; }
+grep -q 'data-placeholder-binding="showroom.addressBlock"' "$LETTER_CREATE_HTML" || { echo "Create page is missing dynamic showroom placeholders."; exit 1; }
 
 EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000001"
 submit_letter() {
@@ -329,7 +346,7 @@ grep -q "Draft" "$LETTER_DETAILS_HTML" || { echo "New letter was not saved as Dr
 grep -q "Reference number not yet assigned" "$LETTER_DETAILS_HTML" || { echo "Draft unexpectedly received a reference number."; exit 1; }
 curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Edit/$LETTER_ID" -o "$LETTER_DETAILS_HTML"
 grep -q "a4-letterhead-layer" "$LETTER_DETAILS_HTML" || { echo "Edit page is missing the shared A4 letterhead layer."; exit 1; }
-grep -q "previewShowroomDetailsBlock" "$LETTER_DETAILS_HTML" || { echo "Edit page is missing dynamic showroom placeholders."; exit 1; }
+grep -q 'data-placeholder-binding="showroom.addressBlock"' "$LETTER_DETAILS_HTML" || { echo "Edit page is missing dynamic showroom placeholders."; exit 1; }
 submit_letter "$LETTER_ID"
 grep -q "Pending Approval" "$LETTER_DETAILS_HTML" || { echo "Letter did not enter Pending Approval."; exit 1; }
 grep -q "a4-letterhead-layer" "$LETTER_DETAILS_HTML" || { echo "Approval review is missing the shared A4 letterhead preview."; exit 1; }
@@ -345,6 +362,10 @@ grep -Eq '^Page size: +595([.][0-9]+)? x 84[0-2]([.][0-9]+)? pts \(A4\)' <<<"$PD
 PDF_PAGE_COUNT="$(awk -F: '/^Pages:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<<"$PDF_INFO")"
 [[ "$PDF_PAGE_COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "Generated PDF has no pages."; exit 1; }
 pdftotext "$PDF_FILE" - | grep -q "CI Reference and PDF Test" || { echo "Generated PDF is missing the letter subject text."; exit 1; }
+PDF_TEXT="$(pdftotext -layout "$PDF_FILE" -)"
+for field in "JAYALAKSHMI SILKS PRIVATE LIMITED" "CI Test Showroom" "CI Test Address" "CI Test Locality" "Kerala, 682028" "0000000000" "ci@example.com" "www.example.com"; do
+  grep -Fq "$field" <<<"$PDF_TEXT" || { echo "Grouped address missing from PDF: $field"; exit 1; }
+done
 PDF_IMAGE_LIST="$(pdfimages -list "$PDF_FILE")"
 awk 'NR > 2 && $3 == "image" { found=1 } END { exit !found }' <<<"$PDF_IMAGE_LIST" || { echo "Uploaded correspondence image was not embedded in the generated PDF: $PDF_IMAGE_LIST"; exit 1; }
 echo "Generated PDF page size, page count and searchable text verified."

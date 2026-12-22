@@ -21,15 +21,17 @@ Upload the exported PNG in Administration → Letterhead studio. The upload is v
 
 ## Dynamic showroom data
 
-The preview/PDF maps:
-- Showroom name → Showroom.Name
-- Address → Showroom.Address
-- State/location line → Showroom.State + Showroom.Location
-- Phone → Showroom.Phone
-- Email → Showroom.Email
-- Company name and website remain fixed in the master artwork; they are not dynamic showroom fields.
+The preview and PDF use one movable `showroom.addressBlock`, populated from Organization → Showrooms. The lines are rendered in this order:
+- JAYALAKSHMI SILKS PRIVATE LIMITED
+- Showroom name
+- Address line 1 (existing Address column)
+- Address line 2
+- State, PIN code
+- Phone number
+- Email address
+- Website
 
-The address field should contain the complete postal address if line-level locality/PIN data is needed. Country and PIN code are not separate fields in the current Showroom model.
+Existing showroom addresses are preserved during the additive PostgreSQL migration. Complete the new fields in Organization setup; missing values are omitted rather than invented. Older separately-positioned active showroom fields are combined into a single block near their previous bounds. Existing approved layout snapshots and stored PDFs are preserved; new approvals also pin the grouped address text for PDF regeneration. Clear any duplicate company/address text from the stationery master before accepting the printed layout.
 
 ## Layout controls
 
@@ -73,7 +75,7 @@ Showroom-block coordinates are stored as percentages of the 210 × 297 mm page. 
 
 ## Semantic placeholder editor
 
-The Studio now has a versioned semantic placeholder layout model stored separately from legacy HeaderHtml/FooterHtml. The editor supports selecting, dragging and resizing every supported semantic placeholder in millimetres, numeric X/Y/width/height, font size, colour, alignment and overflow settings. Showroom name, address, state, phone and email are independently positionable. Typical, long, sparse, dense and three-page stress profiles are available. Server-side validation checks schema version, element count, unique keys, known bindings, finite geometry, page scope, alignment, overflow and colour values.
+The Studio now has a versioned semantic placeholder layout model stored separately from legacy HeaderHtml/FooterHtml. The editor supports selecting, dragging and resizing every supported semantic placeholder in millimetres, numeric X/Y/width/height, font size, colour, alignment and overflow settings. The showroom address fields move together as one grouped placeholder; previously approved separate placeholders remain supported for historical snapshots. Typical, long, sparse, dense and three-page stress profiles are available. Server-side validation checks schema version, element count, unique keys, known bindings, finite geometry, page scope, alignment, overflow and colour values.
 
 The same layout now drives the Letterhead Studio, Create/Edit/Details previews and QuestPDF placeholder layers. The approval snapshot includes the normalized layout and artwork identity. The body-flow start is reserved below the lowest visible top-of-document placeholder; prepared-by and printed-by remain in the lower signature area. The PDF and browser renderers share the millimetre geometry and shrink-to-fit sizing helper. Automated tests cover geometry, normalization, shrink sizing and snapshot immutability. Final release remains gated on a clean CI run and print-scale validation.
 

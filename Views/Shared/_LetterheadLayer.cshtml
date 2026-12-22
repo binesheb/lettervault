@@ -31,6 +31,7 @@
         ["letter.subject"] = letter?.Subject ?? "Subject",
         ["letter.preparedBy"] = string.IsNullOrWhiteSpace(creator) ? "Prepared by" : creator,
         ["letter.printedBy"] = "",
+        ["showroom.addressBlock"] = (string?)ViewBag.PreviewShowroomAddressBlock ?? Showroom.FormatLetterheadAddress(showroom, letter?.Showroom),
         ["showroom.name"] = letter?.Showroom ?? showroom?.Name ?? "",
         ["showroom.address"] = showroom?.Address ?? "",
         ["showroom.state"] = locationLine,
@@ -94,6 +95,7 @@
         const showroom = showroomSelect?.selectedOptions?.[0];
         if (showroom) {
             values['letter.showroom'] = showroomSelect.value ? showroom.textContent : '';
+            values['showroom.addressBlock'] = showroomSelect.value ? (showroom.dataset.addressBlock || '') : '';
             values['showroom.name'] = showroomSelect.value ? (showroom.dataset.display || showroom.textContent) : '';
             values['showroom.address'] = showroomSelect.value ? (showroom.dataset.address || '') : '';
             values['showroom.state'] = showroomSelect.value ? [showroom.dataset.state, showroom.dataset.location].filter(Boolean).join(', ') : '';
@@ -108,7 +110,13 @@
             let size = base;
             if (node.dataset.overflow === 'shrink' && value.length) {
                 const capacity = Number(node.dataset.widthMm) * Number(node.dataset.heightMm) / (base * base * 0.0746);
-                if (value.length > capacity) size = Math.max(5, Math.min(base, base * Math.sqrt(capacity / value.length)));
+                size = Math.min(base, base * Math.sqrt(capacity / value.length));
+                if (node.dataset.placeholderBinding === 'showroom.addressBlock') {
+                    const lines = value.split('\n');
+                    size = Math.min(size, Number(node.dataset.heightMm) * 72 / 25.4 / (lines.length * 1.2),
+                        Number(node.dataset.widthMm) * 72 / 25.4 / Math.max(1, Math.max(...lines.map(line => line.length)) * 0.55));
+                }
+                size = Math.max(5, size);
             }
             if (Number.isFinite(size) && size > 0) node.style.fontSize = size + 'pt';
         });

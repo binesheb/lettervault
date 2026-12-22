@@ -32,6 +32,9 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
         {
             e.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer");
             e.Property<string>("Address").HasMaxLength(500).HasColumnType("character varying(500)");
+            e.Property<string>("AddressLine2").HasMaxLength(500).HasColumnType("character varying(500)");
+            e.Property<string>("PinCode").HasMaxLength(6).HasColumnType("character varying(6)");
+            e.Property<string>("Website").HasMaxLength(254).HasColumnType("character varying(254)");
             e.Property<DateTime>("CreatedDate").HasColumnType("timestamp with time zone");
             e.Property<string>("Email").HasMaxLength(254).HasColumnType("character varying(254)");
             e.Property<string>("GSTIN").HasMaxLength(15).HasColumnType("character varying(15)");

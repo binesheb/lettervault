@@ -16,12 +16,36 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
         new("letter.subject", "Subject", "letter.subject", "Sample subject for layout testing", "every", 20, 96, 170, 12, 10, "left", true, "wrap"),
         new("letter.preparedBy", "Prepared by", "letter.preparedBy", "Sample Employee Name", "every", 20, 250, 85, 10, 9, "left", true, "wrap"),
         new("letter.printedBy", "Printed by", "letter.printedBy", "Sample Print User", "every", 115, 250, 75, 10, 9, "right", false, "hide"),
-        new("showroom.name", "Showroom name", "showroom.name", "Palarivattom", "every", 145, 6, 60, 5, 7.2, "right", true, "wrap", "#FFFFFF"),
-        new("showroom.address", "Showroom address", "showroom.address", "Palarivattom, Kochi", "every", 145, 11, 60, 7, 6.5, "right", true, "wrap", "#FFFFFF"),
-        new("showroom.state", "Showroom state and location", "showroom.state", "Kerala, India", "every", 145, 18, 60, 4, 6.5, "right", true, "wrap", "#FFFFFF"),
-        new("showroom.phone", "Showroom phone", "showroom.phone", "Ph No : +91 00000 00000", "every", 145, 22, 60, 4, 6.5, "right", true, "wrap", "#FFFFFF"),
-        new("showroom.email", "Showroom email", "showroom.email", "E-mail : showroom@example.com", "every", 145, 26, 60, 4, 6.5, "right", true, "wrap", "#FFFFFF")
+        DefaultShowroomBlock
     ]);
+
+    private static LetterheadPlaceholder DefaultShowroomBlock => new(
+        "showroom.addressBlock", "Showroom address block", "showroom.addressBlock",
+        "JAYALAKSHMI SILKS PRIVATE LIMITED\nPalarivattom\nExample Main Road\nKochi, Ernakulam\nKerala, 682028\n0484-0000000\nshowroom@example.com\nwww.example.com",
+        "every", 137, 4, 68, 29, 6.5, "left", true, "shrink", "#FFFFFF");
+
+    private static LetterheadPlaceholderLayout GroupShowroomPlaceholders(LetterheadPlaceholderLayout layout)
+    {
+        if (layout.Elements.Any(x => x.Binding == "showroom.addressBlock"))
+            return layout;
+        var legacy = layout.Elements.Where(x => x.Binding.StartsWith("showroom.", StringComparison.Ordinal)).ToArray();
+        var group = DefaultShowroomBlock;
+        if (legacy.Length > 0)
+        {
+            var left = legacy.Min(x => x.Xmm);
+            var top = legacy.Min(x => x.Ymm);
+            var right = legacy.Max(x => x.Xmm + x.WidthMm);
+            var bottom = legacy.Max(x => x.Ymm + x.HeightMm);
+            group = group with
+            {
+                Xmm = left, Ymm = top, WidthMm = right - left,
+                HeightMm = Math.Min(297 - top, Math.Max(bottom - top, 27)),
+                Visible = legacy.Any(x => x.Visible),
+                Color = legacy[0].Color
+            };
+        }
+        return layout with { Elements = layout.Elements.Where(x => !x.Binding.StartsWith("showroom.", StringComparison.Ordinal)).Append(group).ToArray() };
+    }
 
     public static string DefaultJson => JsonSerializer.Serialize(Default);
 
@@ -35,7 +59,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             var layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(json);
             if (layout is null || !IsValid(layout))
                 return DefaultJson;
-            return JsonSerializer.Serialize(layout);
+            return JsonSerializer.Serialize(GroupShowroomPlaceholders(layout));
         }
         catch (JsonException)
         {
@@ -52,9 +76,10 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             if (layout is not null && layout.SchemaVersion == CurrentSchemaVersion &&
                 layout.Elements is not null && layout.Elements.Count == 0)
                 return EmptyJson;
+            if (layout is not null && IsValid(layout)) return JsonSerializer.Serialize(layout);
         }
         catch (JsonException) { return EmptyJson; }
-        return NormalizeJson(json);
+        return DefaultJson;
     }
 
     public static bool IsValid(LetterheadPlaceholderLayout layout)
@@ -63,7 +88,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
         {
             "letter.reference", "letter.date", "letter.department", "letter.showroom",
             "letter.subject", "letter.preparedBy", "letter.printedBy",
-            "showroom.name", "showroom.address", "showroom.state", "showroom.phone", "showroom.email"
+            "showroom.name", "showroom.address", "showroom.state", "showroom.phone", "showroom.email", "showroom.addressBlock"
         };
         if (layout.SchemaVersion != CurrentSchemaVersion || layout.Elements is null || layout.Elements.Any(x => x is null) ||
             layout.Elements.Count is 0 or > 40 ||
@@ -113,9 +138,14 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             return element.FontSizePt;
         var estimatedCapacityAtBase = element.WidthMm * element.HeightMm /
             (element.FontSizePt * element.FontSizePt * 0.0746);
-        if (value.Length <= estimatedCapacityAtBase)
-            return element.FontSizePt;
-        var fitted = element.FontSizePt * Math.Sqrt(estimatedCapacityAtBase / value.Length);
+        var fitted = element.FontSizePt * Math.Min(1, Math.Sqrt(estimatedCapacityAtBase / value.Length));
+        if (element.Binding == "showroom.addressBlock")
+        {
+            var lines = value.Split('\n');
+            var heightFit = element.HeightMm * 72 / 25.4 / (lines.Length * 1.2);
+            var widthFit = element.WidthMm * 72 / 25.4 / Math.Max(1, lines.Max(x => x.Length) * 0.55);
+            fitted = Math.Min(fitted, Math.Min(heightFit, widthFit));
+        }
         return Math.Max(5, Math.Min(element.FontSizePt, fitted));
     }
 }

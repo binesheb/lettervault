@@ -14,10 +14,11 @@ public class LetterheadPlaceholderLayoutTests
         {
             "letter.reference", "letter.date", "letter.department", "letter.showroom",
             "letter.subject", "letter.preparedBy", "letter.printedBy",
-            "showroom.name", "showroom.address", "showroom.state", "showroom.phone", "showroom.email"
+            "showroom.addressBlock"
         };
 
         Assert.All(required, binding => Assert.Contains(binding, bindings));
+        Assert.Single(bindings.Where(x => x.StartsWith("showroom.", StringComparison.Ordinal)));
     }
 
     [Fact]

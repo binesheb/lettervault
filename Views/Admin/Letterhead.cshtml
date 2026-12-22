@@ -82,7 +82,7 @@
                 <label class="form-label" for="previewShowroom">Preview showroom</label>
                 <select class="form-select" id="previewShowroom">
                     @foreach (var showroom in showrooms) {
-                        <option value="@showroom.Id" data-name="@showroom.Name" data-address="@showroom.Address" data-state="@showroom.State" data-location="@showroom.Location" data-phone="@showroom.Phone" data-email="@showroom.Email" selected="@(showrooms.FirstOrDefault()?.Id == showroom.Id ? "selected" : null)">@showroom.Name</option>
+                        <option value="@showroom.Id" data-name="@showroom.Name" data-address="@showroom.Address" data-address-block="@LetterVault.Models.Showroom.FormatLetterheadAddress(showroom)" data-address-line2="@showroom.AddressLine2" data-pin-code="@showroom.PinCode" data-website="@showroom.Website" data-state="@showroom.State" data-location="@showroom.Location" data-phone="@showroom.Phone" data-email="@showroom.Email" selected="@(showrooms.FirstOrDefault()?.Id == showroom.Id ? "selected" : null)">@showroom.Name</option>
                     }
                 </select>
             </div>
@@ -362,6 +362,7 @@
                 'letter.department': 'Corporate Administration and Regional Operations',
                 'letter.showroom': 'Palarivattom Corporate Office — Kerala',
                 'letter.subject': 'Regarding the implementation of revised showroom operational procedures and compliance requirements',
+                'showroom.addressBlock': 'JAYALAKSHMI SILKS PRIVATE LIMITED\nPalarivattom Regional Corporate Showroom\nDoor No. 14/280, Main Junction\nPalarivattom, Ernakulam\nKerala, 682025\n+91 484 000 0000\nregional.operations@example.com\nwww.example.com',
                 'showroom.name': 'Palarivattom Regional Corporate Showroom',
                 'showroom.address': 'Door No. 14/280, Main Junction, Palarivattom, Ernakulam, Kerala - 682025',
                 'showroom.state': 'Kerala, India',
@@ -404,6 +405,7 @@
                 const values = profiles[profile?.value || 'typical'] || {};
                 const selectedShowroom = showroom?.selectedOptions?.[0];
                 const showroomSamples = {
+                    'showroom.addressBlock': selectedShowroom?.dataset.addressBlock || item.SampleValue,
                     'showroom.name': selectedShowroom?.dataset.name || selectedShowroom?.textContent || item.SampleValue,
                     'showroom.address': selectedShowroom?.dataset.address || '',
                     'showroom.state': [selectedShowroom?.dataset.state, selectedShowroom?.dataset.location].filter(Boolean).join(', '),
@@ -416,7 +418,13 @@
                 if (item.Visible && item.Overflow === 'shrink' && sample) {
                     const baseFontSize = Number(item.FontSizePt) || 9;
                     const capacity = Number(item.WidthMm) * Number(item.HeightMm) / (baseFontSize ** 2 * 0.0746);
-                    node.style.fontSize = Math.max(5, Math.min(baseFontSize, baseFontSize * Math.sqrt(capacity / String(sample).length))) + 'pt';
+                    let size = Math.min(baseFontSize, baseFontSize * Math.sqrt(capacity / String(sample).length));
+                    if (item.Binding === 'showroom.addressBlock') {
+                        const lines = String(sample).split('\n');
+                        size = Math.min(size, Number(item.HeightMm) * 72 / 25.4 / (lines.length * 1.2),
+                            Number(item.WidthMm) * 72 / 25.4 / Math.max(1, Math.max(...lines.map(line => line.length)) * 0.55));
+                    }
+                    node.style.fontSize = Math.max(5, size) + 'pt';
                 }
                 if (!item.Visible) {
                     node.classList.add('is-hidden');

@@ -82,6 +82,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             ["letter.subject"] = letter.Subject,
             ["letter.preparedBy"] = preparedBy,
             ["letter.printedBy"] = printedBy ?? "",
+            ["showroom.addressBlock"] = render.ShowroomAddressBlock ?? Showroom.FormatLetterheadAddress(showroom, showroomName),
             ["showroom.name"] = showroomName,
             ["showroom.address"] = showroom?.Address ?? "",
             ["showroom.state"] = string.Join(", ", new[] { showroom?.State, showroom?.Location }.Where(x => !string.IsNullOrWhiteSpace(x))),
@@ -94,7 +95,9 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             .Select(x => (Layout: x, Value: placeholderValues[x.Binding]))
             .ToArray();
         var hasSemanticShowroomDetails = placeholderLayout.Elements.Any(x => x.Binding.StartsWith("showroom.", StringComparison.Ordinal));
-        var fallbackHeaderLines = hasSemanticShowroomDetails ? new[] { company } : headerLines;
+        var hasGroupedShowroom = placeholderLayout.Elements.Any(x => x.Binding == "showroom.addressBlock");
+        var groupedShowroom = placeholders.FirstOrDefault(x => x.Layout.Binding == "showroom.addressBlock");
+        var fallbackHeaderLines = hasGroupedShowroom ? Array.Empty<string?>() : hasSemanticShowroomDetails ? new[] { company } : headerLines;
         var placeholderContentStartMm = placeholderLayout.ResolveContentStartMm(render.BodyTopMarginMm);
         var placeholderContentBottomMm = placeholderLayout.ResolveContentBottomMm(render.BodyBottomMarginMm);
 
@@ -166,6 +169,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                             "center" => item.AlignCenter(),
                             _ => item.AlignRight()
                         };
+                        if (placeholder.Layout.Binding == "showroom.addressBlock" && placeholder.Layout.Overflow == "shrink")
+                            item = item.ScaleToFit();
                         var text = item.Text(placeholder.Value)
                             .FontFamily(bodyFont)
                             .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
@@ -196,7 +201,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             else
             {
                 page.MarginHorizontal(20, Unit.Millimetre);
-                var fallbackHeaderHeightMm = headerStrip is { Length: > 0 } ? 37d : Math.Max(9d, fallbackHeaderLines.Length * 4d + 2d);
+                var fallbackHeaderHeightMm = headerStrip is { Length: > 0 } ? 37d : Math.Max(9d, (hasGroupedShowroom ? 8 : fallbackHeaderLines.Length) * 4d + 2d);
                 page.MarginTop((float)Math.Max(0, placeholderContentStartMm - fallbackHeaderHeightMm), Unit.Millimetre);
                 page.MarginBottom((float)placeholderContentBottomMm, Unit.Millimetre);
                 page.Background().Layers(layers =>
@@ -205,7 +210,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         layers.PrimaryLayer().AlignRight().AlignMiddle().PaddingRight(5, Unit.Millimetre)
                             .Width(118, Unit.Millimetre).Image(watermark).FitArea();
                     foreach (var placeholder in placeholders.Where(x =>
-                        !x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) || headerStrip is not { Length: > 0 } || x.Layout.Ymm >= 34))
+                        x.Layout.Binding != "showroom.addressBlock" && (!x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) || headerStrip is not { Length: > 0 } || x.Layout.Ymm >= 34)))
                     {
                         var item = layers.Layer()
                             .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
@@ -233,7 +238,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                         headerColumn.Item().Height(34, Unit.Millimetre).Layers(layers =>
                         {
                             layers.PrimaryLayer().Image(headerStrip).FitArea();
-                            foreach (var placeholder in placeholders.Where(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) && x.Layout.Ymm < 34))
+                            foreach (var placeholder in placeholders.Where(x => x.Layout.Binding.StartsWith("showroom.", StringComparison.Ordinal) && x.Layout.Binding != "showroom.addressBlock" && x.Layout.Ymm < 34))
                             {
                                 var item = layers.Layer()
                                     .PaddingLeft((float)placeholder.Layout.Xmm, Unit.Millimetre)
@@ -251,6 +256,16 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                     .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
                                     .FontColor(Color.FromHex(placeholder.Layout.Color));
                             }
+                            if (groupedShowroom.Layout is not null)
+                            {
+                                var group = groupedShowroom.Layout;
+                                layers.Layer().AlignRight().PaddingRight(3, Unit.Millimetre).AlignMiddle()
+                                    .Width(67, Unit.Millimetre).Height(29, Unit.Millimetre).ScaleToFit()
+                                    .Text(groupedShowroom.Value).FontFamily(bodyFont)
+                                    .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(group, groupedShowroom.Value))
+                                    .FontColor(Color.FromHex(group.Color));
+                            }
+                            if (fallbackHeaderLines.Length > 0)
                             layers.Layer().AlignRight().PaddingRight(9, Unit.Millimetre)
                                 .AlignMiddle().Width(67, Unit.Millimetre).Column(details =>
                                 {
@@ -271,6 +286,8 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                     {
                         headerColumn.Item().PaddingBottom(4).Column(details =>
                         {
+                            if (groupedShowroom.Layout is not null)
+                                details.Item().Text(groupedShowroom.Value).FontFamily(bodyFont).FontSize(7);
                             foreach (var line in fallbackHeaderLines)
                                 details.Item().Text(line!).FontFamily("Satoshi").FontSize(9).Bold();
                         });

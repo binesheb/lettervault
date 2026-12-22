@@ -144,7 +144,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         if (letter is null) return NotFound();
         // Legacy records may predate write-time sanitization; sanitize again before Html.Raw rendering.
         letter.ContentHtml = LetterContentSanitizer.Sanitize(letter.ContentHtml);
-        await SetPreviewBrandingAsync(letter.Showroom, letter.LetterheadSnapshotJson);
+        await SetPreviewBrandingAsync(letter.Showroom, letter.LetterheadSnapshotJson, authorizedLetter: true);
         return View(letter);
     }
 
@@ -352,8 +352,10 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
             return Conflict("A pending letter already has a reference number.");
         }
         var activeLetterhead = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
+        var approvedShowroom = await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == letter.Showroom);
         letter.LetterheadSnapshotJson = System.Text.Json.JsonSerializer.Serialize(
-            LetterheadRenderSnapshot.From(activeLetterhead, configuration["LETTERVAULT_COMPANY_NAME"]));
+            LetterheadRenderSnapshot.From(activeLetterhead, configuration["LETTERVAULT_COMPANY_NAME"]) with
+            { ShowroomAddressBlock = Showroom.FormatLetterheadAddress(approvedShowroom, letter.Showroom) });
         var reference = await numbering.NextAsync(letter.LetterDate, letter.Showroom, letter.Department);
         letter.ReferenceNo = reference;
         letter.Status = "Approved";
@@ -420,7 +422,7 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         return await query.OrderBy(x => x.Name).ToListAsync();
     }
 
-    private async Task SetPreviewBrandingAsync(string? showroomName = null, string? snapshotJson = null)
+    private async Task SetPreviewBrandingAsync(string? showroomName = null, string? snapshotJson = null, bool authorizedLetter = false)
     {
         var head = await db.LetterHeads.AsNoTracking().FirstOrDefaultAsync(x => x.IsActive);
         var snapshot = string.IsNullOrWhiteSpace(snapshotJson) ? null :
@@ -428,7 +430,9 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         var showrooms = await GetAvailableShowroomsAsync();
         ViewBag.Departments = await GetAvailableDepartmentsAsync();
         ViewBag.Showrooms = showrooms;
-        ViewBag.PreviewShowroom = showrooms.FirstOrDefault(x => x.Name == showroomName) ?? showrooms.FirstOrDefault();
+        ViewBag.PreviewShowroom = showrooms.FirstOrDefault(x => x.Name == showroomName) ??
+            (authorizedLetter ? await db.Showrooms.AsNoTracking().FirstOrDefaultAsync(x => x.Name == showroomName) : showrooms.FirstOrDefault());
+        ViewBag.PreviewShowroomAddressBlock = snapshot?.ShowroomAddressBlock;
         ViewBag.PreviewCompanyName = snapshot?.CompanyName ??
             (string.IsNullOrWhiteSpace(head?.Name) ? (configuration["LETTERVAULT_COMPANY_NAME"] ?? "Jayalakshmi Silks Pvt Ltd") : head.Name);
         ViewBag.PreviewFooterLocations = snapshot?.FooterLocations ?? head?.FooterLocations ?? "";

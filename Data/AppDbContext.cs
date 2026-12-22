@@ -43,6 +43,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Showroom>().HasIndex(x => x.ShortCode).IsUnique().HasFilter("\"ShortCode\" IS NOT NULL");
         b.Entity<Showroom>().Property(x => x.Location).HasMaxLength(200);
         b.Entity<Showroom>().Property(x => x.Address).HasMaxLength(500);
+        b.Entity<Showroom>().Property(x => x.AddressLine2).HasMaxLength(500);
+        b.Entity<Showroom>().Property(x => x.PinCode).HasMaxLength(6);
+        b.Entity<Showroom>().Property(x => x.Website).HasMaxLength(254);
         b.Entity<Showroom>().Property(x => x.State).HasMaxLength(100);
         b.Entity<Showroom>().Property(x => x.GSTIN).HasMaxLength(15);
         b.Entity<Showroom>().Property(x => x.Phone).HasMaxLength(30);
