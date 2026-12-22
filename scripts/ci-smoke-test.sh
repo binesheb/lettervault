@@ -443,8 +443,8 @@ ref = next(w for w in words if w.text == sys.argv[2])
 body = next(w for w in words if w.text == 'Compact')
 # Poppler may split one visual line into multiple logical XML line elements.
 tokens = [w.text or '' for w in words]
-target = ['CI', 'Scope', 'Isolation', 'Test']
-subject_index = next((i for i in range(len(tokens)-3) if tokens[i:i+4] == target), None)
+# Satoshi's ti ligature can be split in Poppler's text map; test the unambiguous boundaries of the subject.
+subject_index = next((i for i in range(len(tokens)-3) if tokens[i:i+2] == ['CI', 'Scope'] and 'Test' in tokens[i+2:i+6]), None)
 assert subject_index is not None, f"Subject text missing or split unexpectedly: {tokens[:80]}"
 subject = words[subject_index]
 expected_left = 20 * 72 / 25.4
