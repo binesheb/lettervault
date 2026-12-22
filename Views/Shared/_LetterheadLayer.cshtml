@@ -62,7 +62,7 @@
         <span data-letterhead-field="email">E-mail : @(showroom?.Email ?? "showroom_email")</span>
     </div>
     }
-    @foreach (var item in layout.Elements.Where(x => x.Visible && x.PageScope == "every" && x.Binding != "letter.body" && values.ContainsKey(x.Binding))) {
+    @foreach (var item in layout.Elements.Where(x => x.Visible && x.Binding != "letter.body" && values.ContainsKey(x.Binding))) {
         var value = values[item.Binding];
         var leftPercent = (item.Xmm / 210d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture);
         var topPercent = (item.Ymm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture);

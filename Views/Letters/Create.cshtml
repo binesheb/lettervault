@@ -29,8 +29,8 @@
             <span id="previewPageCount" class="small text-secondary">1 page</span>
         </div>
         <div class="a4-preview-stage"><div class="a4-preview-pages" id="a4PreviewPages">
-            <article class="a4-paper has-letterhead-layer" id="a4Paper" aria-label="@company letter document preview"
-                style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
+            <article class="a4-paper has-letterhead-layer @((bool)(ViewBag.HasFlowLayout ?? false) ? "has-flow-layout" : "")" id="a4Paper" aria-label="@company letter document preview"
+                style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--continuation-top-margin:@(ViewBag.ContinuationBodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
                 <partial name="_LetterheadLayer" />
                 <main class="a4-document-content">
                     <div class="a4-meta-row" hidden><strong>Ref: <span class="text-secondary">Assigned after approval</span></strong><span id="previewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>
@@ -104,6 +104,7 @@
         page.removeAttribute('id');
         page.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
         if (continuation) {
+            page.classList.add("is-continuation");
             page.querySelector('.a4-meta-row').hidden = true;
             page.querySelector('.a4-subject').hidden = true;
         }
@@ -123,6 +124,7 @@
     const isOverflowing = body => body.scrollHeight > body.clientHeight + 1;
     const setPageNumbers = pages => {
         pages.forEach((page, index) => {
+            page.classList.toggle("is-nonfinal", index !== pages.length - 1);
             const number = page.querySelector('.a4-page-number');
             if (number) number.textContent = 'Page ' + (index + 1) + ' of ' + pages.length;
         });

@@ -413,6 +413,7 @@ curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$LET
 PDF_SHA_REGENERATED="$(sha256sum "$PDF_AFTER_FILE" | cut -d' ' -f1)"
 echo "Issued PDF remains immutable after master replacement; missing-PDF regeneration uses the retained snapshot asset."
 
+SECOND_BODY="$(for n in $(seq -w 1 33); do printf '<p>Compact line %s</p>' "$n"; done)"
 SECOND_EXPECTED_REFERENCE="JSPL/CITEST/CIOD/2026-27/000001"
 SECOND_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
   --write-out '%{url_effective}' \
@@ -421,7 +422,7 @@ SECOND_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$CO
   --data-urlencode "Showroom=CI Test Showroom" \
   --data-urlencode "Department=CI Other Department" \
   --data-urlencode "Subject=CI Scope Isolation Test" \
-  --data-urlencode "ContentHtml=<p>Second department scope test</p>" \
+  --data-urlencode "ContentHtml=$SECOND_BODY" \
   "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
 SECOND_LETTER_ID="${SECOND_DETAILS_URL##*/}"
 grep -q "Reference number not yet assigned" "$LETTER_DETAILS_HTML" || { echo "Second draft was numbered before approval."; exit 1; }
@@ -429,6 +430,29 @@ submit_letter "$SECOND_LETTER_ID"
 approve_letter "$SECOND_LETTER_ID"
 grep -q "$SECOND_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Second department reference $SECOND_EXPECTED_REFERENCE missing after approval."; exit 1; }
 
+COMPACT_PDF="$(mktemp)"
+curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$SECOND_LETTER_ID" -o "$COMPACT_PDF"
+[[ "$(pdfinfo "$COMPACT_PDF" | awk '/^Pages:/ {print $2}')" == "1" ]] || { echo "33 short paragraphs should fit a single A4 page."; exit 1; }
+COMPACT_TEXT="$(pdftotext "$COMPACT_PDF" -)"
+grep -Fq "Compact line 33" <<<"$COMPACT_TEXT" || { echo "Compact sample lost body text."; exit 1; }
+python3 - "$COMPACT_PDF" "$SECOND_EXPECTED_REFERENCE" <<'PY'
+import subprocess, sys, xml.etree.ElementTree as ET
+root = ET.fromstring(subprocess.check_output(['pdftotext', '-bbox-layout', sys.argv[1], '-']))
+words = list(root.iter('{*}word'))
+ref = next(w for w in words if w.text == sys.argv[2])
+body = next(w for w in words if w.text == 'Compact')
+subject = next(line for line in root.iter('{*}line') if 'CI Scope Isolation Test' in ' '.join(w.text or '' for w in line.iter('{*}word')))
+expected_left = 20 * 72 / 25.4
+for node in (ref, body, subject):
+    assert abs(float(node.attrib['xMin']) - expected_left) < 3, f"Left-margin mismatch: {node.attrib}"
+# The bottom line of the fixed header ends near 46 mm; the reference must be below it.
+assert float(ref.attrib['yMin']) > 46 * 72 / 25.4
+page_number = next(line for line in root.iter('{*}line') if 'Page 1 of 1' in ' '.join(w.text or '' for w in line.iter('{*}word')))
+assert 270 * 72 / 25.4 < float(page_number.attrib['yMin']) < 277 * 72 / 25.4, page_number.attrib
+PY
+rm -f "$COMPACT_PDF"
+
+THIRD_BODY="$(for n in $(seq -w 1 100); do printf '<p>Continuation line %s</p>' "$n"; done)"
 THIRD_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000002"
 THIRD_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
   --write-out '%{url_effective}' \
@@ -437,12 +461,33 @@ THIRD_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COO
   --data-urlencode "Showroom=CI Test Showroom" \
   --data-urlencode "Department=Administration" \
   --data-urlencode "Subject=CI Reference Increment Test" \
-  --data-urlencode "ContentHtml=<p>Sequence increment test</p>" \
+  --data-urlencode "ContentHtml=$THIRD_BODY" \
   "$BASE/Letters/Create" -o "$LETTER_DETAILS_HTML")"
 THIRD_LETTER_ID="${THIRD_DETAILS_URL##*/}"
 submit_letter "$THIRD_LETTER_ID"
 approve_letter "$THIRD_LETTER_ID"
 grep -q "$THIRD_EXPECTED_REFERENCE" "$LETTER_DETAILS_HTML" || { echo "Sequential reference $THIRD_EXPECTED_REFERENCE missing after approval."; exit 1; }
+
+LONG_PDF="$(mktemp)"
+curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE/Letters/Pdf/$THIRD_LETTER_ID" -o "$LONG_PDF"
+LONG_PAGES="$(pdfinfo "$LONG_PDF" | awk '/^Pages:/ {print $2}')"
+[[ "$LONG_PAGES" -gt 1 ]] || { echo "100 paragraphs must exercise pagination."; exit 1; }
+FIRST_TEXT="$(pdftotext -f 1 -l 1 "$LONG_PDF" -)"
+LAST_TEXT="$(pdftotext -f "$LONG_PAGES" -l "$LONG_PAGES" "$LONG_PDF" -)"
+CONTINUATION_TEXT="$(pdftotext -f 2 -l "$LONG_PAGES" "$LONG_PDF" -)"
+grep -Fq "$THIRD_EXPECTED_REFERENCE" <<<"$FIRST_TEXT"
+grep -Fq "CI Reference Increment Test" <<<"$FIRST_TEXT"
+if grep -Fq "$THIRD_EXPECTED_REFERENCE" <<<"$CONTINUATION_TEXT" || grep -Fq "CI Reference Increment Test" <<<"$CONTINUATION_TEXT" || grep -Fq "13 December 2026" <<<"$CONTINUATION_TEXT"; then echo "First-page metadata repeated."; exit 1; fi
+if grep -Fq "Prepared by:" <<<"$FIRST_TEXT" || grep -Fq "Approved by:" <<<"$FIRST_TEXT"; then echo "Final-page attribution repeated on page one."; exit 1; fi
+grep -Fq "Prepared by:" <<<"$LAST_TEXT"
+grep -Fq "Approved by:" <<<"$LAST_TEXT"
+grep -Fq "Continuation line 100" <<<"$LAST_TEXT"
+for ((page=1; page<=LONG_PAGES; page++)); do
+  PAGE_TEXT="$(pdftotext -f "$page" -l "$page" "$LONG_PDF" -)"
+  grep -Fq "JAYALAKSHMI SILKS PRIVATE LIMITED" <<<"$PAGE_TEXT"
+  grep -Fq "Page $page of $LONG_PAGES" <<<"$PAGE_TEXT"
+done
+rm -f "$LONG_PDF"
 
 CONCURRENT_PIDS=()
 for n in 1 2 3; do

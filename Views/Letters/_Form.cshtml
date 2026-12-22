@@ -21,8 +21,8 @@
     <section class="letter-preview-panel">
         <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h6 mb-0">Live A4 letterhead preview</h2><span class="small text-secondary">Shared company master</span></div>
         <div class="a4-preview-stage"><div class="a4-preview-pages">
-            <article class="a4-paper has-letterhead-layer" id="editA4Paper"
-                style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
+            <article class="a4-paper has-letterhead-layer @((bool)(ViewBag.HasFlowLayout ?? false) ? "has-flow-layout" : "")" id="editA4Paper"
+                style="--body-top-margin:@(ViewBag.BodyTopMarginMm ?? 43)mm;--continuation-top-margin:@(ViewBag.ContinuationBodyTopMarginMm ?? 43)mm;--body-bottom-margin:@(ViewBag.BodyBottomMarginMm ?? 27)mm">
                 <partial name="_LetterheadLayer" />
                 <main class="a4-document-content">
                     <div class="a4-meta-row" hidden><strong>Ref: <span class="text-secondary">Assigned after approval</span></strong><span id="editPreviewDate">@Model.LetterDate.ToString("dd MMMM yyyy")</span></div>

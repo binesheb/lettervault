@@ -119,3 +119,6 @@ const makePage = create.slice(create.indexOf("const makePage ="), create.indexOf
 assert(makePage.indexOf("window.letterVaultSyncSemanticPlaceholders?.(page)") > makePage.indexOf("pageTemplate.cloneNode(true)"));
 assert(makePage.indexOf("window.letterVaultSyncSemanticPlaceholders?.(page)") < makePage.indexOf("pagesHost.appendChild(page)"));
 console.log("Verified semantic preview updates, blank fields, date formatting, font shrink/reset, read-only rendering, and continuation-page refresh.");
+
+assert(makePage.includes('page.classList.add("is-continuation")'), "Continuation preview must use the shorter body start and hide first-page fields.");
+assert(create.includes('page.classList.toggle("is-nonfinal", index !== pages.length - 1)'), "Attribution must only be visible on the final preview page.");

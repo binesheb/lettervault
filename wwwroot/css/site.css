@@ -176,3 +176,12 @@
 
 .a4-address-reference::first-line,.letterhead-placeholder.address-reference::first-line{font-weight:700}
 .letterhead-placeholder.address-reference,.letterhead-placeholder.address-reference.is-selected{background:rgba(0,0,0,.06);text-shadow:0 1px 1px rgba(0,0,0,.25)}
+
+/* Version 2 correspondence layout. Older approved snapshots remain unchanged. */
+.a4-paper.has-flow-layout .a4-document-content{padding:var(--body-top-margin,80mm) 20mm var(--body-bottom-margin,36mm)}
+.a4-paper.has-flow-layout.is-continuation .a4-document-content{padding-top:var(--continuation-top-margin,46mm)}
+.a4-paper.has-flow-layout .a4-body{overflow:hidden;font-family:"Satoshi",Arial,sans-serif;line-height:1.25}
+.a4-paper.has-flow-layout .a4-body p{margin:0 0 3pt;line-height:1.25}
+.a4-paper.has-flow-layout .a4-page-footer{right:20mm;bottom:0;height:26mm;min-height:26mm;padding:3mm 0 0;justify-content:flex-start}
+.a4-paper.has-flow-layout .a4-semantic-placeholder[data-page-scope="last"]{display:block}
+.a4-paper.is-continuation .a4-semantic-placeholder[data-page-scope="first"],.a4-paper.is-nonfinal .a4-semantic-placeholder[data-page-scope="last"]{display:none}

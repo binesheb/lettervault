@@ -39,6 +39,10 @@ Use the approved red header with the logo on the left, and one white, left-align
 
 New approvals capture the preparer and actual approver's display names. The three labelled footer fields are user-positionable: Prepared by, Approved by and Printed by. The original issued PDF does not include a printer name; the explicit Print action creates a separate copy labelled with the requesting user and records the request in the audit log. This is evidence of opening a print copy, not proof that a physical printer completed the job. Historical issued PDF bytes and layout snapshots are preserved.
 
+## Page flow (schema 2)
+
+The common left and right text margins are 20 mm. Reference, date, department, showroom and subject appear only on the first page. The continuation starts beneath the repeating stationery, not beneath the first page's metadata. Paragraph gaps use 3 pt, and the last page alone carries the attribution row. Page numbers are on their own right-aligned line above the fixed footer. Older approved schema-1 snapshots retain their original flow and PDF bytes. The live A4 artwork still requires a print-scale sign-off.
+
 ## Layout controls
 
 Superadmin can:

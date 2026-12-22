@@ -92,7 +92,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             ["showroom.email"] = showroom?.Email ?? ""
         };
         var placeholders = placeholderLayout.Elements
-            .Where(x => x.Visible && x.PageScope == "every" && x.Binding != "letter.body" &&
+            .Where(x => x.Visible && x.Binding != "letter.body" &&
                 placeholderValues.TryGetValue(x.Binding, out var value) && !string.IsNullOrWhiteSpace(value))
             .Select(x => (Layout: x, Value: placeholderValues[x.Binding]))
             .ToArray();
@@ -102,6 +102,9 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
         var fallbackHeaderLines = hasGroupedShowroom ? Array.Empty<string?>() : hasSemanticShowroomDetails ? new[] { company } : headerLines;
         var placeholderContentStartMm = placeholderLayout.ResolveContentStartMm(render.BodyTopMarginMm);
         var placeholderContentBottomMm = placeholderLayout.ResolveContentBottomMm(render.BodyBottomMarginMm);
+        var flowLayout = placeholderLayout.SchemaVersion >= 2;
+        var continuationTopMm = placeholderLayout.ResolveContinuationStartMm(render.BodyTopMarginMm);
+        var footerHeightMm = flowLayout ? 26d : 18d;
 
         return Document.Create(root => root.Page(page =>
         {
@@ -171,43 +174,32 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                             "center" => item.AlignCenter(),
                             _ => item.AlignRight()
                         };
-                        if (placeholder.Layout.Overflow == "shrink" && (placeholder.Layout.Binding == "showroom.addressBlock" ||
-                            (placeholderLayout.HasLabeledAttribution && placeholder.Layout.Binding is ("letter.preparedBy" or "letter.approvedBy" or "letter.printedBy"))))
-                            item = item.ScaleToFit();
-                        if (placeholder.Layout.Binding == "showroom.addressBlock" && placeholderLayout.HasLabeledAttribution)
-                        {
-                            var lines = placeholder.Value.Split('\n', 2);
-                            item.Text(content =>
-                            {
-                                content.DefaultTextStyle(style => style.FontFamily(bodyFont)
-                                    .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
-                                    .FontColor(Color.FromHex(placeholder.Layout.Color)));
-                                content.Span(lines[0]).Bold();
-                                if (lines.Length > 1) content.Span("\n" + lines[1]);
-                            });
-                        }
-                        else
-                        {
-                            item.Text(placeholder.Value).FontFamily(bodyFont)
-                                .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
-                                .FontColor(Color.FromHex(placeholder.Layout.Color));
-                        }
+                        RenderScopedPlaceholder(item, placeholder.Layout, placeholder.Value, bodyFont, placeholderLayout.HasLabeledAttribution);
                     }
                 });
 
+                if (flowLayout)
+                {
+                    page.Header().Column(header =>
+                    {
+                        header.Item().ShowOnce().Height((float)placeholderContentStartMm, Unit.Millimetre);
+                        header.Item().SkipOnce().Height((float)continuationTopMm, Unit.Millimetre);
+                    });
+                }
                 page.Content()
-                    .PaddingTop((float)placeholderContentStartMm, Unit.Millimetre)
+                    .PaddingTop(flowLayout ? 0 : (float)placeholderContentStartMm, Unit.Millimetre)
                     .PaddingLeft(20, Unit.Millimetre)
                     .PaddingRight(20, Unit.Millimetre)
-                    .PaddingBottom((float)Math.Max(0, placeholderContentBottomMm - 18), Unit.Millimetre)
+                    .PaddingBottom((float)Math.Max(0, placeholderContentBottomMm - footerHeightMm), Unit.Millimetre)
                     .Column(column =>
                     {
-                        column.Spacing(8);
+                        column.Spacing(flowLayout ? 3 : 8);
                         RenderChildren(column, bodyRoot.ChildNodes, webRoot, contentImageRoot);
                     });
-                page.Footer().Height(18, Unit.Millimetre).AlignCenter()
-                    .PaddingBottom(6, Unit.Millimetre)
-                    .Text(text =>
+                var pageNumber = page.Footer().Height((float)footerHeightMm, Unit.Millimetre);
+                pageNumber = flowLayout ? pageNumber.PaddingRight(20, Unit.Millimetre).PaddingTop(3, Unit.Millimetre).AlignRight()
+                    : pageNumber.AlignCenter().PaddingBottom(6, Unit.Millimetre);
+                pageNumber.Text(text =>
                     {
                         text.Span("Page ").FontFamily("Satoshi").FontSize(7);
                         text.CurrentPageNumber().FontFamily("Satoshi").FontSize(7);
@@ -240,10 +232,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                             "center" => item.AlignCenter(),
                             _ => item.AlignRight()
                         };
-                        var text = item.Text(placeholder.Value)
-                            .FontFamily(bodyFont)
-                            .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
-                            .FontColor(Color.FromHex(placeholder.Layout.Color));
+                        RenderScopedPlaceholder(item, placeholder.Layout, placeholder.Value, bodyFont, placeholderLayout.HasLabeledAttribution);
 
                     }
                 });
@@ -268,10 +257,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                                     "center" => item.AlignCenter(),
                                     _ => item.AlignRight()
                                 };
-                                item.Text(placeholder.Value)
-                                    .FontFamily(bodyFont)
-                                    .FontSize((float)LetterheadPlaceholderLayout.ResolveFontSizePt(placeholder.Layout, placeholder.Value))
-                                    .FontColor(Color.FromHex(placeholder.Layout.Color));
+                                RenderScopedPlaceholder(item, placeholder.Layout, placeholder.Value, bodyFont, placeholderLayout.HasLabeledAttribution);
                             }
                             if (groupedShowroom.Layout is not null)
                             {
@@ -314,7 +300,7 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
 
                 page.Content().PaddingTop(7, Unit.Millimetre).Column(column =>
                 {
-                    column.Spacing(8);
+                    column.Spacing(flowLayout ? 3 : 8);
                     RenderChildren(column, bodyRoot.ChildNodes, webRoot, contentImageRoot);
                 });
 
@@ -340,6 +326,62 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
                 });
             }
         })).GeneratePdf();
+    }
+
+    private static void RenderScopedPlaceholder(IContainer container, LetterheadPlaceholder layout, string value, string bodyFont, bool labeled)
+    {
+        if (layout.PageScope == "first")
+            container = container.ShowOnce();
+        else if (layout.PageScope == "last")
+        {
+            container.Dynamic(new FinalPagePlaceholder(layout, value, bodyFont, labeled));
+            return;
+        }
+        RenderPlaceholderContent(container, layout, value, bodyFont, labeled);
+    }
+
+    private sealed class FinalPagePlaceholder(LetterheadPlaceholder layout, string value, string bodyFont, bool labeled) : IDynamicComponent
+    {
+        public DynamicComponentComposeResult Compose(DynamicContext context)
+        {
+            // Equal-size parent geometry on every page avoids changing pagination
+            // between the measurement and final rendering passes.
+            var content = context.CreateElement(element =>
+            {
+                if (context.PageNumber == context.TotalPages)
+                    RenderPlaceholderContent(element, layout, value, bodyFont, labeled);
+                else element.Text("");
+            });
+            return new DynamicComponentComposeResult { Content = content, HasMoreContent = false };
+        }
+    }
+
+    private static void RenderPlaceholderContent(IContainer item, LetterheadPlaceholder layout, string value, string bodyFont, bool labeled)
+    {
+        if (layout.Overflow == "shrink" && (layout.Binding == "showroom.addressBlock" ||
+            (labeled && layout.Binding is ("letter.reference" or "letter.date" or "letter.subject" or "letter.preparedBy" or "letter.approvedBy" or "letter.printedBy"))))
+            item = item.ScaleToFit();
+        var fontSize = (float)LetterheadPlaceholderLayout.ResolveFontSizePt(layout, value);
+        if (layout.Binding == "showroom.addressBlock" && labeled)
+        {
+            var lines = value.Split('\n', 2);
+            item.Text(content =>
+            {
+                content.DefaultTextStyle(style => style.FontFamily(bodyFont).FontSize(fontSize).FontColor(Color.FromHex(layout.Color)));
+                content.Span(lines[0]).Bold();
+                if (lines.Length > 1) content.Span("\n" + lines[1]);
+            });
+        }
+        else
+        {
+            var text = item.Text(value).FontFamily(bodyFont).FontSize(fontSize).FontColor(Color.FromHex(layout.Color));
+            if (layout.PageScope != "every")
+            {
+                if (layout.Alignment == "right") text.AlignRight();
+                else if (layout.Alignment == "center") text.AlignCenter();
+                else text.AlignLeft();
+            }
+        }
     }
 
     private void RegisterBrandFonts()

@@ -11,7 +11,7 @@ Each fixed element has:
 - Page scope: currently `every` only. First-page/last-page scopes are not supported by the current server validator or renderers.
 - Position and size in millimetres relative to the A4 portrait page.
 - Font size, text colour, alignment, visibility and overflow mode (`wrap`, `shrink`, `hide`).
-- A sample value and a versioned schema.
+- A sample value and a versioned schema. Schema 2 adds `first` and `last` scopes; schema 1 snapshots remain valid.
 
 The flowing letter body is not a fixed-position placeholder. It remains normal document content and paginates within the effective content start and footer-reserve boundaries.
 

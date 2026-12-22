@@ -5,24 +5,24 @@ namespace LetterVault.Models;
 /// <summary>Versioned, semantic placeholder geometry for the shared A4 letterhead.</summary>
 public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyList<LetterheadPlaceholder> Elements)
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     public static LetterheadPlaceholderLayout Default => new(CurrentSchemaVersion,
     [
-        new("letter.reference", "Reference number", "letter.reference", "JSPL/CO/ADM/2026-27/000001", "every", 20, 48, 105, 7, 9, "left", true, "wrap"),
-        new("letter.date", "Letter date", "letter.date", "20 December 2026", "every", 145, 48, 45, 7, 9, "right", true, "wrap"),
-        new("letter.department", "Department", "letter.department", "Administration", "every", 20, 62, 75, 7, 9, "left", true, "wrap"),
-        new("letter.showroom", "Showroom", "letter.showroom", "Palarivattom", "every", 105, 62, 85, 7, 9, "right", true, "wrap"),
-        new("letter.subject", "Subject", "letter.subject", "Sample subject for layout testing", "every", 20, 96, 170, 12, 10, "left", true, "wrap"),
+        new("letter.reference", "Reference number", "letter.reference", "JSPL/CO/ADM/2026-27/000001", "first", 20, 51, 105, 6, 9, "left", true, "shrink"),
+        new("letter.date", "Letter date", "letter.date", "20 December 2026", "first", 145, 51, 45, 6, 9, "right", true, "shrink"),
+        new("letter.department", "Department", "letter.department", "Administration", "first", 20, 59, 75, 6, 9, "left", true, "shrink"),
+        new("letter.showroom", "Showroom", "letter.showroom", "Palarivattom", "first", 105, 59, 85, 6, 9, "right", true, "shrink"),
+        new("letter.subject", "Subject", "letter.subject", "Sample subject for layout testing", "first", 20, 68, 170, 8, 10, "left", true, "shrink"),
         PreparedByBlock,
         ApprovedByBlock,
         PrintedByBlock,
         DefaultShowroomBlock
     ]);
 
-    private static LetterheadPlaceholder PreparedByBlock => new("letter.preparedBy", "Prepared by", "letter.preparedBy", "Prepared by: Sample Employee", "every", 20, 265, 55, 7, 8, "left", true, "shrink");
-    private static LetterheadPlaceholder ApprovedByBlock => new("letter.approvedBy", "Approved by", "letter.approvedBy", "Approved by: Sample Manager", "every", 77, 265, 55, 7, 8, "center", true, "shrink");
-    private static LetterheadPlaceholder PrintedByBlock => new("letter.printedBy", "Printed by", "letter.printedBy", "Printed by: Sample Print User", "every", 134, 265, 56, 7, 8, "right", true, "shrink");
+    private static LetterheadPlaceholder PreparedByBlock => new("letter.preparedBy", "Prepared by", "letter.preparedBy", "Prepared by: Sample Employee", "last", 20, 265, 55, 7, 8, "left", true, "shrink");
+    private static LetterheadPlaceholder ApprovedByBlock => new("letter.approvedBy", "Approved by", "letter.approvedBy", "Approved by: Sample Manager", "last", 77, 265, 55, 7, 8, "center", true, "shrink");
+    private static LetterheadPlaceholder PrintedByBlock => new("letter.printedBy", "Printed by", "letter.printedBy", "Printed by: Sample Print User", "last", 134, 265, 56, 7, 8, "right", true, "shrink");
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasLabeledAttribution => Elements.Any(x => x.Binding == "letter.approvedBy");
@@ -37,19 +37,27 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
     // Only active layouts are upgraded; approved snapshots retain their original geometry.
     private static LetterheadPlaceholderLayout UpgradeActiveLayout(LetterheadPlaceholderLayout layout)
     {
-        if (layout.HasLabeledAttribution && layout.Elements.Any(x => x.Binding == "showroom.addressBlock"))
+        if (layout.SchemaVersion == CurrentSchemaVersion && layout.HasLabeledAttribution && layout.Elements.Any(x => x.Binding == "showroom.addressBlock"))
             return layout;
         var previous = layout.Elements.Where(x => x.Binding.StartsWith("showroom.", StringComparison.Ordinal)).ToArray();
         var block = DefaultShowroomBlock with { Visible = previous.Length == 0 || previous.Any(x => x.Visible) };
-        var fields = layout.Elements.Where(x => !x.Binding.StartsWith("showroom.", StringComparison.Ordinal) &&
-            x.Binding is not ("letter.preparedBy" or "letter.approvedBy" or "letter.printedBy")).ToList();
+        // Re-align the active legacy fields to a single 20 mm content margin.
+        // Preserve each field's visibility and colour, but not obsolete misaligned coordinates.
+        var fields = Default.Elements.Where(x => x.Binding is "letter.reference" or "letter.date" or "letter.department" or "letter.showroom" or "letter.subject")
+            .Select(x =>
+            {
+                var former = layout.Elements.FirstOrDefault(y => y.Binding == x.Binding);
+                return former is null ? x : x with { Visible = former.Visible, Color = former.Color };
+            }).ToList();
+        if (!fields.Any(x => x.Visible && x.Binding is ("letter.department" or "letter.showroom")))
+            fields = fields.Select(x => x.Binding == "letter.subject" ? x with { Ymm = 63 } : x).ToList();
         fields.AddRange([PreparedByBlock, ApprovedByBlock, PrintedByBlock, block]);
-        return layout with { Elements = fields };
+        return new LetterheadPlaceholderLayout(CurrentSchemaVersion, fields);
     }
 
     public static string DefaultJson => JsonSerializer.Serialize(Default);
 
-    public static string EmptyJson => JsonSerializer.Serialize(new LetterheadPlaceholderLayout(CurrentSchemaVersion, Array.Empty<LetterheadPlaceholder>()));
+    public static string EmptyJson => JsonSerializer.Serialize(new LetterheadPlaceholderLayout(1, Array.Empty<LetterheadPlaceholder>()));
 
     public static string NormalizeJson(string? json)
     {
@@ -73,9 +81,9 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
         try
         {
             var layout = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(json);
-            if (layout is not null && layout.SchemaVersion == CurrentSchemaVersion &&
+            if (layout is not null && (layout.SchemaVersion is 1 or CurrentSchemaVersion) &&
                 layout.Elements is not null && layout.Elements.Count == 0)
-                return EmptyJson;
+                return JsonSerializer.Serialize(layout);
             if (layout is not null && IsValid(layout)) return JsonSerializer.Serialize(layout);
         }
         catch (JsonException) { return EmptyJson; }
@@ -90,7 +98,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             "letter.subject", "letter.preparedBy", "letter.approvedBy", "letter.printedBy",
             "showroom.name", "showroom.address", "showroom.state", "showroom.phone", "showroom.email", "showroom.addressBlock"
         };
-        if (layout.SchemaVersion != CurrentSchemaVersion || layout.Elements is null || layout.Elements.Any(x => x is null) ||
+        if (layout.SchemaVersion is not (1 or CurrentSchemaVersion) || layout.Elements is null || layout.Elements.Any(x => x is null) ||
             layout.Elements.Count is 0 or > 40 ||
             layout.Elements.Select(x => x.Key).Distinct(StringComparer.Ordinal).Count() != layout.Elements.Count)
             return false;
@@ -106,7 +114,7 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
             (x.Binding is not ("letter.preparedBy" or "letter.approvedBy" or "letter.printedBy") || x.Ymm + x.HeightMm <= 275) &&
             x.FontSizePt is >= 5 and <= 36 &&
             (x.Alignment is "left" or "center" or "right") &&
-            x.PageScope == "every" &&
+            (layout.SchemaVersion == 1 ? x.PageScope == "every" : x.PageScope is "every" or "first" or "last") &&
             (x.Overflow is "wrap" or "shrink" or "hide") &&
             System.Text.RegularExpressions.Regex.IsMatch(x.Color ?? "", "^#[0-9A-Fa-f]{6}$"));
     }
@@ -114,17 +122,26 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
     public double ResolveContentStartMm(double configuredStartMm)
     {
         var placeholderBottom = Elements
-            .Where(x => x.Visible && x.PageScope == "every" && x.Binding is not ("letter.body" or "letter.preparedBy" or "letter.approvedBy" or "letter.printedBy"))
+            .Where(x => x.Visible && x.PageScope != "last" && x.Binding is not ("letter.body" or "letter.preparedBy" or "letter.approvedBy" or "letter.printedBy"))
             .Select(x => x.Ymm + x.HeightMm)
             .DefaultIfEmpty(0)
             .Max();
-        return Math.Max(configuredStartMm, placeholderBottom > 0 ? placeholderBottom + 4 : 0);
+        return Math.Max(SchemaVersion >= 2 ? Math.Max(46, configuredStartMm) : configuredStartMm, placeholderBottom > 0 ? placeholderBottom + 4 : 0);
+    }
+
+    public double ResolveContinuationStartMm(double configuredStartMm)
+    {
+        if (SchemaVersion < 2) return ResolveContentStartMm(configuredStartMm);
+        var repeatedBottom = Elements.Where(x => x.Visible && x.PageScope == "every" &&
+            x.Binding is not ("letter.preparedBy" or "letter.approvedBy" or "letter.printedBy"))
+            .Select(x => x.Ymm + x.HeightMm).DefaultIfEmpty(0).Max();
+        return Math.Max(Math.Max(46, configuredStartMm), repeatedBottom + 4);
     }
 
     public double ResolveContentBottomMm(double configuredBottomMm)
     {
         var signatureTop = Elements
-            .Where(x => x.Visible && x.PageScope == "every" && (x.Binding is "letter.preparedBy" or "letter.approvedBy" or "letter.printedBy"))
+            .Where(x => x.Visible && (x.Binding is "letter.preparedBy" or "letter.approvedBy" or "letter.printedBy"))
             .Select(x => x.Ymm)
             .DefaultIfEmpty(297)
             .Min();

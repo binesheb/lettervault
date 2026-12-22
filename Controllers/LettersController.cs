@@ -474,6 +474,8 @@ public class LettersController(AppDbContext db, ReferenceNumberService numbering
         catch (System.Text.Json.JsonException) { layout = LetterheadPlaceholderLayout.Default; }
         var configuredBodyTop = snapshot?.BodyTopMarginMm ?? head?.BodyTopMarginMm ?? 43;
         ViewBag.BodyTopMarginMm = layout.ResolveContentStartMm(configuredBodyTop);
+        ViewBag.ContinuationBodyTopMarginMm = layout.ResolveContinuationStartMm(configuredBodyTop);
+        ViewBag.HasFlowLayout = layout.SchemaVersion >= 2;
         ViewBag.BodyBottomMarginMm = layout.ResolveContentBottomMm(snapshot?.BodyBottomMarginMm ?? head?.BodyBottomMarginMm ?? 27);
         ViewBag.PreviewPlaceholderLayoutJson = layoutJson;
     }

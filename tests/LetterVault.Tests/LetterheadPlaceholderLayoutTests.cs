@@ -30,7 +30,7 @@ public class LetterheadPlaceholderLayoutTests
         Assert.Equal(layout.Elements.Count, layout.Elements.Select(x => x.Key).Distinct(StringComparer.Ordinal).Count());
         Assert.All(layout.Elements, item =>
         {
-            Assert.Equal("every", item.PageScope);
+            Assert.Contains(item.PageScope, new[] { "first", "every", "last" });
             Assert.True(item.Xmm >= 0 && item.Ymm >= 0);
             Assert.True(item.WidthMm > 0 && item.HeightMm > 0);
             Assert.True(item.Xmm + item.WidthMm <= 210);
@@ -119,6 +119,25 @@ public class LetterheadPlaceholderLayoutTests
 
         Assert.InRange(fitted, 5, 12);
         Assert.Equal(12, LetterheadPlaceholderLayout.ResolveFontSizePt(element, "Short"));
+    }
+
+    [Fact]
+    public void FlowLayoutAlignsMetadataAndContinuesBelowOnlyRepeatedHeader()
+    {
+        var layout = LetterheadPlaceholderLayout.Default;
+        var fields = layout.Elements.ToDictionary(x => x.Binding);
+        Assert.Equal(20d, fields["letter.reference"].Xmm);
+        Assert.Equal(20d, fields["letter.subject"].Xmm);
+        Assert.Equal(20d, fields["letter.preparedBy"].Xmm);
+        Assert.Equal(190d, fields["letter.date"].Xmm + fields["letter.date"].WidthMm);
+        Assert.Equal("first", fields["letter.reference"].PageScope);
+        Assert.Equal("first", fields["letter.subject"].PageScope);
+        Assert.Equal("every", fields["showroom.addressBlock"].PageScope);
+        Assert.Equal("last", fields["letter.preparedBy"].PageScope);
+        Assert.Equal("last", fields["letter.approvedBy"].PageScope);
+        Assert.Equal("last", fields["letter.printedBy"].PageScope);
+        Assert.Equal(80d, layout.ResolveContentStartMm(43));
+        Assert.Equal(46d, layout.ResolveContinuationStartMm(43));
     }
 
     [Fact]

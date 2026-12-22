@@ -240,7 +240,7 @@
             let placeholderBottom = 0;
             try {
                 const saved = JSON.parse(document.getElementById('placeholderLayoutJson')?.value || '{"Elements":[]}');
-                placeholderBottom = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every' && !['letter.body','letter.preparedBy','letter.approvedBy','letter.printedBy'].includes(x.Binding))
+                placeholderBottom = (saved.Elements || []).filter(x => x.Visible && x.PageScope !== 'last' && !['letter.body','letter.preparedBy','letter.approvedBy','letter.printedBy'].includes(x.Binding))
                     .reduce((max, x) => Math.max(max, Number(x.Ymm) + Number(x.HeightMm)), 0);
             } catch { placeholderBottom = 0; }
             const effective = Math.max(v, placeholderBottom + (placeholderBottom > 0 ? 4 : 0));
@@ -253,7 +253,7 @@
             let signatureTop = 297;
             try {
                 const saved = JSON.parse(document.getElementById('placeholderLayoutJson')?.value || '{"Elements":[]}');
-                signatureTop = (saved.Elements || []).filter(x => x.Visible && x.PageScope === 'every' && ['letter.preparedBy','letter.approvedBy','letter.printedBy'].includes(x.Binding))
+                signatureTop = (saved.Elements || []).filter(x => x.Visible && ['letter.preparedBy','letter.approvedBy','letter.printedBy'].includes(x.Binding))
                     .reduce((min, x) => Math.min(min, Number(x.Ymm)), 297);
             } catch { signatureTop = 297; }
             const effective = Math.max(v, signatureTop < 297 ? 297 - signatureTop + 4 : 0);
@@ -350,8 +350,8 @@
     };
     if (layoutInput && layer) {
         let layout;
-        try { layout = JSON.parse(layoutInput.value || '{"SchemaVersion":1,"Elements":[]}'); }
-        catch { layout = { SchemaVersion: 1, Elements: [] }; }
+        try { layout = JSON.parse(layoutInput.value || '{"SchemaVersion":2,"Elements":[]}'); }
+        catch { layout = { SchemaVersion: 2, Elements: [] }; }
         if (!Array.isArray(layout.Elements)) layout.Elements = [];
         if (block) block.hidden = layout.Elements.some(x => String(x.Binding || "").startsWith("showroom."));
         let selectedKey = null;
