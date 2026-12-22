@@ -5,6 +5,7 @@ using LetterVault.Models;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Drawing;
+using QuestPDF.Elements;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System.Net;
@@ -348,9 +349,10 @@ public class PdfService(AppDbContext db, IConfiguration config, IWebHostEnvironm
             // between the measurement and final rendering passes.
             var content = context.CreateElement(element =>
             {
+                var box = element.Width(context.AvailableSize.Width).Height(context.AvailableSize.Height);
                 if (context.PageNumber == context.TotalPages)
-                    RenderPlaceholderContent(element, layout, value, bodyFont, labeled);
-                else element.Text("");
+                    RenderPlaceholderContent(box, layout, value, bodyFont, labeled);
+                else box.Text("");
             });
             return new DynamicComponentComposeResult { Content = content, HasMoreContent = false };
         }
