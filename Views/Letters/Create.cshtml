@@ -108,6 +108,7 @@
             page.querySelector('.a4-subject').hidden = true;
         }
         page.querySelector('.a4-body').replaceChildren();
+        window.letterVaultSyncSemanticPlaceholders?.(page);
         pagesHost.appendChild(page);
         return page;
     };

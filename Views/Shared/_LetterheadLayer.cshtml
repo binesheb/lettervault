@@ -64,22 +64,30 @@
         var widthPercent = (item.WidthMm / 210d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture);
         var heightPercent = (item.HeightMm / 297d * 100d).ToString(System.Globalization.CultureInfo.InvariantCulture);
         var fontSizePt = LetterheadPlaceholderLayout.ResolveFontSizePt(item, value).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (!string.IsNullOrWhiteSpace(value)) {
-            <div class="a4-semantic-placeholder" data-placeholder-key="@item.Key" data-page-scope="@item.PageScope" data-placeholder-binding="@item.Binding"
-                 style="left:@(leftPercent)%;top:@(topPercent)%;width:@(widthPercent)%;height:@(heightPercent)%;font-size:@(fontSizePt)pt;text-align:@item.Alignment;color:@item.Color">
-                @value
-            </div>
-        }
+        var baseFontSize = item.FontSizePt.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var widthMm = item.WidthMm.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var heightMm = item.HeightMm.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        <div class="a4-semantic-placeholder" data-placeholder-key="@item.Key" data-page-scope="@item.PageScope" data-placeholder-binding="@item.Binding"
+             data-base-font-size="@baseFontSize" data-width-mm="@widthMm" data-height-mm="@heightMm" data-overflow="@item.Overflow"
+             style="left:@(leftPercent)%;top:@(topPercent)%;width:@(widthPercent)%;height:@(heightPercent)%;font-size:@(fontSizePt)pt;text-align:@item.Alignment;color:@item.Color">@value</div>
     }
 </div>
 
 <script>
 (() => {
-    const update = () => {
+    // Keep the current form values and the PDF renderer's shrink rule in sync,
+    // including on detached page clones made during pagination.
+    const formatDate = value => {
+        if (!value) return '';
+        const date = new Date(value + 'T00:00:00');
+        return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+    };
+    const update = (root = document) => {
+        const date = document.getElementById('letterDate');
+        const department = document.getElementById('Department');
         const values = {
-            'letter.date': document.getElementById('letterDate')?.value,
-            'letter.department': document.getElementById('Department')?.selectedOptions?.[0]?.textContent,
-            'letter.showroom': document.getElementById('Showroom')?.selectedOptions?.[0]?.textContent,
+            'letter.date': date ? formatDate(date.value) : undefined,
+            'letter.department': department ? (department.value ? department.selectedOptions?.[0]?.textContent : '') : undefined,
             'letter.subject': document.getElementById('letterSubject')?.value
         };
         const showroomSelect = document.getElementById('Showroom');
@@ -92,15 +100,24 @@
             values['showroom.phone'] = showroomSelect.value ? (showroom.dataset.phone || '') : '';
             values['showroom.email'] = showroomSelect.value ? (showroom.dataset.email || '') : '';
         }
-        document.querySelectorAll('.a4-semantic-placeholder[data-placeholder-binding]').forEach(node => {
+        root.querySelectorAll('.a4-semantic-placeholder[data-placeholder-binding]').forEach(node => {
             const value = values[node.dataset.placeholderBinding];
-            if (value !== undefined && value !== null) node.textContent = value;
+            if (value === undefined || value === null) return;
+            node.textContent = value;
+            const base = Number(node.dataset.baseFontSize);
+            let size = base;
+            if (node.dataset.overflow === 'shrink' && value.length) {
+                const capacity = Number(node.dataset.widthMm) * Number(node.dataset.heightMm) / (base * base * 0.0746);
+                if (value.length > capacity) size = Math.max(5, Math.min(base, base * Math.sqrt(capacity / value.length)));
+            }
+            if (Number.isFinite(size) && size > 0) node.style.fontSize = size + 'pt';
         });
     };
+    window.letterVaultSyncSemanticPlaceholders = update;
     ['letterDate','Department','Showroom','letterSubject'].forEach(id => {
         const element = document.getElementById(id);
-        element?.addEventListener('input', update);
-        element?.addEventListener('change', update);
+        element?.addEventListener('input', () => update());
+        element?.addEventListener('change', () => update());
     });
     update();
 })();

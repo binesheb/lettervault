@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import assert from "node:assert/strict";
+import vm from "node:vm";
 
 const files = [
   "Views/Admin/Letterhead.cshtml",
@@ -44,3 +46,72 @@ if (legacyShowroomBlock < 0 || nullGuard < legacyShowroomBlock) {
 }
 
 console.log(`Validated ${checked} inline JavaScript blocks across ${files.length} Razor views and checked Letterhead Studio interaction invariants.`);
+
+// Exercise the actual shared preview script with a lightweight DOM fixture.
+// A blank server-rendered value must still have a node available for live updates.
+const layer = fs.readFileSync("Views/Shared/_LetterheadLayer.cshtml", "utf8");
+assert(!layer.includes("if (!string.IsNullOrWhiteSpace(value))"), "Visible semantic placeholders must render even when initially blank.");
+const layerScript = [...layer.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)][0][1];
+const field = (binding, initial = "", overflow = "wrap") => ({
+  dataset: { placeholderBinding: binding, baseFontSize: "10", widthMm: "10", heightMm: "5", overflow },
+  textContent: initial,
+  style: {}
+});
+const select = (value, textContent, dataset = {}) => ({
+  value, selectedOptions: [{ textContent, dataset }], addEventListener(event, callback) { this[event] = callback; }
+});
+const input = value => ({
+  value, addEventListener(event, callback) { this[event] = callback; }
+});
+const controls = {
+  Showroom: select("First", "First", {}),
+  Department: select("HR", "HR"),
+  letterDate: input("2026-12-22"),
+  letterSubject: input("Subject")
+};
+const nodes = {
+  phone: field("showroom.phone"),
+  name: field("showroom.name"),
+  date: field("letter.date"),
+  department: field("letter.department"),
+  subject: field("letter.subject", "", "shrink"),
+  reference: field("letter.reference", "JSPL/CO/HR/2026-27/000001")
+};
+const fixture = fields => ({ querySelectorAll: () => Object.values(fields) });
+const doc = { ...fixture(nodes), getElementById: id => controls[id] };
+const browser = {};
+vm.runInNewContext(layerScript, { document: doc, window: browser });
+assert.equal(nodes.phone.textContent, "");
+assert.equal(nodes.date.textContent, "22 December 2026");
+Object.assign(controls.Showroom, { value: "Second", selectedOptions: [{ textContent: "Second", dataset: { phone: "+91 12345", display: "Second" } }] });
+controls.Showroom.change();
+assert.equal(nodes.phone.textContent, "+91 12345");
+assert.equal(nodes.name.textContent, "Second");
+controls.letterSubject.value = "A".repeat(200);
+controls.letterSubject.input();
+assert.equal(nodes.subject.style.fontSize, "5pt");
+const cloned = { phone: field("showroom.phone", "stale"), subject: field("letter.subject", "stale", "shrink"), date: field("letter.date", "stale") };
+browser.letterVaultSyncSemanticPlaceholders(fixture(cloned));
+assert.equal(cloned.phone.textContent, "+91 12345");
+assert.equal(cloned.subject.textContent, controls.letterSubject.value);
+assert.equal(cloned.subject.style.fontSize, nodes.subject.style.fontSize);
+assert.equal(cloned.date.textContent, nodes.date.textContent);
+controls.letterSubject.value = "OK";
+controls.letterSubject.change();
+assert.equal(nodes.subject.style.fontSize, "10pt");
+controls.Showroom.value = "";
+controls.Showroom.change();
+assert.equal(nodes.phone.textContent, "");
+assert.equal(nodes.name.textContent, "");
+controls.Department.value = "";
+controls.Department.change();
+assert.equal(nodes.department.textContent, "");
+assert.equal(nodes.reference.textContent, "JSPL/CO/HR/2026-27/000001");
+const staticNode = field("letter.date", "15 December 2026");
+vm.runInNewContext(layerScript, { document: { ...fixture([staticNode]), getElementById: () => null }, window: {} });
+assert.equal(staticNode.textContent, "15 December 2026", "Read-only letters must retain server-rendered values.");
+const create = fs.readFileSync("Views/Letters/Create.cshtml", "utf8");
+const makePage = create.slice(create.indexOf("const makePage ="), create.indexOf("const removeContinuationPages ="));
+assert(makePage.indexOf("window.letterVaultSyncSemanticPlaceholders?.(page)") > makePage.indexOf("pageTemplate.cloneNode(true)"));
+assert(makePage.indexOf("window.letterVaultSyncSemanticPlaceholders?.(page)") < makePage.indexOf("pagesHost.appendChild(page)"));
+console.log("Verified semantic preview updates, blank fields, date formatting, font shrink/reset, read-only rendering, and continuation-page refresh.");

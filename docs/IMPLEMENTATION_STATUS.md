@@ -3,11 +3,11 @@
 Last reviewed: 2026-12-22  
 Authoritative scope: [PRD v1.2](PRD.md)  
 Working branch: main  
-Last verified pre-preflight application baseline: [f0d03f7efedd335f3c521aaa9586207a46e17980](https://github.com/binesheb/lettervault/commit/f0d03f7efedd335f3c521aaa9586207a46e17980). The deployment-inventory change requires its own exact-commit CI result.
+Last verified deployment-inventory baseline: [2a53927b3a45a0e804e21d43c66d5d9487647fb2](https://github.com/binesheb/lettervault/commit/2a53927b3a45a0e804e21d43c66d5d9487647fb2). Subsequent changes require their own exact-commit CI result.
 
 ## Verification
 
-The pre-preflight baseline's [Build #945](https://github.com/binesheb/lettervault/actions/runs/50738612896) completed successfully, including the application build, dependency audit, policy tests, installer checks and Compose/container smoke test. The inventory guard is covered by deterministic shell scenarios and is exercised by the Compose smoke test on the new commit; confirm that run before accepting it.
+The pre-preflight baseline's [Build #945](https://github.com/binesheb/lettervault/actions/runs/50738612896) completed successfully, including the application build, dependency audit, policy tests, installer checks and Compose/container smoke test. The deployment-inventory change passed [Build #50983782104](https://github.com/binesheb/lettervault/actions/runs/50983782104), including 18 deterministic shell assertions and the populated Compose smoke test. This does not qualify the installed production baseline.
 
 The preceding full workflow [#50631077254](https://github.com/binesheb/lettervault/actions/runs/50631077254) passed:
 - Release build, 0 warnings and 0 errors.
@@ -22,6 +22,8 @@ The preceding full workflow [#50631077254](https://github.com/binesheb/lettervau
 - Coordinated PostgreSQL, correspondence/image, branding and protected environment backup/restore; PDF, image and approved artwork survival checks.
 
 The current workflow additionally validates the k6 script syntax and uses immutable Node 24-compatible GitHub Actions references.
+
+The semantic-preview correction keeps initially empty placeholders available for live updates, formats the date, reapplies the PDF shrink rule, and synchronizes newly cloned continuation pages. The actual shared JavaScript is exercised by deterministic DOM fixtures (local pass); the exact-commit CI and physical print acceptance remain separate gates.
 
 CI does not certify production configuration, physical print alignment, licence eligibility, 100-user/100,000-record performance, uptime or live disaster recovery.
 
