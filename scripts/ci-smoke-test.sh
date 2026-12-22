@@ -441,13 +441,20 @@ root = ET.fromstring(subprocess.check_output(['pdftotext', '-bbox-layout', sys.a
 words = list(root.findall('.//{*}word'))
 ref = next(w for w in words if w.text == sys.argv[2])
 body = next(w for w in words if w.text == 'Compact')
-subject = next(line for line in root.findall('.//{*}line') if 'CI Scope Isolation Test' in ' '.join(w.text or '' for w in line.findall('.//{*}word')))
+# Poppler may split one visual line into multiple logical XML line elements.
+tokens = [w.text or '' for w in words]
+target = ['CI', 'Scope', 'Isolation', 'Test']
+subject_index = next((i for i in range(len(tokens)-3) if tokens[i:i+4] == target), None)
+assert subject_index is not None, f"Subject text missing or split unexpectedly: {tokens[:80]}"
+subject = words[subject_index]
 expected_left = 20 * 72 / 25.4
 for node in (ref, body, subject):
     assert abs(float(node.attrib['xMin']) - expected_left) < 3, f"Left-margin mismatch: {node.attrib}"
 # The bottom line of the fixed header ends near 46 mm; the reference must be below it.
 assert float(ref.attrib['yMin']) > 46 * 72 / 25.4
-page_number = next(line for line in root.findall('.//{*}line') if 'Page 1 of 1' in ' '.join(w.text or '' for w in line.findall('.//{*}word')))
+page_index = next((i for i in range(len(tokens)-3) if tokens[i:i+4] == ['Page', '1', 'of', '1']), None)
+assert page_index is not None, f'Page number missing: {tokens[-40:]}'
+page_number = words[page_index]
 assert 270 * 72 / 25.4 < float(page_number.attrib['yMin']) < 277 * 72 / 25.4, page_number.attrib
 PY
 rm -f "$COMPACT_PDF"
