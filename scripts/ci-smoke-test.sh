@@ -458,8 +458,9 @@ page_number = words[page_index]
 assert 270 * 72 / 25.4 < float(page_number.attrib['yMin']) < 277 * 72 / 25.4, page_number.attrib
 PY
 rm -f "$COMPACT_PDF"
+echo 'Verified 33 paragraphs and aligned PDF coordinates in one A4 page.'
 
-THIRD_BODY="$(for n in $(seq -w 1 100); do printf '<p>Continuation line %s</p>' "$n"; done)"
+THIRD_BODY="$(for n in $(seq -w 1 100); do printf '<p>Repeated line %s</p>' "$n"; done)"
 THIRD_EXPECTED_REFERENCE="JSPL/CITEST/ADM/2026-27/000002"
 THIRD_DETAILS_URL="$(curl --silent --show-error --fail --location --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
   --write-out '%{url_effective}' \
@@ -482,19 +483,20 @@ LONG_PAGES="$(pdfinfo "$LONG_PDF" | awk '/^Pages:/ {print $2}')"
 FIRST_TEXT="$(pdftotext -f 1 -l 1 "$LONG_PDF" -)"
 LAST_TEXT="$(pdftotext -f "$LONG_PAGES" -l "$LONG_PAGES" "$LONG_PDF" -)"
 CONTINUATION_TEXT="$(pdftotext -f 2 -l "$LONG_PAGES" "$LONG_PDF" -)"
-grep -Fq "$THIRD_EXPECTED_REFERENCE" <<<"$FIRST_TEXT"
-grep -Fq "CI Reference Increment Test" <<<"$FIRST_TEXT"
+grep -Fq "$THIRD_EXPECTED_REFERENCE" <<<"$FIRST_TEXT" || { echo "Reference missing from first page"; printf "%s\n" "$FIRST_TEXT"; exit 1; }
+grep -Fq "CI Reference Increment Test" <<<"$FIRST_TEXT" || { echo "Subject missing from first page"; printf "%s\n" "$FIRST_TEXT"; exit 1; }
 if grep -Fq "$THIRD_EXPECTED_REFERENCE" <<<"$CONTINUATION_TEXT" || grep -Fq "CI Reference Increment Test" <<<"$CONTINUATION_TEXT" || grep -Fq "13 December 2026" <<<"$CONTINUATION_TEXT"; then echo "First-page metadata repeated."; exit 1; fi
 if grep -Fq "Prepared by:" <<<"$FIRST_TEXT" || grep -Fq "Approved by:" <<<"$FIRST_TEXT"; then echo "Final-page attribution repeated on page one."; exit 1; fi
-grep -Fq "Prepared by:" <<<"$LAST_TEXT"
-grep -Fq "Approved by:" <<<"$LAST_TEXT"
-grep -Fq "Continuation line 100" <<<"$LAST_TEXT"
+grep -Fq "Prepared by:" <<<"$LAST_TEXT" || { echo "Preparer missing from last page"; printf "%s\n" "$LAST_TEXT"; exit 1; }
+grep -Fq "Approved by:" <<<"$LAST_TEXT" || { echo "Approver missing from last page"; printf "%s\n" "$LAST_TEXT"; exit 1; }
+grep -Fq "Repeated line 100" <<<"$LAST_TEXT" || { echo "Final body line missing"; printf "%s\n" "$LAST_TEXT"; exit 1; }
 for ((page=1; page<=LONG_PAGES; page++)); do
   PAGE_TEXT="$(pdftotext -f "$page" -l "$page" "$LONG_PDF" -)"
-  grep -Fq "JAYALAKSHMI SILKS PRIVATE LIMITED" <<<"$PAGE_TEXT"
-  grep -Fq "Page $page of $LONG_PAGES" <<<"$PAGE_TEXT"
+  grep -Fq "JAYALAKSHMI SILKS PRIVATE LIMITED" <<<"$PAGE_TEXT" || { echo "Header missing on page $page"; exit 1; }
+  grep -Fq "Page $page of $LONG_PAGES" <<<"$PAGE_TEXT" || { echo "Page numbering missing on page $page"; printf "%s\n" "$PAGE_TEXT"; exit 1; }
 done
 rm -f "$LONG_PDF"
+echo "Verified $LONG_PAGES PDF pages: repeating header, first-only metadata, final-only attribution, footer numbers and final body line."
 
 CONCURRENT_PIDS=()
 for n in 1 2 3; do
