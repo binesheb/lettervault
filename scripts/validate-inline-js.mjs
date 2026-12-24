@@ -122,3 +122,6 @@ console.log("Verified semantic preview updates, blank fields, date formatting, f
 
 assert(makePage.includes('page.classList.add("is-continuation")'), "Continuation preview must use the shorter body start and hide first-page fields.");
 assert(create.includes('page.classList.toggle("is-nonfinal", index !== pages.length - 1)'), "Attribution must only be visible on the final preview page.");
+
+assert(studio.includes("input.disabled = !item || (key === 'Visible' && isRequiredAddress)"), "The mandatory address block must not be accidentally hidden in Studio.");
+assert(studio.includes("item.Visible = item.Binding === 'showroom.addressBlock' || input.checked"), "Studio must retain visibility for the mandatory address block.");

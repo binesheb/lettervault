@@ -150,4 +150,48 @@ public class LetterheadPlaceholderLayoutTests
 
         Assert.Equal(43, layout.ResolveContentStartMm(43));
     }
+
+    [Fact]
+    public void ActiveLayoutRestoresHiddenShowroomBlockWithoutMovingIt()
+    {
+        var layout = LetterheadPlaceholderLayout.Default;
+        var hidden = layout with
+        {
+            Elements = layout.Elements.Select(x => x.Binding == "showroom.addressBlock"
+                ? x with { Visible = false, PageScope = "first", Xmm = 138, FontSizePt = 8 }
+                : x.Binding == "letter.department" ? x with { Visible = false } : x).ToArray()
+        };
+        var source = JsonSerializer.Serialize(hidden);
+        var restored = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(LetterheadPlaceholderLayout.NormalizeJson(source))!;
+        var block = Assert.Single(restored.Elements, x => x.Binding == "showroom.addressBlock");
+        Assert.True(block.Visible);
+        Assert.Equal("every", block.PageScope);
+        Assert.Equal(138d, block.Xmm);
+        Assert.Equal(8d, block.FontSizePt);
+        Assert.False(Assert.Single(restored.Elements, x => x.Binding == "letter.department").Visible);
+
+        var snapshot = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(LetterheadPlaceholderLayout.NormalizeSnapshotJson(source))!;
+        Assert.False(Assert.Single(snapshot.Elements, x => x.Binding == "showroom.addressBlock").Visible);
+        Assert.Equal("first", Assert.Single(snapshot.Elements, x => x.Binding == "showroom.addressBlock").PageScope);
+    }
+
+    [Fact]
+    public void LegacyLayoutWithAllShowroomFieldsHiddenUpgradesToVisibleGroupedBlock()
+    {
+        var legacy = new LetterheadPlaceholderLayout(1,
+        [
+            new("showroom.name", "Showroom name", "showroom.name", "", "every", 140, 10, 60, 5, 8, "left", false, "wrap"),
+            new("showroom.address", "Showroom address", "showroom.address", "", "every", 140, 15, 60, 5, 8, "left", false, "wrap")
+        ]);
+        var source = JsonSerializer.Serialize(legacy);
+        var upgraded = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(LetterheadPlaceholderLayout.NormalizeJson(source))!;
+        var block = Assert.Single(upgraded.Elements, x => x.Binding.StartsWith("showroom.", StringComparison.Ordinal));
+        Assert.Equal("showroom.addressBlock", block.Binding);
+        Assert.True(block.Visible);
+        Assert.Equal("every", block.PageScope);
+        Assert.Equal(2, upgraded.SchemaVersion);
+        var historical = JsonSerializer.Deserialize<LetterheadPlaceholderLayout>(LetterheadPlaceholderLayout.NormalizeSnapshotJson(source))!;
+        Assert.Equal(1, historical.SchemaVersion);
+        Assert.All(historical.Elements, x => Assert.False(x.Visible));
+    }
 }

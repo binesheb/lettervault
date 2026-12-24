@@ -38,9 +38,17 @@ public sealed record LetterheadPlaceholderLayout(int SchemaVersion, IReadOnlyLis
     private static LetterheadPlaceholderLayout UpgradeActiveLayout(LetterheadPlaceholderLayout layout)
     {
         if (layout.SchemaVersion == CurrentSchemaVersion && layout.HasLabeledAttribution && layout.Elements.Any(x => x.Binding == "showroom.addressBlock"))
-            return layout;
-        var previous = layout.Elements.Where(x => x.Binding.StartsWith("showroom.", StringComparison.Ordinal)).ToArray();
-        var block = DefaultShowroomBlock with { Visible = previous.Length == 0 || previous.Any(x => x.Visible) };
+        {
+            // The corporate stationery requires the contact block on every newly issued page.
+            // Preserve its saved geometry and styling but repair a previously hidden block.
+            return layout with
+            {
+                Elements = layout.Elements.Select(x => x.Binding == "showroom.addressBlock"
+                    ? x with { Visible = true, PageScope = "every" }
+                    : x).ToArray()
+            };
+        }
+        var block = DefaultShowroomBlock;
         // Re-align the active legacy fields to a single 20 mm content margin.
         // Preserve each field's visibility and colour, but not obsolete misaligned coordinates.
         var fields = Default.Elements.Where(x => x.Binding is "letter.reference" or "letter.date" or "letter.department" or "letter.showroom" or "letter.subject")

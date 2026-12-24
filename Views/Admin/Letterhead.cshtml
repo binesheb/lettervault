@@ -502,13 +502,14 @@
                 input.disabled = !item;
                 input.value = item ? Number(item[key]).toFixed(1) : '';
             });
+            const isRequiredAddress = item?.Binding === 'showroom.addressBlock';
             Object.entries(styleInputs).forEach(([key,input]) => {
-                input.disabled = !item;
+                input.disabled = !item || (key === 'Visible' && isRequiredAddress);
                 if (key === 'Visible') input.checked = item ? !!item.Visible : false;
                 else input.value = item ? item[key] : '';
             });
             const description = document.getElementById('selectedPlaceholderDescription');
-            if (description) description.textContent = item ? item.Label + ' · ' + item.Binding + ' · ' + item.PageScope + ' page' : 'Choose a placeholder to edit its geometry.';
+            if (description) description.textContent = item ? item.Label + ' · ' + item.Binding + ' · ' + item.PageScope + ' page' + (isRequiredAddress ? ' · Required on new letters; position and formatting remain editable.' : '') : 'Choose a placeholder to edit its geometry.';
         };
         Object.entries(geometryInputs).forEach(([key,input]) => input.addEventListener('change', () => {
             const item = find(selectedKey); if (!item) return;
@@ -523,7 +524,7 @@
                 const value = Number(input.value);
                 if (!Number.isFinite(value)) return;
                 item[key] = Math.max(5, Math.min(36, value));
-            } else if (key === 'Visible') item.Visible = input.checked;
+            } else if (key === 'Visible') item.Visible = item.Binding === 'showroom.addressBlock' || input.checked;
             else item[key] = input.value;
             persist(); render(); selectItem();
         }));

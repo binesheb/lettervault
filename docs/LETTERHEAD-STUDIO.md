@@ -21,7 +21,7 @@ Upload the exported PNG in Administration → Letterhead studio. The upload is v
 
 ## Dynamic showroom data
 
-The preview and PDF use one movable `showroom.addressBlock`, populated from Organization → Showrooms. The lines are rendered in this order:
+The preview and PDF use one movable `showroom.addressBlock`, populated from Organization → Showrooms. The block is required on every page of new letters; active legacy layouts with hidden showroom fields and current layouts with a hidden grouped block are repaired automatically. Its saved position, dimensions, font and colour remain editable. Previously approved snapshots and original PDFs are unchanged. The lines are rendered in this order:
 - JAYALAKSHMI SILKS PRIVATE LIMITED
 - Showroom name
 - Address line 1 (existing Address column)

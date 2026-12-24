@@ -248,6 +248,21 @@ curl --silent --show-error --fail --cookie "$COOKIE_JAR" "$BASE$CONTENT_IMAGE_UR
 cmp -s "$LETTERHEAD_PNG" "$PDF_AFTER_FILE" || { echo "Stored correspondence image did not round-trip byte-for-byte."; exit 1; }
 echo "Private correspondence image upload, authenticated retrieval and persistent storage verified."
 
+# Reproduce the installed configuration that hid all showroom placeholders.
+# New previews and approval snapshots must repair it without rewriting legacy PDFs.
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U postgres -d lettervault <<'SQL'
+UPDATE "LetterHeads"
+SET "PlaceholderLayoutJson" = jsonb_set("PlaceholderLayoutJson"::jsonb, '{Elements}',
+    (SELECT jsonb_agg(CASE WHEN element->>'Binding' LIKE 'showroom.%'
+        THEN jsonb_set(element, '{Visible}', 'false'::jsonb)
+        ELSE element END ORDER BY position)
+     FROM jsonb_array_elements("PlaceholderLayoutJson"::jsonb->'Elements') WITH ORDINALITY AS entries(element, position)))::text
+WHERE "IsActive";
+SQL
+HIDDEN_SHOWROOM_COUNT="$(docker compose exec -T postgres psql -U postgres -d lettervault -tAc "SELECT count(*) FROM \"LetterHeads\" CROSS JOIN LATERAL jsonb_array_elements(\"PlaceholderLayoutJson\"::jsonb->'Elements') AS e(element) WHERE \"IsActive\" AND element->>'Binding' LIKE 'showroom.%' AND element->>'Visible' = 'false'" | tr -d '[:space:]')"
+[[ "$HIDDEN_SHOWROOM_COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "Could not reproduce hidden showroom configuration."; exit 1; }
+echo "Reproduced hidden showroom configuration; subsequent preview and PDF assertions verify automatic repair."
+
 ORG_STATUS="$(curl --silent --output "$ORG_HTML" --write-out '%{http_code}' --cookie "$COOKIE_JAR" "$BASE/Admin/Organization")"
 [[ "$ORG_STATUS" == "200" ]] || { echo "Superadmin cannot access organization setup (HTTP $ORG_STATUS)."; cat "$ORG_HTML"; exit 1; }
 grep -q "Roles &amp; module permissions" "$ORG_HTML" || { echo "Superadmin role permission editor missing."; exit 1; }

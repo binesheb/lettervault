@@ -70,3 +70,7 @@ The layout is stored in `LetterHeads.PlaceholderLayoutJson` and copied into the 
 - Verify approval snapshots remain stable after changing active artwork/layout.
 - Verify the experience in supported browsers and at mobile widths.
 - Confirm the production master is the approved high-resolution CorelDRAW export.
+
+### Mandatory active showroom header
+
+The grouped `showroom.addressBlock` is visible on every page of new letters. Active-layout normalization restores it for previously hidden legacy/current configurations, without changing valid saved grouped geometry. The Studio prevents hiding the mandatory field; optional document placeholders remain configurable. Approved snapshots retain historical visibility and page scope.

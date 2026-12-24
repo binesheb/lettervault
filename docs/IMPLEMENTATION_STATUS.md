@@ -1,6 +1,6 @@
 # Implementation status — LetterVault / JCMS
 
-Last reviewed: 2026-12-22  
+Last reviewed: 2026-12-24  
 Authoritative scope: [PRD v1.2](PRD.md)  
 Working branch: main  
 Last verified deployment-inventory baseline: [2a53927b3a45a0e804e21d43c66d5d9487647fb2](https://github.com/binesheb/lettervault/commit/2a53927b3a45a0e804e21d43c66d5d9487647fb2). Subsequent changes require their own exact-commit CI result.
@@ -81,3 +81,7 @@ Do not run reinstall.sh for an ordinary update. Do not assume a green CI build p
 This is a PostgreSQL clean-install conversion. It does not import SQL Server users, letters, issued references, counters, audit history, PDFs or branding. Do not use reinstall.sh if existing data must be retained; arrange a separately tested migration.
 
 No production server, database, Docker volume, firewall or reverse proxy has been changed by this repository work.
+
+## Letterhead production sample follow-up (2026-12-24)
+
+A generated single-page PDF had aligned 20 mm margins and attribution but no showroom address block. The active layout now repairs hidden showroom fields, requires the grouped contact block on every new page, and prevents accidental hiding in Studio. Historical issued snapshots remain unchanged. Unit, inline JavaScript and populated PDF smoke regression coverage is included; confirm the exact-commit CI run and print a newly approved letter before accepting. A top-right crop mark is part of the uploaded stationery artwork and requires a corrected master asset; code must not mutate the old pinned artwork.

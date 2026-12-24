@@ -628,7 +628,7 @@ public class AdminController(AppDbContext db, AuditService audit, IWebHostEnviro
                     TempData["Error"] = "The placeholder layout is invalid. Check the element positions, dimensions, bindings and formatting.";
                     return RedirectToAction(nameof(Letterhead));
                 }
-                current.PlaceholderLayoutJson = System.Text.Json.JsonSerializer.Serialize(layout);
+                current.PlaceholderLayoutJson = LetterheadPlaceholderLayout.NormalizeJson(input.PlaceholderLayoutJson);
             }
             catch (System.Text.Json.JsonException)
             {
