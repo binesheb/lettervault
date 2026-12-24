@@ -485,11 +485,11 @@
             const bodyArea = document.getElementById('letterheadBodyArea');
             if (bodyArea) {
                 const bodySamples = {
-                    typical: 'Dear Team,\\n\\nThis is a sample letter body. The text begins below the reserved placeholder area and continues within the configured content boundaries.\\n\\nRegards,',
-                    long: 'Dear Regional Operations Team,\\n\\nThis sample contains a long opening paragraph to test the available writing area, line wrapping, and the spacing between the fixed document fields and flowing content. The content should remain inside the A4 page margins.\\n\\nPlease review the attached operational details and confirm the next steps.',
-                    sparse: 'Dear Sir / Madam,\\n\\nOptional values such as the printed-by name may be absent. The remaining document fields should retain their positions without leaving unwanted blank labels.',
-                    dense: Array(7).fill('This is a dense sample paragraph with enough text to test wrapping, spacing and content flow within the reserved A4 writing area. It should continue naturally without overlapping the stationery footer or fixed placeholders.').join('\\n\\n'),
-                    multi: Array(18).fill('This is a deliberately long paragraph used to stress-test a multi-page letter. The browser composer and QuestPDF must preserve paragraph flow, page margins, fixed stationery and page numbering across continuation pages.').join('\\n\\n')
+                    typical: 'Dear Team,\n\nThis is a sample letter body. The text begins below the reserved placeholder area and continues within the configured content boundaries.\n\nRegards,',
+                    long: 'Dear Regional Operations Team,\n\nThis sample contains a long opening paragraph to test the available writing area, line wrapping, and the spacing between the fixed document fields and flowing content. The content should remain inside the A4 page margins.\n\nPlease review the attached operational details and confirm the next steps.',
+                    sparse: 'Dear Sir / Madam,\n\nOptional values such as the printed-by name may be absent. The remaining document fields should retain their positions without leaving unwanted blank labels.',
+                    dense: Array(7).fill('This is a dense sample paragraph with enough text to test wrapping, spacing and content flow within the reserved A4 writing area. It should continue naturally without overlapping the stationery footer or fixed placeholders.').join('\n\n'),
+                    multi: Array(18).fill('This is a deliberately long paragraph used to stress-test a multi-page letter. The browser composer and QuestPDF must preserve paragraph flow, page margins, fixed stationery and page numbering across continuation pages.').join('\n\n')
                 };
                 bodyArea.textContent = bodySamples[profile?.value || 'typical'] || bodySamples.typical;
             }
