@@ -11,6 +11,7 @@ command -v curl >/dev/null 2>&1 || fail "curl is required for the post-restore h
 docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required."
 BACKUP_DIR="${1:-}"
 [[ -n "$BACKUP_DIR" && -d "$BACKUP_DIR" ]] || fail "Usage: sudo bash restore.sh /var/backups/lettervault/<timestamp>"
+BACKUP_DIR="$(cd -- "$BACKUP_DIR" && pwd -P)"
 for file in postgres.dump letters.tar.gz branding.tar.gz manifest.txt env.backup SHA256SUMS; do
   [[ -s "$BACKUP_DIR/$file" ]] || fail "Backup is missing $file."
 done
@@ -40,7 +41,7 @@ trap restart_after_restore EXIT
 
 docker compose ps --status running --services | grep -qx postgres || fail "PostgreSQL must be running."
 echo "[LetterVault Restore] Restoring PostgreSQL database..."
-docker compose exec -T postgres pg_restore -U postgres -d lettervault --clean --if-exists --no-owner --role=lettervault_app < "$BACKUP_DIR/postgres.dump"
+docker compose exec -T postgres pg_restore --exit-on-error -U postgres -d lettervault --clean --if-exists --no-owner --role=lettervault_app < "$BACKUP_DIR/postgres.dump"
 
 echo "[LetterVault Restore] Restoring correspondence files..."
 docker run --rm --network none \
@@ -54,7 +55,6 @@ docker run --rm --network none \
   -v "$BACKUP_DIR:/backup:ro" busybox:1.37.0 sh -ec \
   'find /target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; tar -xzf /backup/branding.tar.gz -C /target; chown -R 1654:1654 /target'
 
-RESTORE_OK=1
 if [[ "$APP_WAS_RUNNING" == 1 ]]; then
   docker compose start lettervault >/dev/null
   PORT="$(sed -n 's/^LETTERVAULT_PORT=//p' .env | tail -n1)"
@@ -65,6 +65,7 @@ if [[ "$APP_WAS_RUNNING" == 1 ]]; then
     if [[ "$STATUS" == 200 || "$STATUS" == 302 ]]; then READY=1; break; fi
     sleep 2
   done
-  [[ "$READY" == 1 ]] || { RESTORE_OK=0; fail "Restored app did not pass health check. App remains stopped; pre-restore backup is available."; }
+  [[ "$READY" == 1 ]] || { docker compose stop lettervault >/dev/null || true; fail "Restored app did not pass health check. App remains stopped; pre-restore backup is available."; }
 fi
+RESTORE_OK=1
 echo "[LetterVault Restore] Restore completed. Retain the pre-restore backup until business validation is complete."
