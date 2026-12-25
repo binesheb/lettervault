@@ -120,7 +120,7 @@ Use only when intentionally discarding all LetterVault records and files:
 
     sudo bash reinstall.sh
 
-The script refuses to proceed unless Compose contains postgres and postgres_data and no sqlserver service. It requires the exact confirmation phrase ERASE LETTERVAULT DATA. It removes the LetterVault Compose project and its named volumes, the exact legacy SQL Server container/volumes from the previous deployment, and the old .env, then invokes install.sh.
+The script refuses to proceed unless Compose contains postgres and postgres_data and no sqlserver service. It requires the exact confirmation phrase ERASE LETTERVAULT DATA. Use the canonical `lettervault` checkout directory, without Compose overrides. It verifies dedicated volume names and ownership, removes only the known LetterVault project and legacy SQL Server resources, and deletes the old .env only after successful removal verification, then invokes install.sh. No backup is created; update and restore backup behavior is unchanged.
 
 This permanently deletes all database records and user accounts, all archived PDFs/correspondence files, all company logo/branding assets, and the old database credentials/setup token. It does not delete the Git checkout or intentionally remove unrelated Docker resources. Export anything that must be retained before confirming. The fresh setup wizard creates a new Superadmin.
 

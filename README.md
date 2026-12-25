@@ -117,7 +117,7 @@ The installer provides convenient deployment, not automatic production certifica
 
 ## Clean PostgreSQL reinstall (destructive)
 
-Run sudo bash reinstall.sh only when you intend to permanently delete all LetterVault database records, user accounts, archived PDFs and branding/logo assets. The script verifies the PostgreSQL Compose service and data volume, requires the exact confirmation phrase ERASE LETTERVAULT DATA, removes only the LetterVault project resources and explicitly named legacy SQL Server resources, deletes the old .env, and starts install.sh. It does not delete source files or intentionally touch unrelated Docker projects.
+Run sudo bash reinstall.sh only when you intend to permanently delete all LetterVault database records, user accounts, archived PDFs and branding/logo assets. The script verifies the PostgreSQL Compose service and data volume, requires the exact confirmation phrase ERASE LETTERVAULT DATA, requires the canonical lettervault directory without Compose overrides, verifies dedicated volume ownership, removes only the known LetterVault project and legacy SQL Server resources, deletes the old .env, and starts install.sh. No backup is created; the operator must not confirm if any prior data must be retained. It does not delete source files or intentionally touch unrelated Docker projects.
 
 This is a clean-install conversion, not an import of existing SQL Server data. Existing users, letters, references, audit records, PDFs and branding are not migrated. If any of that data must be retained, do not run reinstall.sh; arrange a separate tested export/import project.
 

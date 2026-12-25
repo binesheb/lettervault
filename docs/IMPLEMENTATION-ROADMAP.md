@@ -456,3 +456,8 @@ Historical note (2026-12-17, before PR #17 merged): the approval workflow was be
 LV-OPS-RESTORE-001 | High | Restore accepted relative paths as Docker bind mounts and pg_restore could continue after errors; timeout left service running despite failure. | Resolve path, exit on first restore error, stop service on failed health. | Acceptance: relative/absolute backup path tests, malformed archive abort, failed health leaves app stopped, successful restore preserves data; isolated restore evidence required. | FIXED—UNVERIFIED; no live host changes.
 
 Verification, 2026-12-25: Exact code commit 1d49179bd5e070ec560eef8e545b489453bc8c7a: all 12 shell files passed bash -n; Build #960 (https://github.com/binesheb/lettervault/actions/runs/51782215312) passed all 15 steps including installer and container smoke. This does not exercise a full restore fault-injection or live restore drill; issue remains FIXED—UNVERIFIED for full acceptance.
+
+
+### Clean reinstall contract — 2026-12-25
+
+LV-OPS-REINSTALL-001 | High | Implicit Compose overrides and legacy names previously were not checked for ownership before reset. | Require canonical project, known services/volumes, resource ownership and fail-closed inventory; typed destructive confirmation; no automatic backup; verify resources removed before deleting old `.env` and calling `install.sh`. | Acceptance: mocked cancellation, collision, inventory error, failed removal and fresh no-backup handoff, with no production execution. | FIXED—UNVERIFIED; exact CI and isolated rehearsal required. Normal update/restore retains backup behavior.

@@ -48,6 +48,7 @@ jobs:
           bash -n scripts/check-deployment.sh
           bash -n tests/check-deployment-test.sh
           bash tests/check-deployment-test.sh
+          bash tests/reinstall-test.sh
           ! grep -Eq '^[[:space:]]*docker compose down[[:space:]]+-v' update.sh
       - name: Verify installer repairs PostgreSQL init script permissions
         run: |
