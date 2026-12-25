@@ -29,60 +29,9 @@
                     <h3 hidden class="a4-subject" id="editPreviewSubject">@(string.IsNullOrWhiteSpace(Model.Subject) ? "Subject" : Model.Subject)</h3>
                     <div class="a4-body" id="editPreviewBody">@Html.Raw(LetterContentSanitizer.Sanitize(Model.ContentHtml))</div>
                 </main>
-                <footer class="a4-page-footer">Page 1 of 1</footer>
+                <footer class="a4-page-footer"><div class="a4-page-number">Page 1 of 1</div></footer>
             </article>
         </div></div>
     </section>
 </div>
-<script>
-(() => {
-    const editor = document.getElementById('editor');
-    const subject = document.getElementById('letterSubject');
-    const date = document.getElementById('letterDate');
-    const showroom = document.getElementById('Showroom');
-    const page = document.getElementById('editA4Paper');
-    if (!page) return;
-    const clean = html => {
-        const parsed = new DOMParser().parseFromString(html || '', 'text/html');
-        parsed.querySelectorAll('script,style,iframe,object,embed,form,meta,link').forEach(node => node.remove());
-        parsed.querySelectorAll('*').forEach(node => [...node.attributes].forEach(attribute => {
-            const name = attribute.name.toLowerCase(), value = attribute.value.trim().toLowerCase();
-            if (name.startsWith('on') || ((name === 'href' || name === 'src') && value.startsWith('javascript:'))) node.removeAttribute(attribute.name);
-        }));
-        return parsed.body;
-    };
-    const updateShowroom = () => {
-        const option = showroom?.selectedOptions?.[0];
-        if (!option) return;
-        const block = page.querySelector('#previewShowroomDetailsBlock');
-        if (!block) return; // Semantic showroom placeholders are rendered by _LetterheadLayer.
-        block.querySelector('[data-letterhead-field="name"]').textContent = option.dataset.display || option.textContent;
-        block.querySelector('[data-letterhead-field="address"]').textContent = option.dataset.address || 'Address not configured';
-        block.querySelector('[data-letterhead-field="state"]').textContent = [option.dataset.state, option.dataset.location].filter(Boolean).join(', ') || 'State / location not configured';
-        block.querySelector('[data-letterhead-field="phone"]').textContent = 'Ph No : ' + (option.dataset.phone || 'Not configured');
-        block.querySelector('[data-letterhead-field="email"]').textContent = 'E-mail : ' + (option.dataset.email || 'Not configured');
-    };
-    const refresh = html => {
-        document.getElementById('editPreviewSubject').textContent = subject.value.trim() || 'Subject';
-        const d = date.value ? new Date(date.value + 'T00:00:00') : null;
-        document.getElementById('editPreviewDate').textContent = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}) : '';
-        const body = document.getElementById('editPreviewBody');
-        body.replaceChildren(...clean(html).childNodes);
-    };
-    showroom?.addEventListener('change', updateShowroom);
-    subject?.addEventListener('input', () => refresh(window.letterVaultEditor?.getData() ?? editor.value));
-    date?.addEventListener('change', () => refresh(window.letterVaultEditor?.getData() ?? editor.value));
-    editor?.addEventListener('input', () => refresh(editor.value));
-    const connect = () => {
-        const instance = window.letterVaultEditor;
-        if (!instance || instance.__letterVaultEditPreviewConnected) return;
-        instance.__letterVaultEditPreviewConnected = true;
-        instance.model.document.on('change:data', () => refresh(instance.getData()));
-        refresh(instance.getData());
-    };
-    window.addEventListener('lettervault-editor-ready', connect);
-    updateShowroom();
-    connect();
-    refresh(editor?.value || '');
-})();
-</script>
+<partial name="_DocumentPreviewScript" />

@@ -7,6 +7,7 @@ const files = [
   "Views/Shared/_LetterheadLayer.cshtml",
   "Views/Letters/Create.cshtml",
   "Views/Letters/_Form.cshtml",
+  "Views/Shared/_DocumentPreviewScript.cshtml",
   "Views/Shared/_Layout.cshtml"
 ];
 
@@ -38,8 +39,8 @@ if (!studio.includes("const effectiveValue = direction === 1") ||
   throw new Error("Boundary dragging must begin from the effective visible guide position.");
 }
 
-const letterForm = fs.readFileSync("Views/Letters/_Form.cshtml", "utf8");
-const legacyShowroomBlock = letterForm.indexOf("const block = page.querySelector('#previewShowroomDetailsBlock')");
+const letterForm = fs.readFileSync("Views/Shared/_DocumentPreviewScript.cshtml", "utf8");
+const legacyShowroomBlock = letterForm.indexOf("const block = root.querySelector('#previewShowroomDetailsBlock')");
 const nullGuard = letterForm.indexOf("if (!block) return;", legacyShowroomBlock);
 if (legacyShowroomBlock < 0 || nullGuard < legacyShowroomBlock) {
   throw new Error("The legacy showroom preview updater must tolerate semantic layouts with no legacy showroom block.");
@@ -114,7 +115,7 @@ assert.equal(nodes.reference.textContent, "JSPL/CO/HR/2026-27/000001");
 const staticNode = field("letter.date", "15 December 2026");
 vm.runInNewContext(layerScript, { document: { ...fixture([staticNode]), getElementById: () => null }, window: {} });
 assert.equal(staticNode.textContent, "15 December 2026", "Read-only letters must retain server-rendered values.");
-const create = fs.readFileSync("Views/Letters/Create.cshtml", "utf8");
+const create = fs.readFileSync("Views/Shared/_DocumentPreviewScript.cshtml", "utf8");
 const makePage = create.slice(create.indexOf("const makePage ="), create.indexOf("const removeContinuationPages ="));
 assert(makePage.indexOf("window.letterVaultSyncSemanticPlaceholders?.(page)") > makePage.indexOf("pageTemplate.cloneNode(true)"));
 assert(makePage.indexOf("window.letterVaultSyncSemanticPlaceholders?.(page)") < makePage.indexOf("pagesHost.appendChild(page)"));
@@ -125,3 +126,13 @@ assert(create.includes('page.classList.toggle("is-nonfinal", index !== pages.len
 
 assert(studio.includes("input.disabled = !item || (key === 'Visible' && isRequiredAddress)"), "The mandatory address block must not be accidentally hidden in Studio.");
 assert(studio.includes("item.Visible = item.Binding === 'showroom.addressBlock' || input.checked"), "Studio must retain visibility for the mandatory address block.");
+
+// All editable/read-only draft views use one browser pagination implementation.
+for (const file of ["Views/Letters/Create.cshtml", "Views/Letters/_Form.cshtml", "Views/Letters/Details.cshtml"]) {
+  assert(fs.readFileSync(file, "utf8").includes('<partial name="_DocumentPreviewScript" />'));
+}
+const tokens = create.slice(create.indexOf("const collectTextTokens ="), create.indexOf("const appendToken ="));
+const tokenFixture = { Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 } };
+vm.runInNewContext(tokens + "\nresult = collectTextTokens({nodeType:3,nodeValue:'one two three'});", tokenFixture);
+assert.deepEqual(Array.from(tokenFixture.result, x => x.value), ["one", " ", "two", " ", "three"]);
+assert(create.includes("body.append(wrappedTable)"), "CKEditor wrapped tables must be appended to the preview DOM.");

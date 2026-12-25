@@ -103,6 +103,19 @@ if(editorElement && window.ClassicEditor){
     }).catch(error=>console.error('LetterVault editor initialization failed',error));
 }
 </script>
+<script>
+(() => {
+    const fit = stage => {
+        const style = getComputedStyle(stage);
+        const width = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        if (width > 0) stage.style.setProperty('--lv-page-zoom', String(Math.min(1, width / (210 * 96 / 25.4))));
+    };
+    document.querySelectorAll('.a4-preview-stage,.letterhead-studio-stage').forEach(stage => {
+        fit(stage);
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => fit(stage)).observe(stage);
+    });
+})();
+</script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

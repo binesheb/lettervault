@@ -238,12 +238,14 @@
         if (key === 'align') canvas.style.setProperty('--header-align', value);
         if (key === 'bodyTop') {
             let placeholderBottom = 0;
+            let schemaVersion = 1;
             try {
                 const saved = JSON.parse(document.getElementById('placeholderLayoutJson')?.value || '{"Elements":[]}');
+                schemaVersion = Number(saved.SchemaVersion) || 1;
                 placeholderBottom = (saved.Elements || []).filter(x => x.Visible && x.PageScope !== 'last' && !['letter.body','letter.preparedBy','letter.approvedBy','letter.printedBy'].includes(x.Binding))
                     .reduce((max, x) => Math.max(max, Number(x.Ymm) + Number(x.HeightMm)), 0);
             } catch { placeholderBottom = 0; }
-            const effective = Math.max(v, placeholderBottom + (placeholderBottom > 0 ? 4 : 0));
+            const effective = Math.max(schemaVersion >= 2 ? 46 : 0, v, placeholderBottom + (placeholderBottom > 0 ? 4 : 0));
             document.getElementById('letterheadBodyArea').style.top = (effective / 297 * 100) + '%';
             document.getElementById('contentStartBoundary').style.top = (effective / 297 * 100) + '%';
             document.getElementById('contentStartBoundary').setAttribute('aria-valuenow', effective.toFixed(1));

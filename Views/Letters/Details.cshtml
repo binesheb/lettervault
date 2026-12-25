@@ -102,10 +102,11 @@
                     <div class="a4-body">@Html.Raw(LetterContentSanitizer.Sanitize(Model.ContentHtml))</div>
                     
                 </main>
-                <footer class="a4-page-footer">Page 1</footer>
+                <footer class="a4-page-footer"><div class="a4-page-number">Page 1 of 1</div></footer>
             </article>
         </div>
     </div>
+    <partial name="_DocumentPreviewScript" />
 }
 
 <div class="text-secondary small mt-3">Last modified: @(Model.ModifiedDate?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? "Not modified")</div>

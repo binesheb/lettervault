@@ -440,3 +440,9 @@ Historical note (2026-12-17, before PR #17 merged): the approval workflow was be
 - **`feat/initial-foundation`: obsolete prototype tree** under `src/LetterVault.Web`, duplicating the current root application structure. Do not merge it.
 - Branches associated with already merged PRs are historical refs. Because several PRs were squash-merged, Git commit ancestry may still show those branches as ahead/diverged; compare resulting file content and PR merge records rather than re-merging their commits.
 
+
+
+## Rendering consistency remediation — 2026-12-25
+
+- LV-RENDER-001 (High, confidence high; OPEN until exact CI): CSS previously shrank the A4 sheet width but retained fixed mm padding and pt fonts (site.css), causing layout and header clipping to differ by viewport. Keep physical 210 × 297 mm geometry; scale the complete sheet as a unit. Studio text-box outlines no longer consume dimensions; body sample uses the same physical side margins and schema-2 minimum start.
+- LV-RENDER-002 (High, confidence high; OPEN until exact CI): the Create browser had pagination while Edit and Details had no continuation path. Route all three through the same browser implementation; fix over-escaped whitespace and wrapped-table insertion. Existing issued PDFs and captured snapshots unchanged. Acceptance: same draft body and active geometry produce the same browser page boundaries, continuation header and final-page attribution across stages; build and focused JavaScript tests pass. Residual risk: browser vs QuestPDF layout, exact typeface wrapping, image sizing, long blocks and physical A4 printing still require visual acceptance. Do not mark full document parity or production deployment ready on CI alone.

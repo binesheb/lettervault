@@ -185,3 +185,19 @@
 .a4-paper.has-flow-layout .a4-page-footer{right:20mm;bottom:0;height:26mm;min-height:26mm;padding:3mm 0 0;justify-content:flex-start}
 .a4-paper.has-flow-layout .a4-semantic-placeholder[data-page-scope="last"]{display:block}
 .a4-paper.is-continuation .a4-semantic-placeholder[data-page-scope="first"],.a4-paper.is-nonfinal .a4-semantic-placeholder[data-page-scope="last"]{display:none}
+
+/* Physical A4 layout is invariant: fit only the entire sheet, never its content.
+   Inherited zoom scales mm geometry, pt typography and artwork together. */
+@media screen {
+    .a4-paper.has-letterhead-layer,.letterhead-studio-page{width:210mm;height:297mm;min-height:297mm;max-width:none;aspect-ratio:auto;zoom:var(--lv-page-zoom,1)}
+    .letterhead-studio-stage{align-items:flex-start}
+}
+@media print {.a4-paper.has-letterhead-layer{zoom:1}}
+/* Editor outlines are overlays, not part of the text box dimensions. */
+.letterhead-placeholder,.letterhead-placeholder.is-selected{padding:0;border:0;outline:1px dashed rgba(13,148,136,.9);background:transparent;text-shadow:none}
+.letterhead-placeholder.is-selected{outline:1.5px solid #0d9488;background:transparent}
+.letterhead-placeholder.address-reference,.letterhead-placeholder.address-reference.is-selected{background:transparent;text-shadow:none}
+.a4-semantic-placeholder{padding:0}
+.letterhead-placeholder.is-hidden,.letterhead-placeholder.is-empty{opacity:.5}
+.letterhead-preview-body{left:calc(20 / 210 * 100%);right:calc(20 / 210 * 100%);padding:0;border:0;outline:1px solid rgba(22,119,210,.28);white-space:pre-wrap;overflow:hidden;line-height:1.25;font-family:"Satoshi",Arial,sans-serif;opacity:.75}
+.a4-paper.has-flow-layout .a4-page-footer{align-items:flex-end}.a4-paper.has-flow-layout .a4-page-number{font-size:7pt}
